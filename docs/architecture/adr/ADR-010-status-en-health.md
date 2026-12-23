@@ -1,0 +1,58 @@
+# ADR-010 Statuspagina en health
+
+**Status:** Voorstel, 2026-12-23
+**Datum:** 2026-12-23
+**Versie:** v1.1.0
+**Bron:** afgeleid van botenloodsbeheer ADR-010 v1.4.0; besluiten van de stakeholder van 2026-12-23
+
+## Context
+
+Docker heeft healthchecks nodig, en een beheerder wil zonder servertoegang zien of de worker draait, of de site gelezen wordt en of concepten aankomen. De pagina toont geen geheimen en geen planning.
+
+## Besluit
+
+**Health**, zonder inloggen, alleen via Traefik:
+
+| Endpoint | Controle | Antwoord |
+|----------|----------|----------|
+| `GET /health/live` | Proces antwoordt | 200 `{"status": "ok"}` |
+| `GET /health/ready` | `SELECT 1` en de migratieversie is de verwachte head | 200 of 503, alleen `ok` of `niet gereed` |
+
+**Healthchecks in compose:** `web` en `api` op `/health/live`, `db` met `pg_isready`, `worker` met `flask taken gezond` (hartslag jonger dan 2 minuten). `web`, `api` en `worker` starten na een gezonde `db` en een afgeronde `migrate`. De integratiecontainers (ADR-012, ADR-017) starten na een gezonde `api` en hebben geen eigen healthcheck; de statuspagina laat zien of ze werken.
+
+**Statuspagina.** `GET /status` en `GET /status.json` uit één functie, alleen voor een beheerder (ADR-015).
+
+| Onderdeel | Waarschuwing bij |
+|-----------|------------------|
+| Applicatie-, database- en migratieversie | Andere migratieversie dan verwacht (fout) |
+| Hartslag van de worker | Ouder dan 2 minuten |
+| Laatste opschoning en ideeënrun | Mislukt |
+| Laatste keer site gelezen: tijdstip, resultaat, aantallen, reden uit de vaste lijst | Mislukt, of geslaagd langer dan 3 keer `LEES_INTERVAL` geleden |
+| Concepten: open, mislukt en onzeker | Open langer dan 10 minuten; elke mislukte of onzekere |
+| Concepten die op concept staan | Langer dan 30 dagen niet gepubliceerd (ADR-012) |
+| Laatste lezing van vakanties en van evenementen: tijdstip, resultaat, aantallen, reden | Mislukt, of geslaagd langer dan 3 dagen geleden |
+| `CONCEPTEN_INGESCHAKELD` | Geen |
+| Laatste aanroep per robottoken; tokens die binnen 31 dagen verlopen | Een token dat binnen 31 dagen verloopt |
+| Vakanties bekend tot | Eerder dan het eind van de horizon van 18 maanden |
+
+**Fouten zonder geheimen.** Worker en API leggen alleen de foutklasse en een vaste omschrijving vast. De integratiecontainers sturen ruwe fouttekst alleen geschoond naar stdout. Een test zet een herkenbaar nepwachtwoord in de omgeving van een integratiecontainer en controleert dat het niet op de statuspagina en niet in `taakrun` staat.
+
+## Alternatieven
+
+| Optie | Waarom niet |
+|-------|-------------|
+| Eén health endpoint | Een databasestoring mag `web` niet laten herstarten |
+| Prometheus | Geen monitoringstack bij een vereniging |
+| Statuspagina voor bewerkers | Versies en storingen helpen een aanvaller; bewerkers hebben er niets aan |
+
+## Gevolgen
+
+- De waarschuwing over vakanties betekent dat de rijksoverheid nog geen volgend schooljaar publiceert (ADR-017); de beheerder hoeft niets in te voeren.
+- Een monitor van buiten kan `/health/ready` gebruiken zonder account.
+
+## Wijzigingslog
+
+| Versie | Datum | Wijziging |
+|--------|-------|-----------|
+| v1.0.0 | 2026-12-23 | Eerste versie |
+| v1.1.0 | 2026-12-23 | Kalenderbronnen, concept ouder dan 30 dagen, betekenis van de vakantiewaarschuwing |

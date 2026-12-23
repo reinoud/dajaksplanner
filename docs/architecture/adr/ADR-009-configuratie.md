@@ -1,0 +1,61 @@
+# ADR-009 Configuratie
+
+**Status:** Voorstel, 2026-12-23
+**Datum:** 2026-12-23
+**Versie:** v1.2.0
+**Bron:** afgeleid van botenloodsbeheer ADR-009 v1.6.0; besluiten van de stakeholder van 2026-12-23
+
+## Context
+
+De planner draait als één installatie op de server, naast andere diensten achter een gedeelde Traefik. Configuratie en geheimen komen uit de omgeving. De vuistregel: wat de installatie laat werken of geheim is, staat in de omgeving; wat een gebruiker in het dagelijks werk aanpast, staat in de database en geeft een logregel. Dat laatste zijn de vaste activiteiten, evenementen, vakanties, feestdagen en wekelijkse tochten (ADR-016).
+
+## Besluit
+
+| Variabele | Dienst | Standaard | Doel |
+|-----------|--------|-----------|------|
+| `SECRET_KEY` | web | geen, start niet zonder | Sessies (ADR-001) |
+| `TOTP_SLEUTEL` | web | geen, start niet zonder | Versleuteling TOTP-geheimen |
+| `DATABASE_URL` | web, api, worker, migrate | geen | Per dienst een eigen rol: `planner_web`, `planner_api`, `planner_taken`, eigenaar voor `migrate` |
+| `DB_API_WACHTWOORD` | db, api | geen | Wachtwoord van `planner_api` |
+| `BASIS_URL` | web | geen | `https://planner.dajaks.nl` |
+| `WEBAUTHN_RP_ID` | web | host uit `BASIS_URL` | Passkeys |
+| `DIENST` | alle applicatiecontainers | `web` | `api` of `worker` laat `SECRET_KEY` en `TOTP_SLEUTEL` weg |
+| `APP_OMGEVING` | alle | `productie` | `productie`, `ontwikkeling` of `test`; seed en debug alleen buiten productie |
+| `API_PROXY_GEHEIM` | api | geen, start niet zonder | Minstens 32 tekens; Traefik zet het als kop `X-Planner-Proxy` (ADR-013) |
+| `PROXY_HOPS` | web, api | 1 | Vertrouwd clientadres (ADR-005) |
+| `KOPPELNET` | compose, web | `10.207.0.0/24` | Subnet van `koppeling` en standaardwhitelist van een robottoken |
+| `CONCEPTEN_INGESCHAKELD` | web | `uit` | Knop voor concepten naar WordPress; pas `aan` na de proef (ADR-012) |
+| `OPSCHOON_TIJDSTIP`, `TZ` | worker; alle | 04:00, `Europe/Amsterdam` | Achtergrondtaken (ADR-007) |
+| `APP_VERSIE` | buildargument | `ontwikkeling` | Statuspagina |
+| `LOG_NIVEAU` | alle | `INFO` | Containerlog |
+| `DOMEIN`, `INSTALLATIE`, `TRAEFIK_CERTRESOLVER` | compose, web | geen, `dajaks_planner`, geen | Labels en netwerknamen (ADR-013) |
+| `BRON`, `BRON_URL` | integratiecontainers | geen | `wordpress` met `https://dajaks.nl`, `rijksoverheid` met `https://opendata.rijksoverheid.nl`, `uitdordrecht` met `https://uitdordrecht.com` (ADR-017) |
+| `BRON_CATEGORIEEN` | integratie-uitdordrecht | `festival,braderie-en-jaarmarkt,dorpsfeest` | Slugs van de categorieën die gelezen worden, gescheiden door komma's |
+| `WP_GEBRUIKER`, `WP_APP_WACHTWOORD_FILE` | integratie-wordpress | leeg, `/run/secrets/wp_app_wachtwoord` | Account voor concepten; leeg betekent alleen lezen |
+| `API_URL`, `API_TOKEN_FILE` | integratiecontainers | `http://traefik:8081/api/v1`, `/run/secrets/api_token` | Aanroepen naar `api` |
+| `LEES_INTERVAL` | integratiecontainers | 60 minuten; 1440 in de compose voor rijksoverheid; 10080 voor uitdordrecht, ook als minimum | Hoe vaak de container leest |
+
+Vaste waarden in code, niet instelbaar: bewaartermijn 5 jaar, maximale tokenduur 3 jaar, waarschuwing 31 dagen vóór verlopen, de rechtenlijst, de horizon van 18 maanden en de veiligheidsgrens van de helft bij het lezen. Dat zijn besluiten of beveiligingsgrenzen. Wijzigen gaat via een release.
+
+`config.py` leest de omgeving één keer bij het starten en stopt met een duidelijke melding als een verplichte waarde ontbreekt of ongeldig is. `.env.example` bevat elke variabele met uitleg, zonder geheimen. Geheimen komen uit `.env` (mode 0600) of uit Docker secrets; de applicatie leest ook `<NAAM>_FILE`. Het applicatiewachtwoord van WordPress staat alleen op de server, in `secrets/wp_app_wachtwoord`, en alleen `integratie-wordpress` krijgt het.
+
+## Alternatieven
+
+| Optie | Waarom niet |
+|-------|-------------|
+| Alles in de omgeving | Een vakantie wijzigen zou servertoegang vragen |
+| Geheimen in de database | Bootstrapprobleem en een groter lek bij een gelekte database |
+| Schakelaar voor de API | De API bestaat alleen voor de integratiecontainers; zonder container wordt hij niet aangeroepen |
+
+## Gevolgen
+
+- Nieuw ten opzichte van botenloodsbeheer: `CONCEPTEN_INGESCHAKELD`, `BRON`, `BRON_URL`, `BRON_CATEGORIEEN`, `WP_GEBRUIKER`, `WP_APP_WACHTWOORD_FILE` en `LEES_INTERVAL`. Vervallen: de variabelen van de ledenbron en `API_INGESCHAKELD`.
+- De statuspagina toont de stand van `CONCEPTEN_INGESCHAKELD`, nooit de waarde van een geheim.
+
+## Wijzigingslog
+
+| Versie | Datum | Wijziging |
+|--------|-------|-----------|
+| v1.0.0 | 2026-12-23 | Eerste versie |
+| v1.1.0 | 2026-12-23 | `WP_URL` wordt `BRON_URL`; `BRON` en `BRON_CATEGORIE` voor de kalenderbronnen (ADR-017) |
+| v1.2.0 | 2026-12-23 | `BRON_URL` voor Uit Dordrecht gevuld, `BRON_CATEGORIE` wordt `BRON_CATEGORIEEN`, uitdordrecht leest eens per week (besluiten 2026-12-23) |

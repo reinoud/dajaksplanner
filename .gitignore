@@ -1,0 +1,8 @@
+# Lokale overdracht en referentiemateriaal, bevat echte namen en planning
+/OVERDRACHT.md
+/referentie/
+
+# Geheimen en lokale instellingen
+.env
+secrets/
+.claude/settings.local.json

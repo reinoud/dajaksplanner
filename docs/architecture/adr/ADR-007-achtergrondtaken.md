@@ -1,0 +1,44 @@
+# ADR-007 Achtergrondtaken
+
+**Status:** Voorstel, 2026-12-23
+**Datum:** 2026-12-23
+**Versie:** v1.1.0
+**Bron:** afgeleid van botenloodsbeheer ADR-007 v1.5.2; besluiten van de stakeholder van 2026-12-23
+
+## Context
+
+Twee taken draaien buiten het webproces: de opschoning (ADR-006) en het aanvullen van ideeën tot 18 maanden vooruit (ADR-016). Beide duren bij een paar honderd activiteiten enkele seconden. Het lezen van de site, de vakanties en de evenementen en het maken van concepten doen de integratiecontainers (ADR-012, ADR-017), niet de worker.
+
+## Besluit
+
+De container `worker` draait hetzelfde image als `web` met `flask taken draai`, een eenvoudige lus:
+
+1. Elke 15 seconden kijken of er werk is.
+2. Na `OPSCHOON_TIJDSTIP` (standaard 04:00), als die taak vandaag nog niet draaide: eerst `opschoning`, daarna `ideeen`. Een mislukte run telt als run van die dag.
+3. Per taak een PostgreSQL advisory lock (sleutel 1 opschoning, 2 ideeën), zodat een taak nooit dubbel draait.
+4. Start, einde, resultaat, aantallen en een vaste foutomschrijving in `taakrun`.
+5. Na elke ronde de hartslag bijwerken in `taakrun`.
+
+De taak `ideeen` roept de planregels aan (ADR-016) en voegt ontbrekende ideeën en feestdagen toe. Ze wijzigt geen activiteit met een andere status dan idee. Een bewerker die een vaste activiteit wijzigt, laat `web` dezelfde functie direct voor die activiteit draaien; de worker vangt de rest op.
+
+De lus vangt elke fout per taak af en draait door. Bij `SIGTERM` maakt hij de lopende taak af. Tijden gelden in `TZ` (standaard `Europe/Amsterdam`).
+
+## Alternatieven
+
+| Optie | Waarom niet |
+|-------|-------------|
+| Celery of RQ met Redis | Extra container voor twee taken per dag |
+| Cron in de container | Lost het schema op, niet de hartslag |
+| Ideeën berekenen bij elk tonen van de kalender | Schrijft bij lezen, en de kalender wordt traag |
+
+## Gevolgen
+
+- De databaserol `planner_taken` heeft alleen wat de taken gebruiken: `logregel` en `taakrun` lezen, aanmaken en verwijderen; `activiteit` lezen, aanmaken en bijwerken; vaste gegevens lezen; `feestdag` aanmaken; `gebruikte_challenge` verwijderen. Op accounts en tokens heeft ze niets.
+- Een gemiste dag wordt niet ingehaald; de volgende run vangt alles op.
+
+## Wijzigingslog
+
+| Versie | Datum | Wijziging |
+|--------|-------|-----------|
+| v1.0.0 | 2026-12-23 | Eerste versie |
+| v1.1.0 | 2026-12-23 | Kalenderbronnen lezen in integratiecontainers, niet in de worker (ADR-017) |
