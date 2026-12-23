@@ -48,9 +48,8 @@ def test_web_mag_accounts_lezen_toevoegen_en_wijzigen(als_rol):
     assert als_rol("planner_web", "SELECT * FROM gebruiker") == 0
 
 
-def test_web_mag_geen_account_verwijderen_voor_m1_05(als_rol):
-    with pytest.raises(ProgrammingError, match="permission denied for table gebruiker"):
-        als_rol("planner_web", "DELETE FROM gebruiker")
+def test_web_mag_een_account_verwijderen(als_rol):
+    assert als_rol("planner_web", "DELETE FROM gebruiker") == 0
 
 
 def test_web_beheert_uitnodigingen(als_rol):

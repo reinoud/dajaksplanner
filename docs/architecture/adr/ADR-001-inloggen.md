@@ -2,7 +2,7 @@
 
 **Status:** Vastgesteld, 2026-12-23
 **Datum:** 2026-12-23
-**Versie:** v1.2.0
+**Versie:** v1.3.0
 **Bron:** afgeleid van botenloodsbeheer ADR-001 v1.4.0; besluiten van de stakeholder van 2026-12-23
 
 ## Context
@@ -29,7 +29,7 @@ De planner heeft enkele tientallen accounts: beheerders, bewerkers en kijkers (A
 
 **Recente inlog.** Een methode toevoegen of intrekken, uitnodigen, herstellen, blokkeren, verwijderen en een rol wijzigen kan alleen binnen 10 minuten na de inlog. Anders volgt eerst een nieuwe inlog. Intrekken, blokkeren en herstel hogen de sessieversie op, zodat alle sessies van dat account eindigen.
 
-**Uitloggen en verwijderen.** Uitloggen wist alleen de cookie van deze sessie. Wie een gestolen sessie vermoedt, laat een beheerder het account herstellen. Een beheerder verwijdert een account echt; de naam blijft via `actor_naam` in het log (ADR-006).
+**Uitloggen en verwijderen.** Uitloggen wist alleen de cookie van deze sessie. Wie een gestolen sessie vermoedt, laat een beheerder het account herstellen. Een beheerder verwijdert een account echt; de naam blijft in het log, als `actor_naam` van wat het account deed en in de logregel `gebruiker.verwijderd` (ADR-006). Een geblokkeerd account kan een beheerder weer deblokkeren (`gebruiker.gedeblokkeerd`). Uitnodigen en herstellen kunnen pas na het deblokkeren.
 
 ## Alternatieven
 
@@ -55,3 +55,4 @@ De planner heeft enkele tientallen accounts: beheerders, bewerkers en kijkers (A
 | v1.0.0 | 2026-12-23 | Eerste versie |
 | v1.1.0 | 2026-12-23 | Vastgesteld door de stakeholder |
 | v1.2.0 | 2026-12-23 | Tweede uitnodiging, uitloggen en verwijderen aangevuld (milestone 1, open vragen 4, 6 en 7) |
+| v1.3.0 | 2026-12-23 | Deblokkeren en de naam in de logregel bij verwijderen (M1-05) |

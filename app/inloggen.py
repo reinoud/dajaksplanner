@@ -87,7 +87,8 @@ def formulier_verlopen(_fout):
 
 @bp.route("/inloggen", methods=["GET", "POST"])
 def inloggen():
-    if g.gebruiker:
+    wacht = session.get("wacht")  # een handeling die op een nieuwe inlog wacht (app/gebruikers.py)
+    if g.gebruiker and not wacht:
         return redirect(url_for("web.start"))
     fout = None
     if request.method == "POST":
@@ -98,11 +99,14 @@ def inloggen():
         )
         if gebruiker:
             _start_sessie(gebruiker)
+            if wacht and wacht.get("gid") == gebruiker.id:  # een ander account erft niets
+                session["wacht"] = wacht
+                return redirect(url_for("gebruikers.hervat"))
             return redirect(url_for("web.start"))
         fout = MISLUKT
-    return render_template("inloggen.html", fout=fout, naam=request.form.get("naam", "")), (
-        401 if fout else 200
-    )
+    return render_template(
+        "inloggen.html", fout=fout, naam=request.form.get("naam", ""), opnieuw=bool(wacht)
+    ), (401 if fout else 200)
 
 
 @bp.post("/uitloggen")

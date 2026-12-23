@@ -8,6 +8,7 @@ from flask_wtf.csrf import CSRFProtect
 
 from app.cli import gebruiker
 from app.config import ConfigFout, laad
+from app.gebruikers import bp as gebruikers
 from app.inloggen import bp as inloggen
 from app.models import db
 from app.taken import groep
@@ -28,6 +29,7 @@ def create_app():
     if instellingen["DIENST"] == "web":
         CSRFProtect(app)
         app.register_blueprint(inloggen)
+        app.register_blueprint(gebruikers)
         app.register_blueprint(web)
         app.cli.add_command(gebruiker)
     return app

@@ -1,7 +1,7 @@
 # Backlog milestone 1: basis
 
 **Project:** Dajaks jaarplanner
-**Versie:** v0.2.0
+**Versie:** v0.3.0
 **Datum:** 2026-12-23
 **Opgesteld door:** apex
 **Status:** afgestemd met de stakeholder op 2026-12-23; issues in GitHub-milestone 1
@@ -110,7 +110,7 @@ Alle testdata gebruikt verzonnen namen, zoals beheerder Bram, bewerker Wies en k
 | # | Gegeven | Wanneer | Dan |
 |---|---------|---------|-----|
 | 1 | Bram, ingelogd binnen 10 minuten | Wies uitnodigen; de rol heeft geen voorkeuze | Link één keer getoond; logregel `gebruiker.uitgenodigd` met rol |
-| 2 | Bram, ingelogd langer dan 10 minuten geleden | Uitnodigen, rol wijzigen, blokkeren, verwijderen of herstellen | Eerst opnieuw inloggen; daarna gaat de handeling door |
+| 2 | Bram, ingelogd langer dan 10 minuten geleden | Uitnodigen, rol wijzigen, blokkeren, verwijderen of herstellen | Eerst opnieuw inloggen; daarna gaat de handeling door na één bevestiging |
 | 3 | Bram is de enige actieve beheerder | Zichzelf bewerker maken, blokkeren of verwijderen | Geweigerd met uitleg |
 | 4 | Twee beheerders | Ze maken elkaar tegelijk bewerker | Er blijft één actieve beheerder (racetest met `FOR UPDATE`) |
 | 5 | Wies is geblokkeerd | Wies doet een verzoek met haar lopende sessie | Sessie beëindigd; inloggen geeft de gewone foutmelding |
@@ -118,7 +118,7 @@ Alle testdata gebruikt verzonnen namen, zoals beheerder Bram, bewerker Wies en k
 | 7 | Bram | Herstellink voor zichzelf | Geweigerd |
 | 8 | Wies, bewerker | POST op een accountroute | 403 |
 
-**Impact:** code (scherm `/gebruikers`, routes per handeling), datamodel (`actief`, ophogen sessieversie), security (laatste beheerder, recente inlog). Logregels `gebruiker.rol_gewijzigd` met `[oud, nieuw]`, `.geblokkeerd`, `.verwijderd`, `.hersteld`.
+**Impact:** code (scherm `/gebruikers`, routes per handeling), datamodel (`actief`, ophogen sessieversie), security (laatste beheerder, recente inlog). Logregels `gebruiker.rol_gewijzigd` met `[oud, nieuw]`, `.geblokkeerd`, `.gedeblokkeerd`, `.verwijderd`, `.hersteld`. CLI `flask gebruiker herstellen <naam>` als noodweg (ADR-001). Na een nieuwe inlog bevestigt de beheerder de handeling met **Uitvoeren** (criterium 2).
 **Testplan:** pytest per criterium, racetest met twee verbindingen; Playwright: uitnodigen, rol wijzigen, herstel en daarna opnieuw instellen.
 **Route:** log in als Bram, nodig Wies en Kees uit, maak Kees bewerker, blokkeer Wies in een tweede browser terwijl zij is ingelogd, herstel haar.
 
@@ -250,3 +250,4 @@ Alle vragen zijn op 2026-12-23 beslist. 1, 2 en 9: besluit van de stakeholder. 3
 |--------|-------|-----------|
 | v0.1.0 | 2026-12-23 | Eerste voorstel |
 | v0.2.0 | 2026-12-23 | Besluiten stakeholder verwerkt: ADR's vastgesteld, M1-09 buiten de milestone, CI in M1-01, open vragen beslist |
+| v0.3.0 | 2026-12-23 | M1-05: bevestiging na nieuwe inlog, logcode `gebruiker.gedeblokkeerd`, CLI `herstellen` |

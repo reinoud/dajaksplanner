@@ -3,6 +3,12 @@
 {% block inhoud %}
 <section class="dj-section">
   <h1 class="dj-section__title">Inloggen</h1>
+  {% if opnieuw %}
+  <div class="ds-notice ds-notice--info">
+    <span class="ds-notice__mark" aria-hidden="true">i</span>
+    <p class="ds-notice__body" role="status">Je inlog is ouder dan 10 minuten. Log opnieuw in om de handeling af te ronden.</p>
+  </div>
+  {% endif %}
   {% if fout %}
   <div class="ds-notice ds-notice--danger">
     <span class="ds-notice__mark" aria-hidden="true">!</span>

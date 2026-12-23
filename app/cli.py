@@ -3,8 +3,10 @@
 import click
 from flask import current_app
 from flask.cli import AppGroup
+from sqlalchemy import func, select
 
 from app.domein import accounts, log
+from app.models import Gebruiker, db
 
 gebruiker = AppGroup("gebruiker", help="Accounts.")
 
@@ -15,6 +17,25 @@ def uitnodigen(naam):
     """Maakt een beheerder en toont de eenmalige link, 24 uur geldig."""
     try:
         code = accounts.uitnodigen(naam, "beheerder", log.CLI)
+    except accounts.AccountFout as fout:
+        raise click.ClickException(str(fout)) from None
+    click.echo(f"{current_app.config['BASIS_URL']}/uitnodiging/{code}")
+
+
+@gebruiker.command("herstellen")
+@click.argument("naam")
+def herstellen(naam):
+    """Trekt de inlogmethodes en sessies van een account in en toont een eenmalige herstellink.
+
+    Voor als geen beheerder meer kan inloggen (ADR-001); anders herstelt een beheerder in de site.
+    """
+    gevonden = db.session.scalar(
+        select(Gebruiker.id).where(func.lower(Gebruiker.naam) == naam.strip().lower())
+    )
+    if gevonden is None:
+        raise click.ClickException("Dit account bestaat niet.")
+    try:
+        code = accounts.herstellen(gevonden, log.CLI)
     except accounts.AccountFout as fout:
         raise click.ClickException(str(fout)) from None
     click.echo(f"{current_app.config['BASIS_URL']}/uitnodiging/{code}")

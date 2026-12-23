@@ -41,7 +41,7 @@ Om de rollen te proberen maakt `seed` drie accounts met verzonnen namen: Bram (b
 docker compose -f compose.dev.yml exec web flask gebruiker seed
 ```
 
-Een naam met een ingesteld account wordt overgeslagen met een melding; de andere gaan door. Een naam zonder ingestelde inlogmethode krijgt een nieuwe link en de rol uit de lijst. In productie (`APP_OMGEVING=productie`) weigert het commando. Als Kees kun je nu de startpagina openen en uitloggen. Een beheerdersroute om het 403 mee te proeven volgt met M1-05 (`/gebruikers`) en M1-08 (`/status`); tot dan geven die paden 404.
+Een naam met een ingesteld account wordt overgeslagen met een melding; de andere gaan door. Een naam zonder ingestelde inlogmethode krijgt een nieuwe link en de rol uit de lijst. In productie (`APP_OMGEVING=productie`) weigert het commando. Als Kees kun je nu de startpagina openen en uitloggen. Open als Kees `/gebruikers` om het 403 te proeven; de statuspagina (`/status`) volgt met M1-08 en geeft tot dan 404. Als Bram open je het scherm Accounts met de link Accounts bovenaan.
 
 ## Rollen in een bestaand volume
 

@@ -27,6 +27,7 @@ TECHNISCH = frozenset(
         "gebruiker.vergrendeld",
         "gebruiker.rol_gewijzigd",
         "gebruiker.geblokkeerd",
+        "gebruiker.gedeblokkeerd",
         "gebruiker.verwijderd",
         "gebruiker.hersteld",
         "opschoning.uitgevoerd",
