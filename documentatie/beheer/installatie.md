@@ -10,3 +10,11 @@ De planner draait achter een gedeelde Traefik, naast andere applicaties op dezel
 - In `.env` staan `INSTALLATIE=dajaks_planner` en `KOPPELNET=10.207.0.0/24`. Het subnet mag niet botsen met andere netwerken op de server.
 - De TLS-optie `modern@file` bestaat in de file provider van Traefik en is gelijk aan de optie `default`. Anders geeft een hergebruikte verbinding tussen sites op hetzelfde domein een 421.
 - Het entrypoint `intern` (poort 8081, niet gepubliceerd) bestaat. De integratiecontainers bereiken de API alleen daarlangs.
+
+## Databaserollen
+
+De webapplicatie en de worker gebruiken elk een eigen databaserol met alleen de rechten die ze nodig hebben (ADR-006, ADR-007). `planner_web` mag het log lezen en aanvullen, `planner_taken` mag het ook opschonen. De eigenaar `planner` wordt alleen door `migrate` gebruikt.
+
+- Zet in `.env` `DB_WEB_WACHTWOORD` en `DB_TAKEN_WACHTWOORD`, elk met `openssl rand -hex 32` (alleen letters en cijfers).
+- Bij een lege database maakt `docker/db-init.sh` de rollen. Heeft de server al een database, voer dan na het bijwerken van `.env` eenmalig uit: `docker compose exec db sh /docker-entrypoint-initdb.d/rollen.sh`. Het script maakt ontbrekende rollen aan en zet de wachtwoorden opnieuw.
+- Draai de rollen vóór de migratie. De migratie zet de rechten en stopt als een rol ontbreekt.

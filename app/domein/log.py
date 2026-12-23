@@ -1,0 +1,67 @@
+"""Het log (ADR-006): `schrijf` is de enige functie die een logregel maakt."""
+
+from typing import NamedTuple
+
+from app.models import Logregel, db
+
+
+class Actor(NamedTuple):
+    """Wie handelt. De naam wordt bij het schrijven vastgelegd, ook als het account later verdwijnt."""
+
+    soort: str  # account, token, taak of cli
+    id: int | None
+    naam: str
+
+
+CLI = Actor("cli", None, "cli")
+
+# Van deze velden komt de waarde nooit in het log, alleen "gewijzigd".
+VERBODEN = frozenset({"wachtwoord", "totp_geheim", "tokenwaarde", "organisator"})
+
+# Elke actiecode staat in precies één log; tests/test_log.py bewaakt dat.
+PLANNING = frozenset()  # komt met de planning, na milestone 1
+TECHNISCH = frozenset(
+    {
+        "gebruiker.uitgenodigd",
+        "gebruiker.ingelogd",
+        "gebruiker.rol_gewijzigd",
+        "gebruiker.geblokkeerd",
+        "gebruiker.verwijderd",
+        "gebruiker.hersteld",
+        "opschoning.uitgevoerd",
+    }
+)
+
+
+def _schoon(gegevens):
+    """Vervangt verboden velden op elk niveau, zonder onderscheid in hoofdletters."""
+    if isinstance(gegevens, dict):
+        return {
+            k: "gewijzigd" if str(k).lower() in VERBODEN else _schoon(v)
+            for k, v in gegevens.items()
+        }
+    if isinstance(gegevens, list):
+        return [_schoon(v) for v in gegevens]
+    return gegevens
+
+
+def schrijf(actor, actie, verwijzingen, gegevens=None):
+    """Voegt een logregel toe aan de lopende transactie; de aanroeper commit.
+
+    `gegevens` bevat oud en nieuw per gewijzigd veld, bijvoorbeeld
+    {"rol": {"oud": "kijker", "nieuw": "bewerker"}}. Een verboden veld wordt op elk niveau
+    vervangen door "gewijzigd". Een onbekende actiecode geeft ValueError.
+    """
+    if actie not in PLANNING | TECHNISCH:
+        raise ValueError(f"onbekende actiecode: {actie}")
+    gegevens = _schoon(gegevens or {})
+    db.session.add(
+        Logregel(
+            actor_soort=actor.soort,
+            actor_id=actor.id,
+            actor_naam=actor.naam,
+            actie=actie,
+            verwijzingen=list(verwijzingen),
+            gegevens=gegevens,
+        )
+    )

@@ -3,11 +3,13 @@
 import os
 
 import pytest
+from alembic import command
 from alembic.config import Config
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import make_url
 
 from app import create_app
+from app.models import db
 
 # Fernet-sleutel en geheim alleen voor de tests; geen echte waarden.
 GELDIGE_OMGEVING = {
@@ -45,6 +47,11 @@ def test_db_url():
     with beheer.connect() as c:
         if not c.scalar(text("SELECT 1 FROM pg_database WHERE datname = :n"), {"n": doel.database}):
             c.execute(text(f'CREATE DATABASE "{doel.database}"'))
+        # Rollen zijn clusterbreed. docker/db-init.sh maakt ze met een wachtwoord; de tests loggen niet
+        # in als deze rollen maar gebruiken SET ROLE, dus een rol zonder wachtwoord volstaat.
+        for rol in ("planner_web", "planner_taken"):
+            if not c.scalar(text("SELECT 1 FROM pg_roles WHERE rolname = :n"), {"n": rol}):
+                c.execute(text(f"CREATE ROLE {rol}"))
     beheer.dispose()
     return url
 
@@ -68,6 +75,42 @@ def alembic_config(lege_db):
 
 
 @pytest.fixture
+def gemigreerde_db(alembic_config):
+    """De testdatabase op de nieuwste migratie."""
+    command.upgrade(alembic_config, "head")
+    return alembic_config.get_main_option("sqlalchemy.url")
+
+
+@pytest.fixture
+def als_rol(gemigreerde_db):
+    """Voert SQL uit als een databaserol, in een eigen transactie die altijd terugdraait.
+
+    Geeft het aantal rijen terug; een geweigerd recht geeft ProgrammingError.
+    """
+    engine = create_engine(gemigreerde_db)
+
+    def voer_uit(rol, sql):
+        with engine.connect() as c:
+            c.execute(text(f"SET LOCAL ROLE {rol}"))
+            try:
+                return c.execute(text(sql)).rowcount
+            finally:
+                c.rollback()
+
+    yield voer_uit
+    engine.dispose()
+
+
+@pytest.fixture
 def app(omgeving, lege_db):
     omgeving.setenv("DATABASE_URL", lege_db)
     return create_app()
+
+
+@pytest.fixture
+def db_sessie(omgeving, gemigreerde_db):
+    """De Flask-sessie op de gemigreerde testdatabase, binnen een app-context."""
+    omgeving.setenv("DATABASE_URL", gemigreerde_db)
+    with create_app().app_context():
+        yield db.session
+        db.session.rollback()

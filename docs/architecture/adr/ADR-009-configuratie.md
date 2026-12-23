@@ -2,7 +2,7 @@
 
 **Status:** Vastgesteld, 2026-12-23
 **Datum:** 2026-12-23
-**Versie:** v1.3.0
+**Versie:** v1.4.0
 **Bron:** afgeleid van botenloodsbeheer ADR-009 v1.6.0; besluiten van de stakeholder van 2026-12-23
 
 ## Context
@@ -16,6 +16,9 @@ De planner draait als één installatie op de server, naast andere diensten acht
 | `SECRET_KEY` | web | geen, start niet zonder | Sessies (ADR-001) |
 | `TOTP_SLEUTEL` | web | geen, start niet zonder | Versleuteling TOTP-geheimen |
 | `DATABASE_URL` | web, api, worker, migrate | geen | Per dienst een eigen rol: `planner_web`, `planner_api`, `planner_taken`, eigenaar voor `migrate` |
+| `POSTGRES_PASSWORD` | db, migrate | geen | Wachtwoord van de database-eigenaar `planner`; alleen `migrate` gebruikt die rol |
+| `DB_WEB_WACHTWOORD` | db, web | geen | Wachtwoord van `planner_web` |
+| `DB_TAKEN_WACHTWOORD` | db, worker | geen | Wachtwoord van `planner_taken` |
 | `DB_API_WACHTWOORD` | db, api | geen | Wachtwoord van `planner_api` |
 | `BASIS_URL` | web | geen | `https://planner.dajaks.nl` |
 | `WEBAUTHN_RP_ID` | web | host uit `BASIS_URL` | Passkeys |
@@ -60,3 +63,4 @@ Vaste waarden in code, niet instelbaar: bewaartermijn 5 jaar, maximale tokenduur
 | v1.1.0 | 2026-12-23 | `WP_URL` wordt `BRON_URL`; `BRON` en `BRON_CATEGORIE` voor de kalenderbronnen (ADR-017) |
 | v1.2.0 | 2026-12-23 | `BRON_URL` voor Uit Dordrecht gevuld, `BRON_CATEGORIE` wordt `BRON_CATEGORIEEN`, uitdordrecht leest eens per week (besluiten 2026-12-23) |
 | v1.3.0 | 2026-12-23 | Vastgesteld door de stakeholder |
+| v1.4.0 | 2026-12-23 | `POSTGRES_PASSWORD`, `DB_WEB_WACHTWOORD` en `DB_TAKEN_WACHTWOORD` toegevoegd; `docker/db-init.sh` maakt de rollen (M1-02) |
