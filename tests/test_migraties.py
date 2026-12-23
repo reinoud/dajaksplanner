@@ -2,7 +2,7 @@
 
 from alembic import command
 from alembic.script import ScriptDirectory
-from sqlalchemy import create_engine, inspect
+from sqlalchemy import create_engine, inspect, text
 
 
 def test_er_is_een_head(alembic_config):
@@ -26,4 +26,17 @@ def test_upgrade_downgrade_upgrade(alembic_config):
     engine = create_engine(url)
     tabellen = inspect(engine).get_table_names()
     assert {"alembic_version", "logregel", "taakrun"} <= set(tabellen)
+    engine.dispose()
+
+
+def test_downgrade_naar_0002_haalt_challenges_en_hartslag_weg(alembic_config):
+    url = alembic_config.get_main_option("sqlalchemy.url")
+    command.upgrade(alembic_config, "head")
+    command.downgrade(alembic_config, "0002")
+    engine = create_engine(url)
+    assert "gebruikte_challenge" not in inspect(engine).get_table_names()
+    assert "bijgewerkt_op" not in {k["name"] for k in inspect(engine).get_columns("taakrun")}
+    with engine.connect() as c:
+        recht = "SELECT has_column_privilege('planner_taken', 'taakrun', 'status', 'UPDATE')"
+        assert c.scalar(text(recht)) is False
     engine.dispose()

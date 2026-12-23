@@ -2,7 +2,7 @@
 
 **Status:** Vastgesteld, 2026-12-23
 **Datum:** 2026-12-23
-**Versie:** v1.2.0
+**Versie:** v1.3.0
 **Bron:** afgeleid van botenloodsbeheer ADR-007 v1.5.2; besluiten van de stakeholder van 2026-12-23
 
 ## Context
@@ -17,7 +17,9 @@ De container `worker` draait hetzelfde image als `web` met `flask taken draai`, 
 2. Na `OPSCHOON_TIJDSTIP` (standaard 04:00), als die taak vandaag nog niet draaide: eerst `opschoning`, daarna `ideeen`. Een mislukte run telt als run van die dag.
 3. Per taak een PostgreSQL advisory lock (sleutel 1 opschoning, 2 ideeën), zodat een taak nooit dubbel draait.
 4. Start, einde, resultaat, aantallen en een vaste foutomschrijving in `taakrun`.
-5. Na elke ronde de hartslag bijwerken in `taakrun`.
+5. Na elke ronde de hartslag bijwerken. De hartslag is één rij in `taakrun` met `taak` `hartslag`, die elke ronde dezelfde kolom `bijgewerkt_op` bijwerkt; er komt geen rij per ronde bij. `flask taken gezond` leest die rij uit de database en meldt ongezond als hij ontbreekt of ouder is dan 2 minuten.
+
+Een run is één rij die van `bezig` naar `geslaagd` of `mislukt` gaat. De opschoning (ADR-006) verwijdert runs ouder dan 5 jaar, maar niet de hartslagrij.
 
 De taak `ideeen` roept de planregels aan (ADR-016) en voegt ontbrekende ideeën en feestdagen toe. Ze wijzigt geen activiteit met een andere status dan idee. Een bewerker die een vaste activiteit wijzigt, laat `web` dezelfde functie direct voor die activiteit draaien; de worker vangt de rest op.
 
@@ -33,7 +35,7 @@ De lus vangt elke fout per taak af en draait door. Bij `SIGTERM` maakt hij de lo
 
 ## Gevolgen
 
-- De databaserol `planner_taken` heeft alleen wat de taken gebruiken: `logregel` en `taakrun` lezen, aanmaken en verwijderen; `activiteit` lezen, aanmaken en bijwerken; vaste gegevens lezen; `feestdag` aanmaken; `gebruikte_challenge` verwijderen. Op accounts en tokens heeft ze niets.
+- De databaserol `planner_taken` heeft alleen wat de taken gebruiken: `logregel` en `taakrun` lezen, aanmaken en verwijderen, en in `taakrun` de kolommen `status`, `beeindigd_op`, `aantallen`, `foutmelding` en `bijgewerkt_op` bijwerken; `activiteit` lezen, aanmaken en bijwerken; vaste gegevens lezen; `feestdag` aanmaken; `gebruikte_challenge` lezen en verwijderen (`planner_web` leest en voegt toe). Op accounts en tokens heeft ze niets.
 - Een gemiste dag wordt niet ingehaald; de volgende run vangt alles op.
 
 ## Wijzigingslog
@@ -43,3 +45,4 @@ De lus vangt elke fout per taak af en draait door. Bij `SIGTERM` maakt hij de lo
 | v1.0.0 | 2026-12-23 | Eerste versie |
 | v1.1.0 | 2026-12-23 | Kalenderbronnen lezen in integratiecontainers, niet in de worker (ADR-017) |
 | v1.2.0 | 2026-12-23 | Vastgesteld door de stakeholder |
+| v1.3.0 | 2026-12-23 | Hartslag als één rij in `taakrun`; `planner_taken` mag een run bijwerken (kolomrechten); rechten op `gebruikte_challenge` (M1-07) |

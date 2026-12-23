@@ -11,8 +11,12 @@ Er is nog geen release.
 - Configuratie uit de omgeving (`app/config.py`, `.env.example`). Een ontbrekende of ongeldige waarde stopt de start met een melding die de variabele noemt.
 - Lege startpagina in de Dajaks-huisstijl, zonder inline script of style.
 - Endpoints `/health/live` en `/health/ready`. `ready` geeft 503 met `niet gereed` zolang de database niet antwoordt of een migratie achterloopt.
-- Een worker die een hartslag bijhoudt, met `flask taken gezond` als healthcheck.
+- Een worker met `flask taken gezond` als healthcheck.
 - GitHub Actions-workflow die ruff en pytest draait bij elk pull request, met een PostgreSQL-servicecontainer en zonder geheimen.
 - Log: tabel `logregel`, alleen te schrijven via `app/domein/log.py`, in dezelfde transactie als de wijziging. Wachtwoord, TOTP-geheim, tokenwaarde en organisator komen alleen als "gewijzigd" in het log. Elke actiecode hoort bij precies één log: planning of technisch.
 - Tabel `taakrun` voor de runs van de worker.
 - Eigen databaserollen `planner_web` en `planner_taken`, aangemaakt door `docker/db-init.sh`, met de nieuwe variabelen `DB_WEB_WACHTWOORD` en `DB_TAKEN_WACHTWOORD`. `planner_web` mag logregels alleen toevoegen en lezen.
+- Worker en opschoning: elke dag na `OPSCHOON_TIJDSTIP` (standaard 04:00) verwijdert de worker logregels en runs ouder dan 5 jaar en gebruikte challenges ouder dan 5 minuten, en logt de aantallen. Een advisory lock laat één run toe; een fout geeft een mislukte run met een vaste omschrijving en de lus draait door.
+- De hartslag van de worker staat nu als één rij in `taakrun`; `flask taken gezond` leest hem uit de database. `planner_taken` mag daarvoor een run bijwerken, alleen op de kolommen die een run verandert.
+- Tabel `gebruikte_challenge` voor het inloggen, met eigen rechten voor `planner_web` en `planner_taken`.
+- Beheerhandleiding `documentatie/beheer/worker.md`.

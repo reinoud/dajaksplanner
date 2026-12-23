@@ -96,6 +96,7 @@ services:
     environment:
       <<: *omgeving
       DIENST: worker
+      OPSCHOON_TIJDSTIP: ${OPSCHOON_TIJDSTIP:-04:00}
       DATABASE_URL: postgresql+psycopg://planner_taken:${DB_TAKEN_WACHTWOORD}@db/planner
     networks: [achterkant]
     depends_on:

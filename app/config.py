@@ -5,7 +5,9 @@ Een ontbrekende of ongeldige waarde geeft een ConfigFout die de variabele noemt,
 
 import logging
 import os
+from datetime import datetime
 from urllib.parse import urlsplit
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from cryptography.fernet import Fernet
 
@@ -63,6 +65,17 @@ def laad():
             "connect_args": {"connect_timeout": 3},
         },
     }
+    if dienst == "worker":
+        tz = _lees("TZ", "Europe/Amsterdam")
+        try:
+            instellingen["TZ"] = ZoneInfo(tz)
+            instellingen["OPSCHOON_TIJDSTIP"] = datetime.strptime(
+                _lees("OPSCHOON_TIJDSTIP", "04:00"), "%H:%M"
+            ).time()
+        except ZoneInfoNotFoundError, ValueError:
+            raise ConfigFout(
+                "TZ moet een tijdzone zijn en OPSCHOON_TIJDSTIP een tijd als 04:00"
+            ) from None
     if dienst != "web":
         return instellingen
 
