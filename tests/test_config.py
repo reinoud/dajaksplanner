@@ -80,3 +80,26 @@ def test_create_app_stopt_met_een_regel_zonder_waarde(omgeving):
     with pytest.raises(SystemExit) as stop:
         create_app()
     assert "SECRET_KEY" in str(stop.value)
+
+
+def test_worker_leest_opschoontijdstip_en_tijdzone(omgeving):
+    omgeving.setenv("DIENST", "worker")
+    omgeving.setenv("OPSCHOON_TIJDSTIP", "03:30")
+    instellingen = laad()
+    assert (instellingen["OPSCHOON_TIJDSTIP"].hour, instellingen["OPSCHOON_TIJDSTIP"].minute) == (
+        3,
+        30,
+    )
+    assert str(instellingen["TZ"]) == "Europe/Amsterdam"
+
+
+@pytest.mark.parametrize(
+    ("naam", "waarde"),
+    [("OPSCHOON_TIJDSTIP", "25:00"), ("OPSCHOON_TIJDSTIP", "vier uur"), ("TZ", "Nergens/Niets")],
+)
+def test_worker_weigert_een_ongeldig_tijdstip_of_tijdzone(omgeving, naam, waarde):
+    omgeving.setenv("DIENST", "worker")
+    omgeving.setenv(naam, waarde)
+    with pytest.raises(ConfigFout, match="OPSCHOON_TIJDSTIP") as fout:
+        laad()
+    assert waarde not in str(fout.value)

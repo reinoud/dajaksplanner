@@ -122,16 +122,40 @@ def test_taken_mag_lezen_aanmaken_en_verwijderen(als_rol, tabel, insert):
     assert als_rol("planner_taken", f"DELETE FROM {tabel}") == 0
 
 
-@pytest.mark.parametrize(
-    "tabel,sql",
-    [
-        ("logregel", "UPDATE logregel SET actie = 'x.z'"),
-        ("taakrun", "UPDATE taakrun SET taak = 'x'"),
-    ],
-)
-def test_taken_mag_niet_bijwerken(als_rol, tabel, sql):
-    with pytest.raises(ProgrammingError, match=f"permission denied for table {tabel}"):
-        als_rol("planner_taken", sql)
+def test_taken_mag_het_log_niet_bijwerken(als_rol):
+    with pytest.raises(ProgrammingError, match="permission denied for table logregel"):
+        als_rol("planner_taken", "UPDATE logregel SET actie = 'x.z'")
+
+
+def test_taken_mag_een_run_bijwerken_maar_niet_zijn_taak_of_start(als_rol):
+    als_rol("planner_taken", INSERT_RUN)  # alleen om te laten zien dat het kan; draait terug
+    assert als_rol("planner_taken", "UPDATE taakrun SET status = 'mislukt', aantallen = '{}'") == 0
+    for kolom in ("taak = 'x'", "gestart_op = now()"):
+        with pytest.raises(ProgrammingError, match="permission denied for table taakrun"):
+            als_rol("planner_taken", f"UPDATE taakrun SET {kolom}")
+
+
+INSERT_CHALLENGE = "INSERT INTO gebruikte_challenge (challenge) VALUES ('\\x00'::bytea)"
+
+
+def test_web_mag_challenges_lezen_en_toevoegen_maar_niet_verwijderen(als_rol):
+    assert als_rol("planner_web", INSERT_CHALLENGE) == 1
+    assert als_rol("planner_web", "SELECT * FROM gebruikte_challenge") == 0
+    for sql in (
+        "DELETE FROM gebruikte_challenge",
+        "UPDATE gebruikte_challenge SET gebruikt_op = now()",
+    ):
+        with pytest.raises(
+            ProgrammingError, match="permission denied for table gebruikte_challenge"
+        ):
+            als_rol("planner_web", sql)
+
+
+def test_taken_mag_challenges_lezen_en_verwijderen_maar_niet_toevoegen(als_rol):
+    assert als_rol("planner_taken", "SELECT * FROM gebruikte_challenge") == 0
+    assert als_rol("planner_taken", "DELETE FROM gebruikte_challenge") == 0
+    with pytest.raises(ProgrammingError, match="permission denied for table gebruikte_challenge"):
+        als_rol("planner_taken", INSERT_CHALLENGE)
 
 
 def test_web_leest_de_migratieversie(als_rol):

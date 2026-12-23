@@ -1,36 +1,124 @@
-"""De worker (ADR-007): `flask taken draai`. De taken zelf komen met latere stories."""
+"""De worker (ADR-007): `flask taken draai`. De taak `ideeen` komt met de activiteiten."""
 
+import logging
 import signal
 import threading
-import time
-from pathlib import Path
+from datetime import datetime, time, timedelta
 
 import click
+from flask import current_app
 from flask.cli import AppGroup
+from sqlalchemy import func, select, text
+from sqlalchemy.dialects.postgresql import insert
+
+from app.domein.opschoning import schoon_op
+from app.models import Taakrun, db
 
 groep = AppGroup("taken", help="Achtergrondtaken.")
+logger = logging.getLogger(__name__)
 
-# In /tmp (tmpfs). Met de tabel taakrun (ADR-007) verhuist de hartslag naar de database.
-HARTSLAG = Path("/tmp/worker-hartslag")
 RONDE_SECONDEN = 15
-MAX_LEEFTIJD_SECONDEN = 120  # ADR-010: hartslag jonger dan 2 minuten
+MAX_LEEFTIJD = timedelta(minutes=2)  # ADR-010: hartslag jonger dan 2 minuten
+SLEUTEL_OPSCHONING = 1  # advisory lock (ADR-007)
+# Vaste omschrijving: nooit de tekst van de uitzondering (ADR-010).
+FOUT = "Taak mislukt, zie het containerlog"
+
+
+def hartslag(nu):
+    """Werkt de ene hartslagrij in taakrun bij, of maakt hem de eerste keer aan."""
+    db.session.execute(
+        insert(Taakrun)
+        .values(taak="hartslag", status="bezig", gestart_op=nu, bijgewerkt_op=nu)
+        .on_conflict_do_update(
+            index_elements=["taak"],
+            index_where=text("taak = 'hartslag'"),
+            set_={"bijgewerkt_op": nu},
+        )
+    )
+    db.session.commit()
+
+
+def draai_taak(naam, sleutel, werk, klok, aan_de_beurt=lambda: True):
+    """Draait `werk(nu)` als één run, tenzij een andere worker de lock voor `sleutel` heeft.
+
+    `aan_de_beurt` wordt binnen de lock gecontroleerd, zodat een tweede worker die net na de
+    eerste de lock krijgt, de taak niet nog eens draait.
+
+    De run staat eerst als `bezig` in taakrun en wordt `geslaagd` of `mislukt`. Een fout stopt de
+    lus niet; de wijzigingen van `werk` worden dan teruggedraaid. Geeft None zonder lock.
+    """
+    # Een eigen verbinding voor de lock: die vervalt vanzelf als de worker stopt.
+    with db.engine.connect() as slot:
+        if not slot.scalar(text("SELECT pg_try_advisory_lock(:k)"), {"k": sleutel}):
+            return None
+        try:
+            if not aan_de_beurt():
+                return None
+            run = Taakrun(taak=naam, status="bezig", gestart_op=klok())
+            db.session.add(run)
+            db.session.commit()
+            try:
+                run.aantallen = werk(klok())
+                run.status = "geslaagd"
+            except Exception as fout:  # noqa: BLE001 - de lus mag door geen enkele fout stoppen
+                db.session.rollback()
+                logger.error("Taak %s mislukt (%s)", naam, type(fout).__name__)
+                run.status = "mislukt"
+                run.foutmelding = FOUT
+            run.beeindigd_op = klok()
+            db.session.commit()
+            return run
+        finally:
+            slot.scalar(text("SELECT pg_advisory_unlock(:k)"), {"k": sleutel})
+
+
+def opschoning_aan_de_beurt(nu, tijdstip):
+    """Na het tijdstip, en vandaag nog geen run; een mislukte run telt mee (ADR-007)."""
+    if nu.time() < tijdstip:
+        return False
+    begin = datetime.combine(nu.date(), time.min, tzinfo=nu.tzinfo)
+    return not db.session.scalar(
+        select(func.count()).where(Taakrun.taak == "opschoning", Taakrun.gestart_op >= begin)
+    )
+
+
+def ronde(klok, tijdstip):
+    """Eén ronde: hartslag en, als het tijd is, de opschoning. Een fout houdt de lus niet tegen."""
+    try:
+        hartslag(klok())
+        draai_taak(
+            "opschoning",
+            SLEUTEL_OPSCHONING,
+            schoon_op,
+            klok,
+            lambda: opschoning_aan_de_beurt(klok(), tijdstip),
+        )
+    except Exception as fout:  # noqa: BLE001 - de lus mag door geen enkele fout stoppen
+        db.session.rollback()
+        logger.error("Ronde van de worker mislukt (%s)", type(fout).__name__)
 
 
 @groep.command("draai")
 def draai():
-    """Elke ronde de hartslag bijwerken; stopt netjes bij SIGTERM."""
+    """De lus van de worker; stopt netjes bij SIGTERM, na de lopende taak."""
     stop = threading.Event()
     signal.signal(signal.SIGTERM, lambda *_: stop.set())
+    zone = current_app.config["TZ"]
+    tijdstip = current_app.config["OPSCHOON_TIJDSTIP"]
     while not stop.is_set():
-        HARTSLAG.touch()
+        ronde(lambda: datetime.now(zone), tijdstip)
         stop.wait(RONDE_SECONDEN)
 
 
 @groep.command("gezond")
 def gezond():
-    """Healthcheck: afsluitcode 0 als de hartslag jonger is dan 2 minuten."""
+    """Healthcheck: afsluitcode 0 als de hartslag in taakrun jonger is dan 2 minuten."""
     try:
-        leeftijd = time.time() - HARTSLAG.stat().st_mtime
-    except OSError:
-        raise click.exceptions.Exit(1) from None
-    raise click.exceptions.Exit(0 if leeftijd < MAX_LEEFTIJD_SECONDEN else 1)
+        vers = db.session.scalar(
+            select(Taakrun.id).where(
+                Taakrun.taak == "hartslag", Taakrun.bijgewerkt_op > func.now() - MAX_LEEFTIJD
+            )
+        )
+    except Exception:  # noqa: BLE001 - elke fout betekent: niet gezond
+        vers = None
+    raise click.exceptions.Exit(0 if vers else 1)

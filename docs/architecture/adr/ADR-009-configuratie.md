@@ -2,7 +2,7 @@
 
 **Status:** Vastgesteld, 2026-12-23
 **Datum:** 2026-12-23
-**Versie:** v1.4.0
+**Versie:** v1.5.0
 **Bron:** afgeleid van botenloodsbeheer ADR-009 v1.6.0; besluiten van de stakeholder van 2026-12-23
 
 ## Context
@@ -28,7 +28,7 @@ De planner draait als één installatie op de server, naast andere diensten acht
 | `PROXY_HOPS` | web, api | 1 | Vertrouwd clientadres (ADR-005) |
 | `KOPPELNET` | compose, web | `10.207.0.0/24` | Subnet van `koppeling` en standaardwhitelist van een robottoken |
 | `CONCEPTEN_INGESCHAKELD` | web | `uit` | Knop voor concepten naar WordPress; pas `aan` na de proef (ADR-012) |
-| `OPSCHOON_TIJDSTIP`, `TZ` | worker; alle | 04:00, `Europe/Amsterdam` | Achtergrondtaken (ADR-007) |
+| `OPSCHOON_TIJDSTIP`, `TZ` | worker; alle | 04:00, `Europe/Amsterdam` | Achtergrondtaken (ADR-007); `OPSCHOON_TIJDSTIP` is een tijd als `04:00`, `TZ` een tijdzone; een ongeldige waarde stopt de worker bij het starten |
 | `APP_VERSIE` | buildargument | `ontwikkeling` | Statuspagina |
 | `LOG_NIVEAU` | alle | `INFO` | Containerlog |
 | `DOMEIN`, `INSTALLATIE`, `TRAEFIK_CERTRESOLVER` | compose, web | geen, `dajaks_planner`, geen | Labels en netwerknamen (ADR-013) |
@@ -64,3 +64,4 @@ Vaste waarden in code, niet instelbaar: bewaartermijn 5 jaar, maximale tokenduur
 | v1.2.0 | 2026-12-23 | `BRON_URL` voor Uit Dordrecht gevuld, `BRON_CATEGORIE` wordt `BRON_CATEGORIEEN`, uitdordrecht leest eens per week (besluiten 2026-12-23) |
 | v1.3.0 | 2026-12-23 | Vastgesteld door de stakeholder |
 | v1.4.0 | 2026-12-23 | `POSTGRES_PASSWORD`, `DB_WEB_WACHTWOORD` en `DB_TAKEN_WACHTWOORD` toegevoegd; `docker/db-init.sh` maakt de rollen (M1-02) |
+| v1.5.0 | 2026-12-23 | `OPSCHOON_TIJDSTIP` als `HH:MM` en `TZ` gecontroleerd bij het starten van de worker; `.env.example` en `compose.dev.yml` nemen `OPSCHOON_TIJDSTIP` over (M1-07) |
