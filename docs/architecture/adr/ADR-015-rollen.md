@@ -1,8 +1,8 @@
 # ADR-015 Rollen en autorisatie
 
-**Status:** Voorstel, 2026-12-23
+**Status:** Vastgesteld, 2026-12-23
 **Datum:** 2026-12-23
-**Versie:** v1.1.0
+**Versie:** v1.2.0
 **Bron:** afgeleid van botenloodsbeheer ADR-015 v1.3.2; besluiten van de stakeholder van 2026-12-23
 
 ## Context
@@ -53,3 +53,4 @@ Een test loopt `app.url_map` langs en doet voor elke route buiten de lijst elke 
 |--------|-------|-----------|
 | v1.0.0 | 2026-12-23 | Eerste versie |
 | v1.1.0 | 2026-12-23 | Wekelijkse tochten en concept terugzetten alleen voor de beheerder |
+| v1.2.0 | 2026-12-23 | Vastgesteld door de stakeholder |

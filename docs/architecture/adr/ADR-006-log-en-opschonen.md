@@ -1,8 +1,8 @@
 # ADR-006 Log en opschonen
 
-**Status:** Voorstel, 2026-12-23
+**Status:** Vastgesteld, 2026-12-23
 **Datum:** 2026-12-23
-**Versie:** v1.1.0
+**Versie:** v1.3.0
 **Bron:** afgeleid van botenloodsbeheer ADR-006 v1.9.0; besluiten van de stakeholder van 2026-12-23
 
 ## Context
@@ -21,7 +21,7 @@ Elke wijziging in de planner wordt gelogd. Een bewerker mag vaste activiteiten, 
 | `verwijzingen` | Tekstarray, zoals `activiteit:12`, `vakantie:3`, `gebruiker:4` |
 | `gegevens` | JSON met oud en nieuw per gewijzigd veld |
 
-**Schrijven.** Alleen `domein/log` schrijft, in dezelfde transactie als de wijziging. Een lijst met verboden velden wordt bij schrijven gecontroleerd: wachtwoord, TOTP-geheim, tokenwaarde en organisator. Bij die velden komt alleen "gewijzigd" in het log. Zo blijft de naam van een organisator niet in het log staan nadat hij van de activiteit is gehaald.
+**Schrijven.** Alleen `domein/log` schrijft, in dezelfde transactie als de wijziging. Een lijst met verboden velden wordt bij schrijven gecontroleerd: wachtwoord, TOTP-geheim, tokenwaarde en organisator. Bij die velden komt alleen "gewijzigd" in het log. Zo blijft de naam van een organisator niet in het log staan nadat hij van de activiteit is gehaald. Van inloggen komen alleen een geslaagde inlog en een blokkade na vijf mislukte pogingen in het log, geen regel per mislukte poging.
 
 **Afscherming.** De databaserol van `web` heeft op `logregel` alleen `INSERT` en `SELECT`. Alleen de rol van de worker mag `DELETE`.
 
@@ -69,3 +69,5 @@ De grens rekent in hele jaren: een einddatum van precies 5 jaar geleden blijft s
 |--------|-------|-----------|
 | v1.0.0 | 2026-12-23 | Eerste versie |
 | v1.1.0 | 2026-12-23 | Back-ups volgen de regeling van botenloodsbeheer (besluit 2026-12-23), open vraag 1 vervalt; wekelijkse tochten en kalenderbronnen in het log |
+| v1.2.0 | 2026-12-23 | Vastgesteld door de stakeholder |
+| v1.3.0 | 2026-12-23 | Inloggen in het log aangevuld (milestone 1, open vraag 5) |

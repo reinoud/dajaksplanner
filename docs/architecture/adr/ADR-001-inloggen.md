@@ -1,8 +1,8 @@
 # ADR-001 Inloggen
 
-**Status:** Voorstel, 2026-12-23
+**Status:** Vastgesteld, 2026-12-23
 **Datum:** 2026-12-23
-**Versie:** v1.0.0
+**Versie:** v1.2.0
 **Bron:** afgeleid van botenloodsbeheer ADR-001 v1.4.0; besluiten van de stakeholder van 2026-12-23
 
 ## Context
@@ -13,7 +13,7 @@ De planner heeft enkele tientallen accounts: beheerders, bewerkers en kijkers (A
 
 **Methodes.** Een gebruiker logt in met een passkey (WebAuthn, user verification verplicht) of met een wachtwoord plus TOTP. Hij kiest bij de uitnodiging een of beide, en voegt later in Profiel een methode toe of trekt er een in. Elk account houdt minstens één volledig ingestelde methode. Een wachtwoord zonder TOTP bestaat niet.
 
-**Uitnodiging.** Een beheerder maakt een account aan met een rol en krijgt één link te zien: 32 willekeurige bytes, 24 uur geldig, één keer te gebruiken. De database bewaart alleen de hash. Het eerste account komt uit `flask gebruiker uitnodigen <naam>` en is beheerder. Er is geen standaardwachtwoord.
+**Uitnodiging.** Een beheerder maakt een account aan met een rol en krijgt één link te zien: 32 willekeurige bytes, 24 uur geldig, één keer te gebruiken. De database bewaart alleen de hash. Het eerste account komt uit `flask gebruiker uitnodigen <naam>` en is beheerder. Er is geen standaardwachtwoord. Een nieuwe uitnodiging of herstellink voor hetzelfde account vervangt de vorige; de oude link werkt dan niet meer.
 
 | Onderdeel | Keuze |
 |-----------|-------|
@@ -28,6 +28,8 @@ De planner heeft enkele tientallen accounts: beheerders, bewerkers en kijkers (A
 **Herstel.** Een beheerder maakt voor een ander account een herstellink. Dat trekt direct passkeys, wachtwoord, TOTP-geheim en sessies van dat account in. Zijn eigen account herstelt hij zo niet. Zijn alle beheerders hun toegang kwijt, dan gebruikt iemand met servertoegang de CLI.
 
 **Recente inlog.** Een methode toevoegen of intrekken, uitnodigen, herstellen, blokkeren, verwijderen en een rol wijzigen kan alleen binnen 10 minuten na de inlog. Anders volgt eerst een nieuwe inlog. Intrekken, blokkeren en herstel hogen de sessieversie op, zodat alle sessies van dat account eindigen.
+
+**Uitloggen en verwijderen.** Uitloggen wist alleen de cookie van deze sessie. Wie een gestolen sessie vermoedt, laat een beheerder het account herstellen. Een beheerder verwijdert een account echt; de naam blijft via `actor_naam` in het log (ADR-006).
 
 ## Alternatieven
 
@@ -51,3 +53,5 @@ De planner heeft enkele tientallen accounts: beheerders, bewerkers en kijkers (A
 | Versie | Datum | Wijziging |
 |--------|-------|-----------|
 | v1.0.0 | 2026-12-23 | Eerste versie |
+| v1.1.0 | 2026-12-23 | Vastgesteld door de stakeholder |
+| v1.2.0 | 2026-12-23 | Tweede uitnodiging, uitloggen en verwijderen aangevuld (milestone 1, open vragen 4, 6 en 7) |

@@ -1,22 +1,22 @@
 # Architectuurbesluiten
 
-**Versie:** v1.1.0
+**Versie:** v1.2.0
 
 De ADR's van de jaarplanner volgen de nummering van botenloodsbeheer waar het onderwerp overeenkomt. Nieuwe onderwerpen beginnen bij 016. Elke ADR noemt de versie van botenloodsbeheer waarvan hij is afgeleid.
 
 | ADR | Onderwerp | Status |
 |-----|-----------|--------|
-| [001](ADR-001-inloggen.md) | Inloggen | Voorstel |
-| [002](ADR-002-frontend.md) | Frontend | Voorstel |
+| [001](ADR-001-inloggen.md) | Inloggen | Vastgesteld |
+| [002](ADR-002-frontend.md) | Frontend | Vastgesteld |
 | [005](ADR-005-tokens.md) | Robottokens voor de API | Voorstel |
-| [006](ADR-006-log-en-opschonen.md) | Log en opschonen | Voorstel |
-| [007](ADR-007-achtergrondtaken.md) | Achtergrondtaken | Voorstel |
-| [009](ADR-009-configuratie.md) | Configuratie | Voorstel |
-| [010](ADR-010-status-en-health.md) | Statuspagina en health | Voorstel |
-| [011](ADR-011-bibliotheken.md) | Bibliotheken | Voorstel |
+| [006](ADR-006-log-en-opschonen.md) | Log en opschonen | Vastgesteld |
+| [007](ADR-007-achtergrondtaken.md) | Achtergrondtaken | Vastgesteld |
+| [009](ADR-009-configuratie.md) | Configuratie | Vastgesteld |
+| [010](ADR-010-status-en-health.md) | Statuspagina en health | Vastgesteld |
+| [011](ADR-011-bibliotheken.md) | Bibliotheken | Vastgesteld |
 | [012](ADR-012-integratiecontainer-wordpress.md) | Integratiecontainer WordPress | Voorstel |
-| [013](ADR-013-traefik.md) | Traefik | Voorstel |
-| [015](ADR-015-rollen.md) | Rollen beheerder, bewerker en kijker | Voorstel |
+| [013](ADR-013-traefik.md) | Traefik | Vastgesteld |
+| [015](ADR-015-rollen.md) | Rollen beheerder, bewerker en kijker | Vastgesteld |
 | [016](ADR-016-planregels-en-activiteiten.md) | Planregels en activiteiten | Voorstel |
 | [017](ADR-017-externe-kalenderbronnen.md) | Externe kalenderbronnen: vakanties en evenementen | Voorstel |
 
@@ -35,3 +35,4 @@ De ADR's van de jaarplanner volgen de nummering van botenloodsbeheer waar het on
 |--------|-------|-----------|
 | v1.0.0 | 2026-12-23 | Eerste versie |
 | v1.1.0 | 2026-12-23 | ADR-017 toegevoegd |
+| v1.2.0 | 2026-12-23 | ADR-001, 002, 006, 007, 009, 010, 011, 013 en 015 vastgesteld voor milestone 1 |

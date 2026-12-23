@@ -31,7 +31,7 @@ Bronnen: de ADR's in `docs/architecture/adr/` (leidend), daarna het functionele 
 | Gevoeligheid | Accountgegevens en namen van organisatoren. De naam van een organisator gaat er 5 jaar na de einddatum af (ADR-006). |
 | Externe systemen | WordPress op dajaks.nl (ADR-012), schoolvakanties van de rijksoverheid en evenementen van Uit Dordrecht (ADR-017), elk via een eigen integratiecontainer die alleen via de API werkt. Uit Dordrecht hooguit één keer per week (besluit stakeholder 2026-12-23). Geen mail en geen e-boekhouden in de eerste versie. |
 | Uitrol | `INSTALLATIE=dajaks_planner` op de server van botenloodsbeheer, sleutelbeheer en Nextcloud. |
-| Stand | ADR's 001 tot en met 017 in voorstel (2026-12-23); nog geen code. |
+| Stand | ADR-001, 002, 006, 007, 009, 010, 011, 013 en 015 vastgesteld, de rest in voorstel (2026-12-23). Milestone 1 (basis) gestart; backlog in `werk/backlog/milestone-1-basis.md`. |
 
 ## 4. Werkwijze
 
@@ -73,6 +73,7 @@ De regie loopt deze lijst na bij elke agentopdracht. Nieuwe lessen uit terugblik
 - Legt een besluit een dag of tijd van een soort vast, vraag het agent dan welke bestaande waarschuwingen daardoor niet meer kunnen voorkomen.
 - Gebruik bij tests en voorbeelden alleen verzonnen namen en activiteiten; nooit iets uit `referentie/` of `OVERDRACHT.md`.
 - Noem welke referentiebestanden echte namen bevatten (`OVERDRACHT.md`, `referentie/1-ontwerp.md`, `referentie/2-activiteiten-en-evenementen.md`, `referentie/planregels/huidige-planning.json`), zodat het agent weet wat niet mee mag.
+- Noem het formaat van story-ID's en of ze issuenummers worden; zeg of ADR's met status Voorstel als vastgesteld gelden voor de bouw.
 - Geef bij een ADR van botenloodsbeheer als bron alleen de paragrafen Besluit en Gevolgen als leesstof op; wijzigingslog en geschiedenis hoeven niet gelezen te worden.
 
 ## 5. Projectcontracten

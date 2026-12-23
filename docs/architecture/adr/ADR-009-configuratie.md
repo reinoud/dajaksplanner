@@ -1,8 +1,8 @@
 # ADR-009 Configuratie
 
-**Status:** Voorstel, 2026-12-23
+**Status:** Vastgesteld, 2026-12-23
 **Datum:** 2026-12-23
-**Versie:** v1.2.0
+**Versie:** v1.3.0
 **Bron:** afgeleid van botenloodsbeheer ADR-009 v1.6.0; besluiten van de stakeholder van 2026-12-23
 
 ## Context
@@ -59,3 +59,4 @@ Vaste waarden in code, niet instelbaar: bewaartermijn 5 jaar, maximale tokenduur
 | v1.0.0 | 2026-12-23 | Eerste versie |
 | v1.1.0 | 2026-12-23 | `WP_URL` wordt `BRON_URL`; `BRON` en `BRON_CATEGORIE` voor de kalenderbronnen (ADR-017) |
 | v1.2.0 | 2026-12-23 | `BRON_URL` voor Uit Dordrecht gevuld, `BRON_CATEGORIE` wordt `BRON_CATEGORIEEN`, uitdordrecht leest eens per week (besluiten 2026-12-23) |
+| v1.3.0 | 2026-12-23 | Vastgesteld door de stakeholder |

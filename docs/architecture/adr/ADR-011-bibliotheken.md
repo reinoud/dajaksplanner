@@ -1,8 +1,8 @@
 # ADR-011 Bibliotheken
 
-**Status:** Voorstel, 2026-12-23
+**Status:** Vastgesteld, 2026-12-23
 **Datum:** 2026-12-23
-**Versie:** v1.0.0
+**Versie:** v1.1.0
 **Bron:** afgeleid van botenloodsbeheer ADR-011 v1.3.1
 
 ## Context
@@ -44,3 +44,4 @@ De stack is Python, Flask, Gunicorn, PostgreSQL en Traefik. Elke afhankelijkheid
 | Versie | Datum | Wijziging |
 |--------|-------|-----------|
 | v1.0.0 | 2026-12-23 | Eerste versie |
+| v1.1.0 | 2026-12-23 | Vastgesteld door de stakeholder |
