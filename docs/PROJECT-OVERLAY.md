@@ -74,6 +74,9 @@ De regie loopt deze lijst na bij elke agentopdracht. Nieuwe lessen uit terugblik
 - Gebruik bij tests en voorbeelden alleen verzonnen namen en activiteiten; nooit iets uit `referentie/` of `OVERDRACHT.md`.
 - Noem welke referentiebestanden echte namen bevatten (`OVERDRACHT.md`, `referentie/1-ontwerp.md`, `referentie/2-activiteiten-en-evenementen.md`, `referentie/planregels/huidige-planning.json`), zodat het agent weet wat niet mee mag.
 - Noem het formaat van story-ID's en of ze issuenummers worden; zeg of ADR's met status Voorstel als vastgesteld gelden voor de bouw.
+- Noem bij elk compose-bestand of het zelfstandig start of een basisbestand aanvult, en of de productie-opbouw bij de story hoort.
+- Meld of Docker draait, waar uv staat, en of een mutatie op de dev-database (zoals een downgrade) mag of dat de testdatabase volstaat.
+- Moet een reviewer een container stoppen voor de route uit het issue, laat hem dan een tweede stack starten (`docker compose -p <naam>-review`, andere poorten), of zeg dat die stap vervalt.
 - Geef bij een ADR van botenloodsbeheer als bron alleen de paragrafen Besluit en Gevolgen als leesstof op; wijzigingslog en geschiedenis hoeven niet gelezen te worden.
 
 ## 5. Projectcontracten
