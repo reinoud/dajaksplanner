@@ -18,8 +18,6 @@ x-omgeving: &omgeving
   APP_OMGEVING: ${APP_OMGEVING:-ontwikkeling}
   LOG_NIVEAU: ${LOG_NIVEAU:-INFO}
   TZ: ${TZ:-Europe/Amsterdam}
-  # Tot de rollen van M1-02 gebruiken web en worker de eigenaar van de database.
-  DATABASE_URL: postgresql+psycopg://planner:${POSTGRES_PASSWORD}@db/planner
 
 services:
   # Lokaal ook op 127.0.0.1:5432, voor de tests; daarvoor staat db ook op het netwerk lokaal.
@@ -31,10 +29,19 @@ services:
       POSTGRES_DB: planner
       POSTGRES_USER: planner
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD ontbreekt in .env}
+      # Voor docker/db-init.sh, dat de rollen van web en worker maakt (ADR-009).
+      DB_WEB_WACHTWOORD: ${DB_WEB_WACHTWOORD:?DB_WEB_WACHTWOORD ontbreekt in .env}
+      DB_TAKEN_WACHTWOORD: ${DB_TAKEN_WACHTWOORD:?DB_TAKEN_WACHTWOORD ontbreekt in .env}
     ports: ["127.0.0.1:5432:5432"]
     networks: [achterkant, lokaal]
     volumes:
       - dbdata:/var/lib/postgresql/data
+      # Lange syntaxis: ontbreekt het bestand, dan weigert compose te starten in plaats van een lege map te maken.
+      - type: bind
+        source: ./docker/db-init.sh
+        target: /docker-entrypoint-initdb.d/rollen.sh
+        read_only: true
+        bind: {create_host_path: false}
     healthcheck:
       test: ["CMD", "pg_isready", "-U", "planner", "-d", "planner"]
       interval: 5s
@@ -57,6 +64,7 @@ services:
     environment:
       <<: *omgeving
       DIENST: web
+      DATABASE_URL: postgresql+psycopg://planner_web:${DB_WEB_WACHTWOORD}@db/planner
       BASIS_URL: ${BASIS_URL:?BASIS_URL ontbreekt in .env}
       DOMEIN: ${DOMEIN:?DOMEIN ontbreekt in .env}
       TRAEFIK_CERTRESOLVER: ${TRAEFIK_CERTRESOLVER:-}
@@ -88,6 +96,7 @@ services:
     environment:
       <<: *omgeving
       DIENST: worker
+      DATABASE_URL: postgresql+psycopg://planner_taken:${DB_TAKEN_WACHTWOORD}@db/planner
     networks: [achterkant]
     depends_on:
       migrate: {condition: service_completed_successfully}

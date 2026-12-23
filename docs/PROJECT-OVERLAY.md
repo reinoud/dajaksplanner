@@ -77,6 +77,9 @@ De regie loopt deze lijst na bij elke agentopdracht. Nieuwe lessen uit terugblik
 - Noem bij elk compose-bestand of het zelfstandig start of een basisbestand aanvult, en of de productie-opbouw bij de story hoort.
 - Meld of Docker draait, waar uv staat, en of een mutatie op de dev-database (zoals een downgrade) mag of dat de testdatabase volstaat.
 - Moet een reviewer een container stoppen voor de route uit het issue, laat hem dan een tweede stack starten (`docker compose -p <naam>-review`, andere poorten), of zeg dat die stap vervalt.
+- Noem bij een nieuwe databaserol de bestaande queries van de dienst (zoals `/health/ready` op `alembic_version`) die rechten nodig hebben.
+- De tests maken de databaserollen aan en vragen een superuser in `TEST_DATABASE_URL` (zie `documentatie/beheer/lokaal-starten.md`); noem dat aan reviewers en testers.
+- Elke slice zet zijn wijzigingen in `CHANGELOG.md` onder **Onuitgebracht**; de reviewer toetst `README.md` en `CHANGELOG.md` mee, niet alleen `documentatie/`.
 - Geef bij een ADR van botenloodsbeheer als bron alleen de paragrafen Besluit en Gevolgen als leesstof op; wijzigingslog en geschiedenis hoeven niet gelezen te worden.
 
 ## 5. Projectcontracten

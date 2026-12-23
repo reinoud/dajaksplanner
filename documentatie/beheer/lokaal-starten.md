@@ -10,8 +10,8 @@ Deze pagina beschrijft hoe je de planner op je eigen machine draait, voor ontwik
 ## `.env` invullen
 
 1. Kopieer het voorbeeld en beperk de rechten: `cp .env.example .env && chmod 600 .env`.
-2. Vul `SECRET_KEY`, `TOTP_SLEUTEL` en `POSTGRES_PASSWORD` in. De uitleg per variabele staat in `.env.example`.
-   - `SECRET_KEY` en `POSTGRES_PASSWORD`: `openssl rand -hex 32`. Gebruik alleen letters en cijfers, want het wachtwoord komt in een database-URL.
+2. Vul `SECRET_KEY`, `TOTP_SLEUTEL`, `POSTGRES_PASSWORD`, `DB_WEB_WACHTWOORD` en `DB_TAKEN_WACHTWOORD` in. De uitleg per variabele staat in `.env.example`.
+   - `SECRET_KEY` en de drie databasewachtwoorden: `openssl rand -hex 32`, elk een eigen waarde. Gebruik alleen letters en cijfers, want het wachtwoord komt in een database-URL.
    - `TOTP_SLEUTEL`: een Fernet-sleutel. Maak hem met `uv run python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`.
 3. De overige waarden in `.env.example` werken lokaal ongewijzigd.
 
@@ -23,7 +23,7 @@ Zet nooit een echte `.env` in git. De planner start niet als een verplichte waar
 docker compose -f compose.dev.yml up --build
 ```
 
-Compose start `db`, voert de migraties uit met `migrate`, en start dan `web` en `worker`. Een eigen Traefik maakt de planner bereikbaar op `http://127.0.0.1:8080`, zonder TLS.
+Bij een lege database maakt `db` de rollen `planner_web` (voor `web`) en `planner_taken` (voor `worker`) met `docker/db-init.sh`. De rechten van die rollen zet de migratie. `migrate` gebruikt de eigenaar `planner`. Compose start `db`, voert de migraties uit met `migrate`, en start dan `web` en `worker`. Een eigen Traefik maakt de planner bereikbaar op `http://127.0.0.1:8080`, zonder TLS.
 
 | Adres | Antwoord |
 |-------|----------|
@@ -33,9 +33,23 @@ Compose start `db`, voert de migraties uit met `migrate`, en start dan `web` en 
 
 Stop je `db`, dan blijft `web` draaien en geeft `/health/ready` 503. Na een codewijziging bouw je opnieuw met `docker compose -f compose.dev.yml up --build -d`.
 
+## Rollen in een bestaand volume
+
+Het init-script draait alleen bij een lege database. Heb je al een dev-volume van voor M1-02, of wijzig je een van de twee wachtwoorden, zet dan de nieuwe sleutels in `.env` en draai:
+
+```
+docker compose -f compose.dev.yml up -d db
+docker compose -f compose.dev.yml exec db sh /docker-entrypoint-initdb.d/rollen.sh
+docker compose -f compose.dev.yml up -d
+```
+
+Het script maakt ontbrekende rollen aan en zet de wachtwoorden opnieuw. Daarna voert `migrate` de rechten door.
+
+Controleer de afscherming van het log met `docker compose -f compose.dev.yml exec db psql -U planner_web -d planner -c "DELETE FROM logregel"`. Binnen de container is geen wachtwoord nodig. Het antwoord is `permission denied for table logregel`.
+
 ## Tests en lint
 
-De tests gebruiken een eigen database `planner_test` op de `db` uit de dev-compose. De testrun maakt die database aan en maakt hem bij elke test leeg. De databasenaam moet op `_test` eindigen, anders weigert de testrun.
+De tests gebruiken een eigen database `planner_test` op de `db` uit de dev-compose. De testrun maakt die database aan, maakt de rollen `planner_web` en `planner_taken` aan als ze ontbreken (zonder wachtwoord; de tests gebruiken `SET ROLE`) en maakt de database bij elke test leeg. De gebruiker in `TEST_DATABASE_URL` moet daarvoor superuser zijn, zoals `planner` in de dev-compose. De databasenaam moet op `_test` eindigen, anders weigert de testrun.
 
 ```
 set -a; . ./.env; set +a
