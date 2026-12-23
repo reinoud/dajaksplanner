@@ -4,8 +4,10 @@ from datetime import datetime
 
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy import (
+    BigInteger,
     CheckConstraint,
     DateTime,
+    ForeignKey,
     Identity,
     Index,
     LargeBinary,
@@ -73,3 +75,39 @@ class GebruikteChallenge(db.Model):
 
     challenge: Mapped[bytes] = mapped_column(LargeBinary(32), primary_key=True)
     gebruikt_op: Mapped[datetime] = mapped_column(Tijdstip, server_default=func.now())
+
+
+class Gebruiker(db.Model):
+    """Een account (ADR-001, ADR-015). Wachtwoordhash en TOTP-geheim zijn leeg tot de uitnodiging
+    is gebruikt. De rol staat hier en nooit in de sessiecookie."""
+
+    __tablename__ = "gebruiker"
+    __table_args__ = (
+        CheckConstraint("rol IN ('beheerder', 'bewerker', 'kijker')", name="rol"),
+        # Eén account per naam, ongeacht hoofdletters: inloggen zoekt zonder onderscheid.
+        Index("ux_gebruiker_naam", func.lower(db.literal_column("naam")), unique=True),
+    )
+
+    id: Mapped[int] = mapped_column(Identity(), primary_key=True)
+    naam: Mapped[str] = mapped_column(String(100))
+    rol: Mapped[str] = mapped_column(String(10))
+    wachtwoordhash: Mapped[str | None] = mapped_column(String(200))
+    totp_geheim: Mapped[bytes | None] = mapped_column(LargeBinary)  # Fernet-token
+    laatste_totp_stap: Mapped[int | None] = mapped_column(BigInteger)
+    mislukte_pogingen: Mapped[int] = mapped_column(server_default="0")
+    geblokkeerd_tot: Mapped[datetime | None] = mapped_column(Tijdstip)
+    # Hoger zetten beëindigt alle sessies van het account (ADR-001).
+    sessieversie: Mapped[int] = mapped_column(server_default="0")
+
+
+class Uitnodiging(db.Model):
+    """De lopende uitnodiging van een account: één rij, een nieuwe vervangt de oude hash.
+    Gebruik verwijdert de rij. De link zelf wordt niet bewaard, alleen de hash."""
+
+    __tablename__ = "uitnodiging"
+
+    gebruiker_id: Mapped[int] = mapped_column(
+        ForeignKey("gebruiker.id", ondelete="CASCADE"), primary_key=True
+    )
+    code_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    verloopt_op: Mapped[datetime] = mapped_column(Tijdstip)

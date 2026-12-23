@@ -24,6 +24,7 @@ TECHNISCH = frozenset(
     {
         "gebruiker.uitgenodigd",
         "gebruiker.ingelogd",
+        "gebruiker.vergrendeld",
         "gebruiker.rol_gewijzigd",
         "gebruiker.geblokkeerd",
         "gebruiker.verwijderd",

@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block titel %}Inloggen · Dajaks jaarplanner{% endblock %}
+{% block inhoud %}
+<section class="dj-section">
+  <h1 class="dj-section__title">Inloggen</h1>
+  {% if fout %}
+  <div class="ds-notice ds-notice--danger">
+    <span class="ds-notice__mark" aria-hidden="true">!</span>
+    <p class="ds-notice__body" role="alert">{{ fout }}</p>
+  </div>
+  {% endif %}
+  <section class="dj-panel" aria-labelledby="wachtwoord-kop">
+    <h2 class="dj-panel__title" id="wachtwoord-kop">Met wachtwoord en code</h2>
+    <form class="ds-stack" method="post" action="{{ url_for('inloggen.inloggen') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="ds-field">
+        <label class="ds-field__label" for="naam">Naam</label>
+        <input class="ds-input" id="naam" name="naam" type="text" value="{{ naam }}" autocomplete="username" required>
+      </div>
+      <div class="ds-field">
+        <label class="ds-field__label" for="wachtwoord">Wachtwoord</label>
+        <input class="ds-input" id="wachtwoord" name="wachtwoord" type="password" autocomplete="current-password" required>
+      </div>
+      <div class="ds-field">
+        <label class="ds-field__label" for="code">Code van zes cijfers uit je authenticator-app</label>
+        <input class="ds-input" id="code" name="code" type="text" inputmode="numeric" pattern="[0-9]{6}" autocomplete="one-time-code" required>
+      </div>
+      <button type="submit" class="ds-btn ds-btn--primary">Inloggen</button>
+    </form>
+  </section>
+</section>
+{% endblock %}

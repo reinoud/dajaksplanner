@@ -4,8 +4,11 @@ import logging
 import sys
 
 from flask import Flask
+from flask_wtf.csrf import CSRFProtect
 
+from app.cli import gebruiker
 from app.config import ConfigFout, laad
+from app.inloggen import bp as inloggen
 from app.models import db
 from app.taken import groep
 from app.web import web
@@ -23,5 +26,8 @@ def create_app():
     db.init_app(app)
     app.cli.add_command(groep)
     if instellingen["DIENST"] == "web":
+        CSRFProtect(app)
+        app.register_blueprint(inloggen)
         app.register_blueprint(web)
+        app.cli.add_command(gebruiker)
     return app

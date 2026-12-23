@@ -27,7 +27,7 @@ Bij een lege database maakt `db` de rollen `planner_web` (voor `web`) en `planne
 
 | Adres | Antwoord |
 |-------|----------|
-| `http://127.0.0.1:8080/` | Lege startpagina |
+| `http://127.0.0.1:8080/` | Stuurt door naar `/inloggen` zolang je niet bent ingelogd; maak een account met `flask gebruiker uitnodigen` (zie `installatie.md`) |
 | `http://127.0.0.1:8080/health/live` | 200 zolang het proces draait |
 | `http://127.0.0.1:8080/health/ready` | 200 als de database antwoordt en de migraties bij zijn; anders 503 met `niet gereed` |
 
@@ -55,6 +55,7 @@ De tests gebruiken een eigen database `planner_test` op de `db` uit de dev-compo
 set -a; . ./.env; set +a
 export TEST_DATABASE_URL="postgresql+psycopg://planner:${POSTGRES_PASSWORD}@127.0.0.1:5432/planner_test"
 uv run ruff check . && uv run ruff format --check .
+uv run playwright install chromium   # eenmalig, voor de browsertests in tests/e2e
 uv run pytest
 ```
 

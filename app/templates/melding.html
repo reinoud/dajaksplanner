@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block titel %}Melding · Dajaks jaarplanner{% endblock %}
+{% block inhoud %}
+<section class="dj-section">
+  <h1 class="dj-section__title">Melding</h1>
+  <div class="ds-notice ds-notice--danger">
+    <span class="ds-notice__mark" aria-hidden="true">!</span>
+    <p class="ds-notice__body" role="alert">{{ melding }}</p>
+  </div>
+  <p><a href="{{ url_for('inloggen.inloggen') }}">Naar inloggen</a></p>
+</section>
+{% endblock %}
