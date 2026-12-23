@@ -2,7 +2,7 @@
 
 **Project:** Dajaks jaarplanner
 **Geldt voor:** alle agents in dit project
-**Versie overlay:** v0.2.0
+**Versie overlay:** v0.3.0
 **Beheer:** regie (hoofdsessie), na akkoord van de stakeholder
 **Status:** concept
 **Bijgewerkt:** 2026-12-23
@@ -31,7 +31,7 @@ Bronnen: de ADR's in `docs/architecture/adr/` (leidend), daarna het functionele 
 | Gevoeligheid | Accountgegevens en namen van organisatoren. De naam van een organisator gaat er 5 jaar na de einddatum af (ADR-006). |
 | Externe systemen | WordPress op dajaks.nl (ADR-012), schoolvakanties van de rijksoverheid en evenementen van Uit Dordrecht (ADR-017), elk via een eigen integratiecontainer die alleen via de API werkt. Uit Dordrecht hooguit één keer per week (besluit stakeholder 2026-12-23). Geen mail en geen e-boekhouden in de eerste versie. |
 | Uitrol | `INSTALLATIE=dajaks_planner` op de server van botenloodsbeheer, sleutelbeheer en Nextcloud. |
-| Stand | ADR-001, 002, 006, 007, 009, 010, 011, 013 en 015 vastgesteld, de rest in voorstel (2026-12-23). Milestone 1 (basis) gestart; backlog in `werk/backlog/milestone-1-basis.md`. |
+| Stand | ADR-001, 002, 006, 007, 009, 010, 011, 013 en 015 vastgesteld, de rest in voorstel (2026-12-23). Milestone 1 (basis): M1-01, 02, 03 en 07 gemerged; backlog in `werk/backlog/milestone-1-basis.md`. |
 
 ## 4. Werkwijze
 
@@ -81,6 +81,20 @@ De regie loopt deze lijst na bij elke agentopdracht. Nieuwe lessen uit terugblik
 - De tests maken de databaserollen aan en vragen een superuser in `TEST_DATABASE_URL` (zie `documentatie/beheer/lokaal-starten.md`); noem dat aan reviewers en testers.
 - Elke slice zet zijn wijzigingen in `CHANGELOG.md` onder **Onuitgebracht**; de reviewer toetst `README.md` en `CHANGELOG.md` mee, niet alleen `documentatie/`.
 - Geef bij een ADR van botenloodsbeheer als bron alleen de paragrafen Besluit en Gevolgen als leesstof op; wijzigingslog en geschiedenis hoeven niet gelezen te worden.
+- Noem bij elke instelling uit een ADR of ze al in code, `.env.example` en compose staan; zo niet, dan hoort dat bij de story.
+- Zeg dat shellopdrachten met `.env` of `git` in het pad als losse stappen of als script in de scratchpad gaan; samengestelde opdrachten worden soms geweigerd.
+- Zeg of een nieuwe tabel een model in `app/models.py` nodig heeft; de test op modellen tegen migraties eist dat.
+- Bouwen agents tegelijk, dan werkt elk in een eigen git-worktree met een eigen testdatabase (`planner_<story>_test`); uv staat in `/opt/homebrew/bin/uv`.
+- Laat een reviewer bij elke claim over databaserechten de query en de uitkomst noemen; een claim zonder query telt als ongetoetst.
+- Een migratie die rechten geeft, heeft een test die na de downgrade met `has_table_privilege` of `has_column_privilege` nagaat dat de rol het recht kwijt is.
+- Geef bij een herreview de losse hersteldiff mee naast `git diff --cached`, en noem welke eerdere migratie de rechten bepaalt waarnaar de downgrade terug moet.
+- Zeg of een inlog uit één formulier bestaat of uit twee stappen.
+- Draaien browsertests in de standaard `pytest`-run, zeg dan dat CI `playwright install` nodig heeft en of het agent `.github/workflows/test.yml` mag wijzigen.
+- Zet bij parallelle bouw de keten van de migraties zelf goed en controleer daarna dat de tests die een revisie bij naam noemen nog kloppen; vergelijk na het oplossen van conflicten elk bestand met `git diff origin/main` op verdwenen regels.
+- Noem bij een herstel dat gedrag verandert ook het gewenste gedrag uit de story, zodat de reviewer toetst en niet hoeft te kiezen.
+- Er is geen `psql`: databaserechten controleer je met een pytest-bestand in de scratchpad dat de fixtures `gemigreerde_db`, `alembic_config` en `als_rol` uit `tests/conftest.py` gebruikt.
+- Laat de bouwer en de reviewer nagaan of elke handeling in de documentatie met de huidige code werkt; wat pas met een latere story komt, krijgt "volgt met <story>".
+- Reproducties buiten `tests/` draaien met `uv run env PYTHONPATH=.:tests pytest -p conftest <bestand>`.
 
 ## 5. Projectcontracten
 
@@ -127,5 +141,6 @@ Elke overdracht noemt de geraakte bestanden, de uitgevoerde tests met het aantal
 
 | Versie | Datum | Wijziging | Reden |
 |--------|-------|-----------|-------|
+| v0.3.0 | 2026-12-23 | Briefingchecklist: lessen uit de bouw en reviews van M1-03 en M1-07 (worktrees, rechtentests, herreviews) | Terugblikken |
 | v0.2.0 | 2026-12-23 | README, CHANGELOG en handleidingen bijhouden; lessen uit de terugblikken van foundation | Besluit stakeholder |
 | v0.1.0 | 2026-12-23 | Eerste versie, afgeleid van de overlay van botenloodsbeheer v0.6.73 | Start project |
