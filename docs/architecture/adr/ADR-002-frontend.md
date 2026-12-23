@@ -1,0 +1,43 @@
+# ADR-002 Frontend
+
+**Status:** Voorstel, 2026-12-23
+**Datum:** 2026-12-23
+**Versie:** v1.0.0
+**Bron:** afgeleid van botenloodsbeheer ADR-002 v1.2.7; besluiten van de stakeholder van 2026-12-23
+
+## Context
+
+De planner heeft een kalender, een lijst met mogelijkheden, een dashboard, formulieren voor activiteiten en vaste gegevens, en beheerschermen. Gebruikers zijn vrijwilligers, vaak op een telefoon. Bij het invullen van een datum willen ze direct zien of die botst met een vakantie of een andere activiteit. De stakeholder besloot: schermen en regels op de server, met alleen een klein script voor directe waarschuwingen.
+
+## Besluit
+
+De schermen zijn server-rendered met Jinja en gewone HTML-formulieren, zonder JavaScript-framework en zonder build-stap.
+
+- **Huisstijl.** De Dajaks-basis met tokens en componenten, zoals in botenloodsbeheer. Lettertypen staan als woff2 onder `/static`. Alleen een licht thema.
+- **Status.** Elke activiteit toont haar status als tekst en als kleur: idee oranje, klaar en concept groen, op de site blauw (ADR-016). De tekst staat er altijd bij, zodat kleur niet de enige drager is.
+- **Responsive.** Mobile first met grid en flexbox. De kalender is op een telefoon een lijst per week; tabellen worden onder 40rem kaarten.
+- **Formulieren.** Elk formulier heeft een CSRF-token en volgt post/redirect/get. De server berekent na het verzenden de waarschuwingen en toont ze bij het veld; ze houden niets tegen.
+- **Script.** Twee bestanden: `passkey.js` voor WebAuthn (ADR-001) en `waarschuwing.js`. Dat laatste vraagt na een wijziging van datum of tijd `GET /activiteiten/waarschuwingen` op met datum, tijden en soort als querystring en toont de tekst in een veld met `role="status"`. Dezelfde functie uit `planregels` (ADR-016) levert de waarschuwingen voor het script en na het verzenden. Zonder script werkt alles; de waarschuwingen verschijnen dan na het verzenden.
+- **Toegankelijkheid.** Semantische HTML, een label bij elk veld, contrast volgens de basis.
+- **CSP.** Traefik stuurt een strikte CSP met `script-src 'self'` (ADR-013). Er zijn geen inline scripts of styles.
+
+## Alternatieven
+
+| Optie | Waarom niet |
+|-------|-------------|
+| SPA met React of Vue | Tweede codebasis en build-keten; de API zou voor elk scherm moeten schrijven |
+| htmx | Extra afhankelijkheid voor één veld met waarschuwingen; per scherm later toe te voegen |
+| Waarschuwingen alleen na verzenden | De stakeholder wil ze direct in het formulier zien |
+| Planregels in JavaScript | Twee implementaties die uit elkaar lopen |
+
+## Gevolgen
+
+- De waarschuwingsroute leest alleen. De querystring komt niet in de toegangslog (ADR-013). De route staat open voor bewerkers en beheerders (ADR-015).
+- Kalender en dashboard laden als volledige pagina. Bij een paar honderd activiteiten per jaar is dat snel genoeg.
+- Schermtests draaien met Playwright, ook zonder script voor de reservevorm.
+
+## Wijzigingslog
+
+| Versie | Datum | Wijziging |
+|--------|-------|-----------|
+| v1.0.0 | 2026-12-23 | Eerste versie |

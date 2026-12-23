@@ -1,0 +1,37 @@
+# Architectuurbesluiten
+
+**Versie:** v1.1.0
+
+De ADR's van de jaarplanner volgen de nummering van botenloodsbeheer waar het onderwerp overeenkomt. Nieuwe onderwerpen beginnen bij 016. Elke ADR noemt de versie van botenloodsbeheer waarvan hij is afgeleid.
+
+| ADR | Onderwerp | Status |
+|-----|-----------|--------|
+| [001](ADR-001-inloggen.md) | Inloggen | Voorstel |
+| [002](ADR-002-frontend.md) | Frontend | Voorstel |
+| [005](ADR-005-tokens.md) | Robottokens voor de API | Voorstel |
+| [006](ADR-006-log-en-opschonen.md) | Log en opschonen | Voorstel |
+| [007](ADR-007-achtergrondtaken.md) | Achtergrondtaken | Voorstel |
+| [009](ADR-009-configuratie.md) | Configuratie | Voorstel |
+| [010](ADR-010-status-en-health.md) | Statuspagina en health | Voorstel |
+| [011](ADR-011-bibliotheken.md) | Bibliotheken | Voorstel |
+| [012](ADR-012-integratiecontainer-wordpress.md) | Integratiecontainer WordPress | Voorstel |
+| [013](ADR-013-traefik.md) | Traefik | Voorstel |
+| [015](ADR-015-rollen.md) | Rollen beheerder, bewerker en kijker | Voorstel |
+| [016](ADR-016-planregels-en-activiteiten.md) | Planregels en activiteiten | Voorstel |
+| [017](ADR-017-externe-kalenderbronnen.md) | Externe kalenderbronnen: vakanties en evenementen | Voorstel |
+
+## Niet overgenomen
+
+| ADR van botenloodsbeheer | Waarom niet |
+|--------------------------|-------------|
+| 003 Plaatsen en stabiele identiteit | De planner kent geen plaatsen of rekken |
+| 004 Ledenbron en terugschrijven | Geen ledenbron in v1; e-boekhouden krijgt later een eigen ADR. Het patroon van de veiligheidsgrens van de helft staat in ADR-012 |
+| 008 Opslag van foto's en logo | Geen uploads; het logo hoort bij de Dajaks-basis |
+| 014 CSV-import en -export | Besluit van de stakeholder: geen CSV in v1. De eenmalige import van de planning staat in ADR-016 |
+
+## Wijzigingslog
+
+| Versie | Datum | Wijziging |
+|--------|-------|-----------|
+| v1.0.0 | 2026-12-23 | Eerste versie |
+| v1.1.0 | 2026-12-23 | ADR-017 toegevoegd |

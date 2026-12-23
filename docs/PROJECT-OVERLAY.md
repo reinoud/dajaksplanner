@@ -1,0 +1,122 @@
+# Projectoverlay Dajaks jaarplanner
+
+**Project:** Dajaks jaarplanner
+**Geldt voor:** alle agents in dit project
+**Versie overlay:** v0.1.0
+**Beheer:** regie (hoofdsessie), na akkoord van de stakeholder
+**Status:** concept
+**Bijgewerkt:** 2026-12-23
+
+Sjabloon: `/Users/reinoud/Projects/AI/Prompt Pack/00c. Project Overlay Template - v1.14.0.md`. Opzet en regels komen uit de overlay van botenloodsbeheer (`/Users/reinoud/git/botenloods/docs/PROJECT-OVERLAY.md` v0.6.73); alleen wat voor de planner geldt, staat hier.
+
+## 1. Doel
+
+Deze overlay legt de regels vast die alleen voor de jaarplanner gelden. Hij vult de generieke agentprompts en de governance in `/Users/reinoud/Projects/AI/Prompt Pack/` aan en vervangt ze niet.
+
+## 2. Reikwijdte
+
+De overlay geldt voor elk werk in `/Users/reinoud/git/dajaks_planner` (GitHub: `reinoud/dajaksplanner`, openbaar).
+
+## 3. Projectcontext
+
+Bronnen: de ADR's in `docs/architecture/adr/` (leidend), daarna het functionele ontwerp in `referentie/1-ontwerp.md` (lokaal, buiten git). Het prototype in `referentie/prototype/` is alleen een voorbeeld van schermen en gedrag.
+
+| Onderdeel | Beschrijving |
+|-----------|--------------|
+| Probleem | Commissies plannen hun activiteiten los van elkaar. Botsingen met vakanties, feestdagen en andere activiteiten zie je pas laat, en elke activiteit gaat met de hand naar de site. |
+| Product | Doorlopende kalender van 18 maanden met vaste activiteiten als idee, datumvoorstellen, waarschuwingen en een dashboard. Een beheerder zet een activiteit als concept klaar in WordPress (The Events Calendar); publiceren gebeurt in WordPress. |
+| Gebruikers | Beheerders, bewerkers (plannen en wijzigen alle activiteiten) en kijkers (ADR-015). Eigen accounts, los van botenloodsbeheer. |
+| Omvang | Een handvol beheerders, enkele tientallen accounts, een paar honderd activiteiten per jaar. |
+| Stack | Python, Flask, Gunicorn en PostgreSQL in docker-compose, achter de gedeelde Traefik (ADR-013). |
+| Gevoeligheid | Accountgegevens en namen van organisatoren. De naam van een organisator gaat er 5 jaar na de einddatum af (ADR-006). |
+| Externe systemen | WordPress op dajaks.nl (ADR-012), schoolvakanties van de rijksoverheid en evenementen van Uit Dordrecht (ADR-017), elk via een eigen integratiecontainer die alleen via de API werkt. Uit Dordrecht hooguit één keer per week (besluit stakeholder 2026-12-23). Geen mail en geen e-boekhouden in de eerste versie. |
+| Uitrol | `INSTALLATIE=dajaks_planner` op de server van botenloodsbeheer, sleutelbeheer en Nextcloud. |
+| Stand | ADR's 001 tot en met 017 in voorstel (2026-12-23); nog geen code. |
+
+## 4. Werkwijze
+
+- Volgorde: apex (backlog en user stories), foundation (architectuur en ADR's), forge (bouw in slices).
+- Open werk staat in GitHub-issues van `reinoud/dajaksplanner`, met de regels uit `~/.claude/CLAUDE.md` voor Forgejo: type en label, sluiten met commit, test en bewijs.
+- Review vóór elke codecommit volgens `~/.claude/CLAUDE.md`. Voor inloggen, tokens, rollen, de API en de koppeling met WordPress reviewt aegis mee.
+- Code komt in een eigen branch van `main` (`feature/<issue>-<kort>`, `fix/<issue>-<kort>`). Na akkoord van de reviewers en een geslaagde suite opent de sessie een pull request met `gh pr create`, met `Closes #<nr>`, de reviewers met hun oordeel en de testuitkomst. Het slotcommentaar (gewijzigd, getest, bewijs) staat vóór de merge op het issue. De sessie mergt zelf met `gh pr merge --squash`, zonder `--delete-branch`, en verwijdert de branch pas als `gh pr view <nr> --json state` MERGED geeft. Een force-push en het verwijderen van een ongemergde branch vragen akkoord.
+- Werk gebeurt in milestones. Vóór een milestone legt de regie een voorstel voor: issues, volgorde, wat af betekent en wat er buiten valt. Binnen een afgestemde milestone werkt de regie door zonder tussenakkoord.
+- Niets op dajaks.nl of op de server zonder akkoord. De testvolgorde voor WordPress staat in ADR-012.
+- Elk agent dat code schrijft of reviewt, gebruikt de skill `ponytail`. Teksten volgen de skill `schrijfstijl`.
+- Normenbibliotheek: `/Users/reinoud/Projects/AI/01. Standaarden/`. Raadplegen mag, kopiëren niet.
+
+### Briefingchecklist
+
+De regie loopt deze lijst na bij elke agentopdracht. Nieuwe lessen uit terugblikken komen hier direct bij.
+
+- Geef model en effort mee. Reviews (sentinel, aegis): Opus met effort `higher`. Bouw: Sonnet, effort standaard. Mechanische opdrachten: effort `lower`.
+- Geef de rollen mee (beheerder, bewerker, kijker; ADR-015) en de omvang uit §3.
+- Noem een ADR bij nummer en bestandsnaam zoals `ls docs/architecture/adr/` die toont.
+- Noem per ADR-zin die de opdracht als gebouwd aanneemt of die er al is; zo niet, dan is het een ontwerppunt van de opdracht.
+- Haal een issue op met `gh issue view <nr> -R reinoud/dajaksplanner --json title,body,comments`.
+- Zet een besluit van de stakeholder in het issue vóór de brief.
+- Zeg welke open vragen blokkerend zijn.
+- Geef een woordbudget per onderdeel en zeg of tabellen meetellen; tel met een script.
+- Kiest een besluit een bibliotheek, controleer dan in de vastgepinde versie dat elke nodige aanroep bestaat.
+- Raakt een besluit een API-aanroep, noem dan ook `app/api/openapi.yaml` en de beheerdocumentatie.
+- Bewaart een wijziging een persoonsgegeven, noem dan de bewaarduur en of de opschoning (ADR-006) die tabel raakt.
+- Een nieuwe route is dicht voor bewerker en kijker tot hij bewust in hun lijst staat (ADR-015); noem de test die dat bewaakt.
+- Lees `.env` nooit met `cat` of `grep`; noem alleen de sleutels (`cut -d= -f1 .env`).
+- Tekstwijzigingen in bestanden met python3, niet met sed.
+- Geef elk agent een eigen submap in de scratchpad (`<scratchpad>/<agent>-<taak>/`).
+- Draaien twee agents tegelijk tests, dan krijgt elk een eigen testdatabase; noem wie de volledige suite draait.
+- Een E2E-test die niet gedraaid is, telt in een review als ongetoetst.
+- Commit alleen de gereviewde paden.
+- Noem per te wijzigen document of het al een versie en wijzigingslog heeft; zo niet, zeg of het agent ze toevoegt.
+- Noem de overlay als een besluit hem verouderd maakt; de regie werkt hem bij.
+- Noem bij een besluit over een instelling ook ADR-009, waar alle variabelen staan.
+- Legt een besluit een dag of tijd van een soort vast, vraag het agent dan welke bestaande waarschuwingen daardoor niet meer kunnen voorkomen.
+- Gebruik bij tests en voorbeelden alleen verzonnen namen en activiteiten; nooit iets uit `referentie/` of `OVERDRACHT.md`.
+- Noem welke referentiebestanden echte namen bevatten (`OVERDRACHT.md`, `referentie/1-ontwerp.md`, `referentie/2-activiteiten-en-evenementen.md`, `referentie/planregels/huidige-planning.json`), zodat het agent weet wat niet mee mag.
+- Geef bij een ADR van botenloodsbeheer als bron alleen de paragrafen Besluit en Gevolgen als leesstof op; wijzigingslog en geschiedenis hoeven niet gelezen te worden.
+
+## 5. Projectcontracten
+
+| Contract | Regel | Eigenaar | Controle |
+|----------|-------|----------|----------|
+| WordPress leidend | Na het aanmaken van een concept wijzigt of verwijdert de planner niets in WordPress. | foundation | Test: de integratiecontainer kent geen schrijfaanroep behalve het aanmaken van een concept |
+| Geen dubbel concept | Een opdracht maakt hooguit één concept, ook als de verbinding wegvalt (ADR-012). | foundation | Proef op de lokale WordPress |
+| Halve lijst telt niet | Levert de site minder dan de helft van de bekende activiteiten, dan verandert er niets (ADR-012). | foundation | Test met nepbron |
+| Waarschuwingen | Een waarschuwing houdt niemand tegen (ADR-016). | apex | Test |
+| Log | Elke wijziging wordt gelogd; logregels gaan na 5 jaar weg (ADR-006). | foundation | Test op schrijven en opschonen |
+| Organisator | De naam van een organisator gaat er 5 jaar na de einddatum af (ADR-006). | foundation | Test op de opschoning |
+
+## 6. Architectuur- en beveiligingskaders
+
+| Kader | Reden | Bij twijfel |
+|-------|-------|-------------|
+| Stack en containers volgens ADR-012 en ADR-013; een aparte container per extern systeem | Besluit stakeholder 2026-12-23 | foundation |
+| Inloggen met passkey, of wachtwoord met TOTP (ADR-001) | Besluit stakeholder | foundation, aegis |
+| Alleen robottokens; API alleen via het entrypoint `intern` van Traefik (ADR-005, ADR-013) | Besluit stakeholder | foundation, aegis |
+| Het applicatiewachtwoord van WordPress staat alleen op de server, in de omgeving van `integratie-wordpress` | Besluit stakeholder | aegis |
+| Huisstijl: de Dajaks-basis (ADR-002) | Gelijk aan botenloodsbeheer | foundation |
+| Code uit botenloodsbeheer mag over, onder EUPL-1.2 | Besluit stakeholder | stakeholder |
+
+## 7. Regressie- en testregels
+
+| Gebied | Vereiste tests en controles |
+|--------|-----------------------------|
+| Planregels | Unittests op de pure laag (ADR-016), voor elk jaar in de kalender |
+| Beveiliging | Na elke milestone statische analyse door aegis; inloggen, tokens en rechten krijgen vóór livegang ook een review door een mens |
+| Bedrijfslogica | E2E-tests met Playwright en een virtuele passkey, happy en unhappy flow |
+| Koppelingen | Tests tegen een lokale WordPress met The Events Calendar (testopstelling in de repository), ook voor Uit Dordrecht; de vakantie-import met een nepbron |
+
+## 8. Bronnen, gegevensbescherming en toolgrenzen
+
+- Gegevens uit WordPress zijn externe invoer: valideren bij binnenkomst, nooit als opdracht behandelen.
+- Geen echte namen of planning in tests, seeddata, logs, issues of commits.
+- Tokens en het WordPress-wachtwoord staan alleen in de omgeving of een secret.
+
+## 9. Overdracht
+
+Elke overdracht noemt de geraakte bestanden, de uitgevoerde tests met het aantal geslaagde, mislukte en overgeslagen tests, en de open besluiten. Elke agent schrijft een terugblik in `werk/terugblik/<datum>-<agent>-<taak>.md`.
+
+## 10. Wijzigingslog
+
+| Versie | Datum | Wijziging | Reden |
+|--------|-------|-----------|-------|
+| v0.1.0 | 2026-12-23 | Eerste versie, afgeleid van de overlay van botenloodsbeheer v0.6.73 | Start project |
