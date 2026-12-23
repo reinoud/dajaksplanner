@@ -17,7 +17,7 @@ Deze README beschrijft verder wat de eerste versie gaat doen.
 - **Dashboard.** Aantal activiteiten per maand en per soort, en wat er ontbreekt.
 - **Concepten in WordPress.** Een beheerder zet activiteiten als concept klaar in The Events Calendar op dajaks.nl. Publiceren gebeurt in WordPress; daarna is WordPress leidend.
 - **Externe bronnen.** Schoolvakanties komen uit de open data van de rijksoverheid, evenementen in de stad van Uit Dordrecht.
-- **Rollen en inloggen.** Beheerder, bewerker (plant en wijzigt alle activiteiten) en kijker. De eerste beheerder komt uit `flask gebruiker uitnodigen`; via een eenmalige link stelt hij een wachtwoord en een authenticator-app in. Inloggen gaat met wachtwoord en TOTP; passkeys volgen.
+- **Rollen en inloggen.** Beheerder, bewerker (plant en wijzigt alle activiteiten) en kijker. Een route is standaard geweigerd voor bewerker en kijker tot hij bewust in hun lijst staat (`app/rollen.py`), en een rolwijziging geldt bij het volgende verzoek. De eerste beheerder komt uit `flask gebruiker uitnodigen` en stelt via een eenmalige link een wachtwoord en een authenticator-app in. `flask gebruiker seed` maakt lokaal een beheerder, bewerker en kijker met verzonnen namen. Inloggen gaat met wachtwoord en TOTP; passkeys volgen.
 - **Log en opschonen.** Elke wijziging staat in het log. Logregels gaan na 5 jaar weg; de naam van een organisator 5 jaar na de einddatum.
 
 ## Architectuur

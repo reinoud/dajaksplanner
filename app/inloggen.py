@@ -2,7 +2,8 @@
 
 Zonder inlog zijn alleen deze routes, de health-endpoints en de statische bestanden open; elke
 andere route stuurt door naar /inloggen. De rol staat nooit in de cookie (ADR-015): de cookie bevat
-het account-id, de sessieversie en het tijdstip van de inlog.
+het account-id, de sessieversie en het tijdstip van de inlog. Na het laden van het account volgt de
+rolcontrole (`app/rollen.py`).
 """
 
 import segno
@@ -17,6 +18,7 @@ from flask import (
 )
 from flask_wtf.csrf import CSRFError
 
+from app import rollen
 from app.domein import accounts
 
 bp = Blueprint("inloggen", __name__)
@@ -54,9 +56,13 @@ def laad_gebruiker():
     if request.endpoint in ZONDER_SESSIE:
         return None
     g.gebruiker = _sessie_gebruiker()
-    if g.gebruiker is None and request.endpoint not in OPEN and request.endpoint is not None:
+    if request.endpoint in OPEN or request.endpoint is None:  # een onbekend pad blijft 404
+        return None
+    if g.gebruiker is None:
         session.clear()
         return redirect(url_for("inloggen.inloggen"))
+    if not rollen.mag(g.gebruiker.rol, request.endpoint):  # ADR-015: standaard geweigerd
+        return render_template("melding.html", melding="Je hebt hier geen rechten voor."), 403
     return None
 
 

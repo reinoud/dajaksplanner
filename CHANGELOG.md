@@ -26,3 +26,5 @@ Er is nog geen release.
 - Tabellen `gebruiker` (met rol beheerder, bewerker of kijker) en `uitnodiging`, migratie `0004`. `planner_web` mag accounts lezen, toevoegen en wijzigen; `planner_taken` heeft geen toegang.
 - Nieuwe logcode `gebruiker.vergrendeld`; `gebruiker.uitgenodigd` en `gebruiker.ingelogd` worden nu geschreven.
 - Browsertests met Playwright voor uitnodiging, inloggen, foute code, blokkade en uitloggen.
+- Rollen en standaard geweigerd (`app/rollen.py`): na het laden van het account volgt één controle. De beheerder mag alles; bewerker en kijker alleen de endpoints in `BEWERKER_TOEGESTAAN` en `KIJKER_TOEGESTAAN`, nu de startpagina en uitloggen. Een andere route, of een onbekende rol, geeft 403; een onbekend pad blijft 404. De rol komt bij elk verzoek uit de database, dus een rolwijziging geldt zonder nieuwe inlog.
+- `flask gebruiker seed` maakt de verzonnen accounts Bram (beheerder), Wies (bewerker) en Kees (kijker) met elk een uitnodigingslink, om lokaal rollen te proberen. In productie weigert het commando.
