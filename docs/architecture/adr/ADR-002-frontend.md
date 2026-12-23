@@ -1,8 +1,8 @@
 # ADR-002 Frontend
 
-**Status:** Voorstel, 2026-12-23
+**Status:** Vastgesteld, 2026-12-23
 **Datum:** 2026-12-23
-**Versie:** v1.0.0
+**Versie:** v1.1.0
 **Bron:** afgeleid van botenloodsbeheer ADR-002 v1.2.7; besluiten van de stakeholder van 2026-12-23
 
 ## Context
@@ -41,3 +41,4 @@ De schermen zijn server-rendered met Jinja en gewone HTML-formulieren, zonder Ja
 | Versie | Datum | Wijziging |
 |--------|-------|-----------|
 | v1.0.0 | 2026-12-23 | Eerste versie |
+| v1.1.0 | 2026-12-23 | Vastgesteld door de stakeholder |

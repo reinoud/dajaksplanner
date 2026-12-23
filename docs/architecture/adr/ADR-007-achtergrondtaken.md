@@ -1,8 +1,8 @@
 # ADR-007 Achtergrondtaken
 
-**Status:** Voorstel, 2026-12-23
+**Status:** Vastgesteld, 2026-12-23
 **Datum:** 2026-12-23
-**Versie:** v1.1.0
+**Versie:** v1.2.0
 **Bron:** afgeleid van botenloodsbeheer ADR-007 v1.5.2; besluiten van de stakeholder van 2026-12-23
 
 ## Context
@@ -42,3 +42,4 @@ De lus vangt elke fout per taak af en draait door. Bij `SIGTERM` maakt hij de lo
 |--------|-------|-----------|
 | v1.0.0 | 2026-12-23 | Eerste versie |
 | v1.1.0 | 2026-12-23 | Kalenderbronnen lezen in integratiecontainers, niet in de worker (ADR-017) |
+| v1.2.0 | 2026-12-23 | Vastgesteld door de stakeholder |

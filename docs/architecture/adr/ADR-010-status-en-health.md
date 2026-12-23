@@ -1,8 +1,8 @@
 # ADR-010 Statuspagina en health
 
-**Status:** Voorstel, 2026-12-23
+**Status:** Vastgesteld, 2026-12-23
 **Datum:** 2026-12-23
-**Versie:** v1.1.0
+**Versie:** v1.2.0
 **Bron:** afgeleid van botenloodsbeheer ADR-010 v1.4.0; besluiten van de stakeholder van 2026-12-23
 
 ## Context
@@ -56,3 +56,4 @@ Docker heeft healthchecks nodig, en een beheerder wil zonder servertoegang zien 
 |--------|-------|-----------|
 | v1.0.0 | 2026-12-23 | Eerste versie |
 | v1.1.0 | 2026-12-23 | Kalenderbronnen, concept ouder dan 30 dagen, betekenis van de vakantiewaarschuwing |
+| v1.2.0 | 2026-12-23 | Vastgesteld door de stakeholder |

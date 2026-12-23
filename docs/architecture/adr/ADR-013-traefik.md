@@ -1,8 +1,8 @@
 # ADR-013 Traefik
 
-**Status:** Voorstel, 2026-12-23
+**Status:** Vastgesteld, 2026-12-23
 **Datum:** 2026-12-23
-**Versie:** v1.1.0
+**Versie:** v1.2.0
 **Bron:** afgeleid van botenloodsbeheer ADR-013 v1.7.3; besluiten van de stakeholder van 2026-12-23
 
 ## Context
@@ -70,3 +70,4 @@ Op de server is op 2026-12-23 vastgesteld dat `10.207.0.0/24` vrij is.
 |--------|-------|-----------|
 | v1.0.0 | 2026-12-23 | Eerste versie |
 | v1.1.0 | 2026-12-23 | Subnet en `modern@file` vastgesteld (2026-12-23), open vragen vervallen; containers van ADR-017 op `koppeling` en `buiten` |
+| v1.2.0 | 2026-12-23 | Vastgesteld door de stakeholder |
