@@ -2,7 +2,7 @@
 
 **Project:** Dajaks jaarplanner
 **Geldt voor:** alle agents in dit project
-**Versie overlay:** v0.3.0
+**Versie overlay:** v0.4.0
 **Beheer:** regie (hoofdsessie), na akkoord van de stakeholder
 **Status:** concept
 **Bijgewerkt:** 2026-12-23
@@ -31,7 +31,7 @@ Bronnen: de ADR's in `docs/architecture/adr/` (leidend), daarna het functionele 
 | Gevoeligheid | Accountgegevens en namen van organisatoren. De naam van een organisator gaat er 5 jaar na de einddatum af (ADR-006). |
 | Externe systemen | WordPress op dajaks.nl (ADR-012), schoolvakanties van de rijksoverheid en evenementen van Uit Dordrecht (ADR-017), elk via een eigen integratiecontainer die alleen via de API werkt. Uit Dordrecht hooguit één keer per week (besluit stakeholder 2026-12-23). Geen mail en geen e-boekhouden in de eerste versie. |
 | Uitrol | `INSTALLATIE=dajaks_planner` op de server van botenloodsbeheer, sleutelbeheer en Nextcloud. |
-| Stand | ADR-001, 002, 006, 007, 009, 010, 011, 013 en 015 vastgesteld, de rest in voorstel (2026-12-23). Milestone 1 (basis): M1-01, 02, 03 en 07 gemerged; backlog in `werk/backlog/milestone-1-basis.md`. |
+| Stand | ADR-001, 002, 006, 007, 009, 010, 011, 013 en 015 vastgesteld, de rest in voorstel (2026-12-23). Milestone 1 (basis): M1-01, 02, 03, 04 en 07 gemerged; backlog in `werk/backlog/milestone-1-basis.md`. |
 
 ## 4. Werkwijze
 
@@ -95,6 +95,10 @@ De regie loopt deze lijst na bij elke agentopdracht. Nieuwe lessen uit terugblik
 - Er is geen `psql`: databaserechten controleer je met een pytest-bestand in de scratchpad dat de fixtures `gemigreerde_db`, `alembic_config` en `als_rol` uit `tests/conftest.py` gebruikt.
 - Laat de bouwer en de reviewer nagaan of elke handeling in de documentatie met de huidige code werkt; wat pas met een latere story komt, krijgt "volgt met <story>".
 - Reproducties buiten `tests/` draaien met `uv run env PYTHONPATH=.:tests pytest -p conftest <bestand>`.
+- Laat een test na het instellen van een account de vaste klok minstens 30 seconden vooruitzetten voor de inlog; anders is de TOTP-stap al gebruikt.
+- Noem bij een route uit het issue of de paden al bestaan; zo niet, dan zegt de documentatie "volgt met <story>" en blijft de proef niet leeg.
+- Reproducties van reviewers gebruiken de fixtures `web`, `maak_account` en `klok` uit `tests/conftest.py` en `log_in` en `csrf` uit `tests/hulp.py`.
+- Een url_map-test sluit per rol de eigen lijst uit, niet de bewerkerslijst voor beide rollen.
 
 ## 5. Projectcontracten
 
@@ -141,6 +145,7 @@ Elke overdracht noemt de geraakte bestanden, de uitgevoerde tests met het aantal
 
 | Versie | Datum | Wijziging | Reden |
 |--------|-------|-----------|-------|
+| v0.4.0 | 2026-12-23 | Briefingchecklist: lessen uit de bouw van M1-04 (TOTP-stap in tests, proeven op paden die nog niet bestaan, fixtures voor reproducties, url_map per rol) | Terugblikken |
 | v0.3.0 | 2026-12-23 | Briefingchecklist: lessen uit de bouw en reviews van M1-03 en M1-07 (worktrees, rechtentests, herreviews) | Terugblikken |
 | v0.2.0 | 2026-12-23 | README, CHANGELOG en handleidingen bijhouden; lessen uit de terugblikken van foundation | Besluit stakeholder |
 | v0.1.0 | 2026-12-23 | Eerste versie, afgeleid van de overlay van botenloodsbeheer v0.6.73 | Start project |

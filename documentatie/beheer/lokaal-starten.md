@@ -33,6 +33,16 @@ Bij een lege database maakt `db` de rollen `planner_web` (voor `web`) en `planne
 
 Stop je `db`, dan blijft `web` draaien en geeft `/health/ready` 503. Na een codewijziging bouw je opnieuw met `docker compose -f compose.dev.yml up --build -d`.
 
+## Accounts met elke rol aanmaken
+
+Om de rollen te proberen maakt `seed` drie accounts met verzonnen namen: Bram (beheerder), Wies (bewerker) en Kees (kijker). Elk krijgt een uitnodigingslink van 24 uur; open die en stel een wachtwoord en een authenticator-app in, zoals de handleiding beschrijft.
+
+```
+docker compose -f compose.dev.yml exec web flask gebruiker seed
+```
+
+Een naam met een ingesteld account wordt overgeslagen met een melding; de andere gaan door. Een naam zonder ingestelde inlogmethode krijgt een nieuwe link en de rol uit de lijst. In productie (`APP_OMGEVING=productie`) weigert het commando. Als Kees kun je nu de startpagina openen en uitloggen. Een beheerdersroute om het 403 mee te proeven volgt met M1-05 (`/gebruikers`) en M1-08 (`/status`); tot dan geven die paden 404.
+
 ## Rollen in een bestaand volume
 
 Het init-script draait alleen bij een lege database. Heb je al een dev-volume van voor M1-02, of wijzig je een van de twee wachtwoorden, zet dan de nieuwe sleutels in `.env` en draai:
