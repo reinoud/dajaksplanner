@@ -2,7 +2,9 @@
 
 Webapplicatie waarmee de commissies van kanovereniging Dajaks hun activiteiten plannen en als concept klaarzetten op de website. De planner draait op `planner.dajaks.nl`, los van WordPress.
 
-**Stand:** in ontwikkeling. De architectuur ligt vast in `docs/architecture/adr/`; er is nog geen release. Deze README beschrijft wat de eerste versie gaat doen.
+**Stand:** in ontwikkeling. De architectuur ligt vast in `docs/architecture/adr/`; er is nog geen release. Wat er nu draait: een Flask-skelet met `db`, `migrate`, `web` en `worker` in `compose.dev.yml`, een lege startpagina in de Dajaks-huisstijl en de endpoints `/health/live` en `/health/ready`. De worker slaat nog niets uit; de functies hieronder volgen per story. Lokaal starten staat in `documentatie/beheer/lokaal-starten.md`.
+
+Deze README beschrijft verder wat de eerste versie gaat doen.
 
 ## Wat de applicatie doet
 
@@ -25,6 +27,7 @@ Python, Flask, Gunicorn en PostgreSQL in docker-compose, achter de gedeelde Trae
 ## Documentatie
 
 - Gebruikershandleiding: `documentatie/gebruikers/handleiding.md`
+- Lokaal starten en testen: `documentatie/beheer/lokaal-starten.md`
 - Installatie en beheer: `documentatie/beheer/installatie.md`
 - Wijzigingen per release: `CHANGELOG.md`
 

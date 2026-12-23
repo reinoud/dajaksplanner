@@ -1,0 +1,33 @@
+[project]
+name = "dajaks-planner"
+version = "0.0.0"
+description = "Jaarplanner van kanovereniging Dajaks"
+requires-python = ">=3.14"
+dependencies = [
+    "flask>=3.1",
+    "flask-sqlalchemy>=3.1",
+    "sqlalchemy>=2.0",
+    # libpq5 uit Debian in het image, niet de meegeleverde bibliotheken van psycopg-binary.
+    "psycopg>=3.2",
+    "alembic>=1.16",
+    "gunicorn>=23.0",
+    # Alleen om TOTP_SLEUTEL bij het starten te controleren; het versleutelen komt met inloggen.
+    "cryptography>=45",
+]
+
+[dependency-groups]
+# psycopg-binary alleen lokaal en in CI, zodat de tests geen libpq op de machine nodig hebben.
+dev = ["pytest>=8.4", "ruff>=0.13", "psycopg[binary]>=3.2"]
+
+[tool.uv]
+package = false
+# Alleen versies die minstens twee weken uit zijn; ophogen bij elke update van het lockbestand.
+exclude-newer = "2026-12-09T00:00:00Z"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = "-p no:cacheprovider"
+
+[tool.ruff]
+line-length = 100

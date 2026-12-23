@@ -1,0 +1,125 @@
+# Lokaal: cp .env.example .env, vul de geheimen, en start met
+#   docker compose -f compose.dev.yml up --build
+# De planner draait op http://127.0.0.1:8080 zonder TLS, achter een eigen Traefik (ADR-013).
+# De productie-opbouw voor de server komt met de uitrol (M1-09).
+
+x-app: &app
+  build:
+    context: .
+    dockerfile: docker/Dockerfile
+  image: dajaks-planner-app
+  restart: unless-stopped
+  read_only: true
+  tmpfs: [/tmp]
+  security_opt: [no-new-privileges:true]
+  cap_drop: [ALL]
+
+x-omgeving: &omgeving
+  APP_OMGEVING: ${APP_OMGEVING:-ontwikkeling}
+  LOG_NIVEAU: ${LOG_NIVEAU:-INFO}
+  TZ: ${TZ:-Europe/Amsterdam}
+  # Tot de rollen van M1-02 gebruiken web en worker de eigenaar van de database.
+  DATABASE_URL: postgresql+psycopg://planner:${POSTGRES_PASSWORD}@db/planner
+
+services:
+  # Lokaal ook op 127.0.0.1:5432, voor de tests; daarvoor staat db ook op het netwerk lokaal.
+  db:
+    image: postgres:17@sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57
+    user: postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: planner
+      POSTGRES_USER: planner
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD ontbreekt in .env}
+    ports: ["127.0.0.1:5432:5432"]
+    networks: [achterkant, lokaal]
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "planner", "-d", "planner"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Draait één keer vóór web en worker.
+  migrate:
+    <<: *app
+    restart: "no"
+    command: ["alembic", "upgrade", "head"]
+    environment:
+      DATABASE_URL: postgresql+psycopg://planner:${POSTGRES_PASSWORD}@db/planner
+    networks: [achterkant]
+    depends_on:
+      db: {condition: service_healthy}
+
+  web:
+    <<: *app
+    environment:
+      <<: *omgeving
+      DIENST: web
+      BASIS_URL: ${BASIS_URL:?BASIS_URL ontbreekt in .env}
+      DOMEIN: ${DOMEIN:?DOMEIN ontbreekt in .env}
+      TRAEFIK_CERTRESOLVER: ${TRAEFIK_CERTRESOLVER:-}
+      SECRET_KEY: ${SECRET_KEY:?SECRET_KEY ontbreekt in .env}
+      TOTP_SLEUTEL: ${TOTP_SLEUTEL:?TOTP_SLEUTEL ontbreekt in .env}
+    # De code staat in het image; na een wijziging: docker compose -f compose.dev.yml up --build -d
+    networks: [achterkant, voorkant]
+    # De CSP komt van Traefik en laat geen inline script of style toe (ADR-002, ADR-013).
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=${INSTALLATIE:-dajaks_planner}_voorkant
+      - traefik.http.services.${INSTALLATIE:-dajaks_planner}-web.loadbalancer.server.port=8000
+      - "traefik.http.middlewares.${INSTALLATIE:-dajaks_planner}-kop.headers.contentSecurityPolicy=default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+      - traefik.http.middlewares.${INSTALLATIE:-dajaks_planner}-kop.headers.contentTypeNosniff=true
+      - traefik.http.routers.${INSTALLATIE:-dajaks_planner}-web.rule=Host(`${DOMEIN}`) || Host(`127.0.0.1`)
+      - traefik.http.routers.${INSTALLATIE:-dajaks_planner}-web.entrypoints=web
+      - traefik.http.routers.${INSTALLATIE:-dajaks_planner}-web.middlewares=${INSTALLATIE:-dajaks_planner}-kop
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/live')"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  worker:
+    <<: *app
+    command: ["flask", "taken", "draai"]
+    environment:
+      <<: *omgeving
+      DIENST: worker
+    networks: [achterkant]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+    healthcheck:
+      test: ["CMD", "flask", "taken", "gezond"]
+      interval: 30s
+      timeout: 10s
+      start_period: 30s
+      retries: 3
+
+  # Eigen Traefik met dezelfde tag als op de server. De constraint laat hem alleen de containers
+  # van deze installatie zien.
+  traefik:
+    image: traefik:v3.7.20@sha256:8301d6f60957a422f98918aacf2b01482abde3e74ead3719aabdb7c64045fe28
+    restart: unless-stopped
+    command:
+      - --providers.docker.exposedbydefault=false
+      - --providers.docker.constraints=Label(`traefik.docker.network`,`${INSTALLATIE:-dajaks_planner}_voorkant`)
+      - --entrypoints.web.address=:8080
+      - --log.level=INFO
+    ports: ["127.0.0.1:8080:8080"]
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks: [voorkant, lokaal]
+
+networks:
+  voorkant:
+    name: ${INSTALLATIE:-dajaks_planner}_voorkant
+    internal: true
+  achterkant:
+    internal: true
+  lokaal: {}
+
+volumes:
+  dbdata:
