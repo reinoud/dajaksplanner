@@ -1,1 +1,33 @@
-# dajaksplanner
+# Dajaks jaarplanner
+
+Webapplicatie waarmee de commissies van kanovereniging Dajaks hun activiteiten plannen en als concept klaarzetten op de website. De planner draait op `planner.dajaks.nl`, los van WordPress.
+
+**Stand:** in ontwikkeling. De architectuur ligt vast in `docs/architecture/adr/`; er is nog geen release. Deze README beschrijft wat de eerste versie gaat doen.
+
+## Wat de applicatie doet
+
+- **Kalender.** Een doorlopende kalender van 18 maanden met activiteiten, schoolvakanties (regio midden), feestdagen, lange weekenden en evenementen in Dordrecht.
+- **Vaste activiteiten als idee.** Terugkerende activiteiten komen elk jaar vanzelf als idee in de kalender, op een vaste plek in de maand, relatief aan een andere activiteit, als reeks of met een eigen datum.
+- **Van idee naar de site.** Een activiteit gaat van idee (oranje) via klaar en concept (groen) naar op de site (blauw). Wie een idee niet wil, kiest een andere datum uit drie voorstellen of "dit jaar niet".
+- **Cursussen en trainingen.** Een cursus is vier lessen op vier opvolgende zaterdagochtenden of woensdagavonden; de zwembadtraining vier opvolgende zaterdagen. In de planner is het één activiteit, op de site vier evenementen.
+- **Wekelijkse tochten.** Vaste tochten, zoals op zondagochtend of op dinsdagavond in de zomertijd, staan als achtergrondregel in de kalender.
+- **Waarschuwingen.** De planner waarschuwt bij botsingen, zoals een open dag tijdens een vakantie of een activiteit in de week van Kerst. Een waarschuwing houdt niemand tegen.
+- **Dashboard.** Aantal activiteiten per maand en per soort, en wat er ontbreekt.
+- **Concepten in WordPress.** Een beheerder zet activiteiten als concept klaar in The Events Calendar op dajaks.nl. Publiceren gebeurt in WordPress; daarna is WordPress leidend.
+- **Externe bronnen.** Schoolvakanties komen uit de open data van de rijksoverheid, evenementen in de stad van Uit Dordrecht.
+- **Rollen.** Beheerder, bewerker (plant en wijzigt alle activiteiten) en kijker. Inloggen met een passkey, of met wachtwoord en TOTP.
+- **Log en opschonen.** Elke wijziging staat in het log. Logregels gaan na 5 jaar weg; de naam van een organisator 5 jaar na de einddatum.
+
+## Architectuur
+
+Python, Flask, Gunicorn en PostgreSQL in docker-compose, achter de gedeelde Traefik. De containers zijn `web`, `api`, `worker`, `migrate` en `db`, plus een integratiecontainer per extern systeem: `integratie-wordpress`, `integratie-rijksoverheid` en `integratie-uitdordrecht`. Die praten alleen met de API van de planner. De besluiten staan in `docs/architecture/adr/`, met een overzicht in de `README.md` daar.
+
+## Documentatie
+
+- Gebruikershandleiding: `documentatie/gebruikers/handleiding.md`
+- Installatie en beheer: `documentatie/beheer/installatie.md`
+- Wijzigingen per release: `CHANGELOG.md`
+
+## Licentie
+
+EUPL-1.2, zie `LICENSE`. Een deel van de code komt uit [botenloodsbeheer](https://github.com/reinoud/botenloodsbeheer), onder dezelfde licentie.

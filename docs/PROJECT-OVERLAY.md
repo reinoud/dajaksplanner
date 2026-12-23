@@ -2,7 +2,7 @@
 
 **Project:** Dajaks jaarplanner
 **Geldt voor:** alle agents in dit project
-**Versie overlay:** v0.1.0
+**Versie overlay:** v0.2.0
 **Beheer:** regie (hoofdsessie), na akkoord van de stakeholder
 **Status:** concept
 **Bijgewerkt:** 2026-12-23
@@ -41,6 +41,7 @@ Bronnen: de ADR's in `docs/architecture/adr/` (leidend), daarna het functionele 
 - Code komt in een eigen branch van `main` (`feature/<issue>-<kort>`, `fix/<issue>-<kort>`). Na akkoord van de reviewers en een geslaagde suite opent de sessie een pull request met `gh pr create`, met `Closes #<nr>`, de reviewers met hun oordeel en de testuitkomst. Het slotcommentaar (gewijzigd, getest, bewijs) staat vóór de merge op het issue. De sessie mergt zelf met `gh pr merge --squash`, zonder `--delete-branch`, en verwijdert de branch pas als `gh pr view <nr> --json state` MERGED geeft. Een force-push en het verwijderen van een ongemergde branch vragen akkoord.
 - Werk gebeurt in milestones. Vóór een milestone legt de regie een voorstel voor: issues, volgorde, wat af betekent en wat er buiten valt. Binnen een afgestemde milestone werkt de regie door zonder tussenakkoord.
 - Niets op dajaks.nl of op de server zonder akkoord. De testvolgorde voor WordPress staat in ADR-012.
+- Documentatie loopt mee met de code. `README.md` in de root geeft een overzicht van wat de applicatie doet. Elke slice werkt `documentatie/gebruikers/handleiding.md` en `documentatie/beheer/` bij (installeren, bijwerken, integratiecontainers, back-ups); de reviewer controleert dat. Bij elke release komen de releasenotes ook in `CHANGELOG.md`, als paragraaf `## <versie> (<datum>)` bovenaan; notes en changelog zijn gelijk. Een update van gereedschap of een basisimage staat onder **Onderhoud**. Besluit van de stakeholder, 2026-12-23, zoals in botenloodsbeheer.
 - Elk agent dat code schrijft of reviewt, gebruikt de skill `ponytail`. Teksten volgen de skill `schrijfstijl`.
 - Normenbibliotheek: `/Users/reinoud/Projects/AI/01. Standaarden/`. Raadplegen mag, kopiëren niet.
 
@@ -119,4 +120,5 @@ Elke overdracht noemt de geraakte bestanden, de uitgevoerde tests met het aantal
 
 | Versie | Datum | Wijziging | Reden |
 |--------|-------|-----------|-------|
+| v0.2.0 | 2026-12-23 | README, CHANGELOG en handleidingen bijhouden; lessen uit de terugblikken van foundation | Besluit stakeholder |
 | v0.1.0 | 2026-12-23 | Eerste versie, afgeleid van de overlay van botenloodsbeheer v0.6.73 | Start project |
