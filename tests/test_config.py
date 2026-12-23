@@ -1,0 +1,82 @@
+"""config.py: ontbrekende en ongeldige waarden stoppen de start, met een melding zonder waarde."""
+
+import pytest
+
+from app import create_app
+from app.config import ConfigFout, laad
+
+
+def test_geldige_omgeving_geeft_instellingen(omgeving):
+    instellingen = laad()
+    assert instellingen["DIENST"] == "web"
+    assert instellingen["BASIS_URL"] == "http://localhost:8080"
+    assert instellingen["SESSION_COOKIE_SECURE"] is False
+
+
+@pytest.mark.parametrize(
+    "naam", ["DATABASE_URL", "BASIS_URL", "DOMEIN", "SECRET_KEY", "TOTP_SLEUTEL"]
+)
+def test_ontbrekende_verplichte_waarde_noemt_de_variabele(omgeving, naam):
+    omgeving.delenv(naam)
+    with pytest.raises(ConfigFout, match=naam):
+        laad()
+
+
+@pytest.mark.parametrize(
+    ("naam", "waarde", "melding"),
+    [
+        ("SECRET_KEY", "te-kort-geheim", "SECRET_KEY"),
+        ("TOTP_SLEUTEL", "geen-fernet-sleutel", "TOTP_SLEUTEL"),
+        ("APP_OMGEVING", "acceptatie", "APP_OMGEVING"),
+        ("DIENST", "api", "DIENST"),
+        ("LOG_NIVEAU", "luid", "LOG_NIVEAU"),
+        ("DOMEIN", "anders.example", "DOMEIN"),
+    ],
+)
+def test_ongeldige_waarde_noemt_de_variabele_maar_niet_de_waarde(omgeving, naam, waarde, melding):
+    omgeving.setenv(naam, waarde)
+    with pytest.raises(ConfigFout, match=melding) as fout:
+        laad()
+    assert waarde not in str(fout.value)
+
+
+def test_productie_vraagt_https_en_certresolver(omgeving):
+    omgeving.setenv("APP_OMGEVING", "productie")
+    with pytest.raises(ConfigFout, match="https://"):
+        laad()
+    omgeving.setenv("BASIS_URL", "https://planner.example")
+    omgeving.setenv("DOMEIN", "planner.example")
+    with pytest.raises(ConfigFout, match="TRAEFIK_CERTRESOLVER"):
+        laad()
+    omgeving.setenv("TRAEFIK_CERTRESOLVER", "letsencrypt")
+    assert laad()["SESSION_COOKIE_SECURE"] is True
+
+
+def test_waarde_uit_bestand(omgeving, tmp_path):
+    bestand = tmp_path / "secret"
+    bestand.write_text("y" * 40 + "\n")
+    omgeving.delenv("SECRET_KEY")
+    omgeving.setenv("SECRET_KEY_FILE", str(bestand))
+    assert laad()["SECRET_KEY"] == "y" * 40
+
+
+def test_onleesbaar_bestand_noemt_de_variabele(omgeving, tmp_path):
+    omgeving.setenv("SECRET_KEY_FILE", str(tmp_path / "bestaat-niet"))
+    with pytest.raises(ConfigFout, match="SECRET_KEY_FILE"):
+        laad()
+
+
+def test_worker_heeft_alleen_de_database_nodig(omgeving):
+    for naam in ("BASIS_URL", "DOMEIN", "SECRET_KEY", "TOTP_SLEUTEL"):
+        omgeving.delenv(naam)
+    omgeving.setenv("DIENST", "worker")
+    instellingen = laad()
+    assert instellingen["DIENST"] == "worker"
+    assert "SECRET_KEY" not in instellingen
+
+
+def test_create_app_stopt_met_een_regel_zonder_waarde(omgeving):
+    omgeving.delenv("SECRET_KEY")
+    with pytest.raises(SystemExit) as stop:
+        create_app()
+    assert "SECRET_KEY" in str(stop.value)

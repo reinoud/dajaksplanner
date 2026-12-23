@@ -6,3 +6,8 @@
 .env
 secrets/
 .claude/settings.local.json
+
+# Python
+__pycache__/
+.venv/
+.ruff_cache/

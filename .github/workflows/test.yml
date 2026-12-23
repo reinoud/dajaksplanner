@@ -1,0 +1,34 @@
+name: Test
+
+# Ruff en pytest bij elk pull request, zonder geheimen. De database is een wegwerpcontainer met een
+# vast testwachtwoord; dat is geen geheim.
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: postgres:17@sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57
+        env:
+          POSTGRES_USER: planner
+          POSTGRES_PASSWORD: alleen-voor-ci
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U planner"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgresql+psycopg://planner:alleen-voor-ci@127.0.0.1:5432/planner_test
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: pipx install uv==0.14.0
+      - run: uv sync --locked
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run pytest

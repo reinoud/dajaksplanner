@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>{% block titel %}Dajaks jaarplanner{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='ds/tokens/dajaks.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='ds/ds-components.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='dj/dj-components.css') }}">
+</head>
+<body>
+  <a class="dj-skip" href="#inhoud">Naar de inhoud</a>
+  <header class="dj-header">
+    <div class="dj-container dj-header__bar">
+      <a class="dj-logo" href="{{ url_for('web.start') }}">Dajaks jaarplanner</a>
+    </div>
+  </header>
+  <main class="dj-container" id="inhoud">
+    {% block inhoud %}{% endblock %}
+  </main>
+</body>
+</html>

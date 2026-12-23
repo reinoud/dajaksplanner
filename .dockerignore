@@ -1,0 +1,15 @@
+.git
+.github
+.env
+.venv
+**/__pycache__
+.pytest_cache
+.ruff_cache
+docs
+werk
+secrets
+tests
+documentatie
+# Echte namen en planning, buiten git en buiten het image
+OVERDRACHT.md
+referentie
