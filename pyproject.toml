@@ -11,13 +11,22 @@ dependencies = [
     "psycopg>=3.2",
     "alembic>=1.16",
     "gunicorn>=23.0",
-    # Alleen om TOTP_SLEUTEL bij het starten te controleren; het versleutelen komt met inloggen.
+    # Fernet: versleutelt het TOTP-geheim in de database.
     "cryptography>=45",
+    "argon2-cffi>=25.1.0",
+    "pyotp>=2.12.4",
+    "segno>=1.6.6",
+    "flask-wtf>=1.3.0",
 ]
 
 [dependency-groups]
 # psycopg-binary alleen lokaal en in CI, zodat de tests geen libpq op de machine nodig hebben.
-dev = ["pytest>=8.4", "ruff>=0.13", "psycopg[binary]>=3.2"]
+dev = [
+    "pytest>=8.4",
+    "ruff>=0.13",
+    "psycopg[binary]>=3.2",
+    "pytest-playwright>=0.10.0",
+]
 
 [tool.uv]
 package = false

@@ -20,3 +20,9 @@ Er is nog geen release.
 - De hartslag van de worker staat nu als één rij in `taakrun`; `flask taken gezond` leest hem uit de database. `planner_taken` mag daarvoor een run bijwerken, alleen op de kolommen die een run verandert.
 - Tabel `gebruikte_challenge` voor het inloggen, met eigen rechten voor `planner_web` en `planner_taken`.
 - Beheerhandleiding `documentatie/beheer/worker.md`.
+- Eerste beheerder en inloggen: `flask gebruiker uitnodigen <naam>` maakt een beheerder en toont een eenmalige link (24 uur, alleen de hash in de database). Via die link kiest de gebruiker een wachtwoord (12 tot 128 tekens, argon2id) en koppelt een authenticator-app (TOTP, versleuteld opgeslagen). Er is geen standaardwachtwoord.
+- Inloggen met naam, wachtwoord en code. Na vijf mislukte pogingen is het account 15 minuten geblokkeerd; een gebruikte TOTP-tijdstap werkt niet nog een keer. Sessie van 12 uur in een cookie met `Secure`, `HttpOnly` en `SameSite=Lax`, uitloggen met POST, CSRF-controle op elk formulier.
+- Zonder inlog zijn alleen inloggen, de uitnodiging, `/health/*` en de statische bestanden open; elke andere pagina stuurt door naar `/inloggen`. De startpagina vraagt dus inlog.
+- Tabellen `gebruiker` (met rol beheerder, bewerker of kijker) en `uitnodiging`, migratie `0004`. `planner_web` mag accounts lezen, toevoegen en wijzigen; `planner_taken` heeft geen toegang.
+- Nieuwe logcode `gebruiker.vergrendeld`; `gebruiker.uitgenodigd` en `gebruiker.ingelogd` worden nu geschreven.
+- Browsertests met Playwright voor uitnodiging, inloggen, foute code, blokkade en uitloggen.

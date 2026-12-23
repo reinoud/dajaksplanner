@@ -18,3 +18,20 @@ De webapplicatie en de worker gebruiken elk een eigen databaserol met alleen de 
 - Zet in `.env` `DB_WEB_WACHTWOORD` en `DB_TAKEN_WACHTWOORD`, elk met `openssl rand -hex 32` (alleen letters en cijfers).
 - Bij een lege database maakt `docker/db-init.sh` de rollen. Heeft de server al een database, voer dan na het bijwerken van `.env` eenmalig uit: `docker compose exec db sh /docker-entrypoint-initdb.d/rollen.sh`. Het script maakt ontbrekende rollen aan en zet de wachtwoorden opnieuw.
 - Draai de rollen vóór de migratie. De migratie zet de rechten en stopt als een rol ontbreekt.
+
+## Eerste beheerder en inloggen
+
+Er is geen standaardwachtwoord. Maak de eerste beheerder met de naam van de persoon, bijvoorbeeld Bram:
+
+```
+docker compose exec web flask gebruiker uitnodigen Bram
+```
+
+De opdracht toont één link, 24 uur geldig en eenmalig te gebruiken. De database bewaart alleen de hash. Stuur de link alleen aan die persoon. Bestaat de naam al zonder ingestelde methode, dan vervangt de nieuwe link de oude. Een account dat al is ingesteld, weigert de opdracht.
+
+Er zijn geen nieuwe instellingen, maar twee bestaande doen nu iets:
+
+- `SECRET_KEY` ondertekent de sessiecookie. Wijzigen beëindigt alle sessies.
+- `TOTP_SLEUTEL` versleutelt de TOTP-geheimen en bepaalt het geheim in een open uitnodiging. Kwijt of gewijzigd: niemand kan dan nog inloggen met wachtwoord en TOTP, en iedereen moet een herstellink krijgen. Herstellen komt met het accountbeheer (M1-05).
+
+De cookie is `Secure` zodra `BASIS_URL` met `https://` begint. Inlogpogingen beperkt Traefik per IP-adres; de applicatie blokkeert een account 15 minuten na vijf mislukte pogingen. Alleen geslaagde inlogs en blokkades staan in het technische log.

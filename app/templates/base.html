@@ -13,6 +13,13 @@
   <header class="dj-header">
     <div class="dj-container dj-header__bar">
       <a class="dj-logo" href="{{ url_for('web.start') }}">Dajaks jaarplanner</a>
+      {% if gebruiker %}
+      <form class="dj-row" method="post" action="{{ url_for('inloggen.uitloggen') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <span>{{ gebruiker.naam }}</span>
+        <button type="submit" class="ds-btn ds-btn--quiet">Uitloggen</button>
+      </form>
+      {% endif %}
     </div>
   </header>
   <main class="dj-container" id="inhoud">

@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block titel %}Account instellen · Dajaks jaarplanner{% endblock %}
+{% block inhoud %}
+<section class="dj-section">
+  <h1 class="dj-section__title">Account instellen voor {{ account.naam }}</h1>
+  <p>Kies een wachtwoord en koppel een authenticator-app. Deze link werkt één keer.</p>
+  <section class="dj-panel" aria-labelledby="wachtwoord-kop">
+    <h2 class="dj-panel__title" id="wachtwoord-kop">Wachtwoord en authenticator-app</h2>
+    <form class="ds-stack" method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="ds-field">
+        <label class="ds-field__label" for="wachtwoord">Wachtwoord (12 tot 128 tekens)</label>
+        <input class="ds-input" id="wachtwoord" name="wachtwoord" type="password" autocomplete="new-password" minlength="12" maxlength="128" required{% if velden.wachtwoord %} aria-invalid="true" aria-describedby="wachtwoord-fout"{% endif %}>
+        {% if velden.wachtwoord %}<p class="ds-field__error" id="wachtwoord-fout">{{ velden.wachtwoord }}</p>{% endif %}
+      </div>
+      <div class="ds-field">
+        <label class="ds-field__label" for="herhaling">Wachtwoord nog een keer</label>
+        <input class="ds-input" id="herhaling" name="herhaling" type="password" autocomplete="new-password" required{% if velden.herhaling %} aria-invalid="true" aria-describedby="herhaling-fout"{% endif %}>
+        {% if velden.herhaling %}<p class="ds-field__error" id="herhaling-fout">{{ velden.herhaling }}</p>{% endif %}
+      </div>
+      <p>Scan de QR-code met je authenticator-app, of voer de sleutel met de hand in.</p>
+      <img src="{{ qr }}" alt="QR-code voor de authenticator-app" width="160" height="160">
+      <p>Sleutel: <code id="totp-geheim">{{ geheim }}</code></p>
+      <div class="ds-field">
+        <label class="ds-field__label" for="code">Code van zes cijfers uit de app</label>
+        <input class="ds-input" id="code" name="code" type="text" inputmode="numeric" pattern="[0-9]{6}" autocomplete="one-time-code" required{% if velden.code %} aria-invalid="true" aria-describedby="code-fout"{% endif %}>
+        {% if velden.code %}<p class="ds-field__error" id="code-fout">{{ velden.code }}</p>{% endif %}
+      </div>
+      <button type="submit" class="ds-btn ds-btn--primary">Account instellen</button>
+    </form>
+  </section>
+</section>
+{% endblock %}

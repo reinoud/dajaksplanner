@@ -2,7 +2,7 @@
 
 Webapplicatie waarmee de commissies van kanovereniging Dajaks hun activiteiten plannen en als concept klaarzetten op de website. De planner draait op `planner.dajaks.nl`, los van WordPress.
 
-**Stand:** in ontwikkeling. De architectuur ligt vast in `docs/architecture/adr/`; er is nog geen release. Wat er nu draait: een Flask-skelet met `db`, `migrate`, `web` en `worker` in `compose.dev.yml`, een lege startpagina in de Dajaks-huisstijl en de endpoints `/health/live` en `/health/ready`. De worker schoont dagelijks het log op; de overige functies hieronder volgen per story. Lokaal starten staat in `documentatie/beheer/lokaal-starten.md`.
+**Stand:** in ontwikkeling. De architectuur ligt vast in `docs/architecture/adr/`; er is nog geen release. Wat er nu draait: een Flask-skelet met `db`, `migrate`, `web` en `worker` in `compose.dev.yml`, een startpagina in de Dajaks-huisstijl achter een inlog met wachtwoord en TOTP, en de endpoints `/health/live` en `/health/ready`. De worker schoont dagelijks het log op; de overige functies hieronder volgen per story. Lokaal starten staat in `documentatie/beheer/lokaal-starten.md`.
 
 Deze README beschrijft verder wat de eerste versie gaat doen.
 
@@ -17,7 +17,7 @@ Deze README beschrijft verder wat de eerste versie gaat doen.
 - **Dashboard.** Aantal activiteiten per maand en per soort, en wat er ontbreekt.
 - **Concepten in WordPress.** Een beheerder zet activiteiten als concept klaar in The Events Calendar op dajaks.nl. Publiceren gebeurt in WordPress; daarna is WordPress leidend.
 - **Externe bronnen.** Schoolvakanties komen uit de open data van de rijksoverheid, evenementen in de stad van Uit Dordrecht.
-- **Rollen.** Beheerder, bewerker (plant en wijzigt alle activiteiten) en kijker. Inloggen met een passkey, of met wachtwoord en TOTP.
+- **Rollen en inloggen.** Beheerder, bewerker (plant en wijzigt alle activiteiten) en kijker. De eerste beheerder komt uit `flask gebruiker uitnodigen`; via een eenmalige link stelt hij een wachtwoord en een authenticator-app in. Inloggen gaat met wachtwoord en TOTP; passkeys volgen.
 - **Log en opschonen.** Elke wijziging staat in het log. Logregels gaan na 5 jaar weg; de naam van een organisator 5 jaar na de einddatum.
 
 ## Architectuur

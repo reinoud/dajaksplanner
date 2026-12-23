@@ -5,7 +5,7 @@ Een ontbrekende of ongeldige waarde geeft een ConfigFout die de variabele noemt,
 
 import logging
 import os
-from datetime import datetime
+from datetime import datetime, timedelta
 from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -104,5 +104,6 @@ def laad():
         SESSION_COOKIE_SECURE=basis_url.startswith("https://"),
         SESSION_COOKIE_HTTPONLY=True,
         SESSION_COOKIE_SAMESITE="Lax",
+        PERMANENT_SESSION_LIFETIME=timedelta(hours=12),
     )
     return instellingen

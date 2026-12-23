@@ -14,7 +14,20 @@ def test_downgrade_haalt_de_tabellen_weg(alembic_config):
     command.upgrade(alembic_config, "head")
     command.downgrade(alembic_config, "0001")
     engine = create_engine(url)
-    assert not {"logregel", "taakrun"} & set(inspect(engine).get_table_names())
+    assert not {"logregel", "taakrun", "gebruiker", "uitnodiging"} & set(
+        inspect(engine).get_table_names()
+    )
+    engine.dispose()
+
+
+def test_downgrade_naar_0003_haalt_alleen_de_accounttabellen_weg(alembic_config):
+    url = alembic_config.get_main_option("sqlalchemy.url")
+    command.upgrade(alembic_config, "head")
+    command.downgrade(alembic_config, "0003")
+    engine = create_engine(url)
+    tabellen = set(inspect(engine).get_table_names())
+    assert {"logregel", "taakrun", "gebruikte_challenge"} <= tabellen
+    assert not {"gebruiker", "uitnodiging"} & tabellen
     engine.dispose()
 
 
@@ -25,7 +38,7 @@ def test_upgrade_downgrade_upgrade(alembic_config):
     command.upgrade(alembic_config, "head")
     engine = create_engine(url)
     tabellen = inspect(engine).get_table_names()
-    assert {"alembic_version", "logregel", "taakrun"} <= set(tabellen)
+    assert {"alembic_version", "logregel", "taakrun", "gebruiker", "uitnodiging"} <= set(tabellen)
     engine.dispose()
 
 

@@ -1,7 +1,10 @@
 """Gedeelde fixtures. De databasetests draaien tegen een eigen database die op _test eindigt."""
 
 import os
+from datetime import UTC, datetime, timedelta
+from types import SimpleNamespace
 
+import pyotp
 import pytest
 from alembic import command
 from alembic.config import Config
@@ -9,6 +12,7 @@ from sqlalchemy import create_engine, text
 from sqlalchemy.engine import make_url
 
 from app import create_app
+from app.domein import accounts, log
 from app.models import db
 
 # Fernet-sleutel en geheim alleen voor de tests; geen echte waarden.
@@ -114,3 +118,38 @@ def db_sessie(omgeving, gemigreerde_db):
     with create_app().app_context():
         yield db.session
         db.session.rollback()
+
+
+@pytest.fixture
+def klok(monkeypatch):
+    """Een vaste klok voor accounts en sessies; `vooruit` schuift hem op."""
+    klok = SimpleNamespace(tijd=datetime(2026, 12, 1, 10, 0, tzinfo=UTC))
+    klok.vooruit = lambda **kwargs: setattr(klok, "tijd", klok.tijd + timedelta(**kwargs))
+    monkeypatch.setattr(accounts, "nu", lambda: klok.tijd)
+    return klok
+
+
+@pytest.fixture
+def web(omgeving, gemigreerde_db, klok):
+    """De webapp op de gemigreerde testdatabase, met een vaste klok."""
+    omgeving.setenv("DATABASE_URL", gemigreerde_db)
+    return create_app()
+
+
+@pytest.fixture
+def maak_account(web, klok):
+    """Maakt een volledig ingesteld account; geeft naam, wachtwoord en het TOTP-geheim."""
+
+    def maak(naam="Bram", rol="beheerder", wachtwoord="een-lang-wachtwoord"):
+        with web.app_context():
+            code = accounts.uitnodigen(naam, rol, log.CLI)
+            geheim = accounts.totp_geheim_voor(code)
+            accounts.instellen(code, wachtwoord, wachtwoord, totp_code(geheim, klok))
+        return SimpleNamespace(naam=naam, wachtwoord=wachtwoord, geheim=geheim)
+
+    return maak
+
+
+def totp_code(geheim, klok):
+    """De code die de authenticator-app op dit moment van de vaste klok toont."""
+    return pyotp.TOTP(geheim).at(klok.tijd)
