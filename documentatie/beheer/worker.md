@@ -9,7 +9,7 @@ De container `worker` voert dagelijks de opschoning uit. Hij verwijdert logregel
 | `OPSCHOON_TIJDSTIP` | `04:00` | Tijd (`HH:MM`) waarna de opschoning draait, als ze vandaag nog niet draaide |
 | `TZ` | `Europe/Amsterdam` | Tijdzone van dat tijdstip |
 
-Een ongeldige waarde stopt de worker bij het starten, met een melding die de variabele noemt. Een gemiste dag wordt niet ingehaald.
+Een ongeldige waarde stopt de worker bij het starten, met een melding die de variabele noemt. `TZ` geldt ook voor de tijden in het technische log; een ongeldige `TZ` stopt daarom ook `web`. Een gemiste dag wordt niet ingehaald.
 
 ## Healthcheck
 

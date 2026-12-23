@@ -35,7 +35,7 @@ Elk account heeft één rol. De beheerder wijst de rol toe (zie Accounts beheren
 | Wekelijkse tochten instellen, concepten naar WordPress zetten | nee | nee | ja |
 | Accounts, tokens, technisch log en status | nee | nee | ja |
 
-Nu werken de startpagina en uitloggen voor iedereen, en het scherm Accounts voor de beheerder. De kalender, Profiel en de andere onderdelen volgen met latere stories (Profiel met M1-06, technisch log en status met M1-08); een onderdeel is voor bewerkers en kijkers pas open als het bewust voor hun rol is vrijgegeven.
+Nu werken de startpagina en uitloggen voor iedereen, en Accounts, het technische log en de status voor de beheerder (`documentatie/beheer/log-en-status.md`). De kalender, Profiel en de andere onderdelen volgen met latere stories (Profiel met M1-06); een onderdeel is voor bewerkers en kijkers pas open als het bewust voor hun rol is vrijgegeven.
 
 ## Accounts beheren (beheerders)
 
@@ -59,7 +59,7 @@ Alleen een beheerder ziet de link **Accounts** bovenaan en kan het scherm openen
 - Je wijzigt de rol van het laatste actieve beheerdersaccount dat kan inloggen niet. Maak eerst een andere beheerder en laat die zijn account instellen: een beheerder zonder ingestelde inlogmethode telt niet mee.
 - Maak je jezelf bewerker terwijl er een andere beheerder is, dan geldt dat direct: je hebt de beheerpagina's bij je volgende klik niet meer.
 
-Elke handeling staat in het technische log (de pagina daarvoor volgt met M1-08), met wie het deed en bij welk account. Kan geen beheerder meer inloggen, dan herstelt iemand met servertoegang een beheerder (`documentatie/beheer/installatie.md`).
+Elke handeling staat in het technische log (link **Log** bovenaan), met wie het deed en bij welk account. Kan geen beheerder meer inloggen, dan herstelt iemand met servertoegang een beheerder (`documentatie/beheer/installatie.md`).
 
 **Gaat het mis?**
 

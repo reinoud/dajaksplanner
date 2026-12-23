@@ -110,9 +110,11 @@ def test_web_mag_log_niet_wijzigen_of_verwijderen(als_rol, sql):
         als_rol("planner_web", sql)
 
 
-def test_web_heeft_geen_toegang_tot_taakrun(als_rol):
-    with pytest.raises(ProgrammingError, match="permission denied for table taakrun"):
-        als_rol("planner_web", "SELECT * FROM taakrun")
+def test_web_mag_taakrun_alleen_lezen(als_rol):
+    assert als_rol("planner_web", "SELECT * FROM taakrun") == 0  # voor de statuspagina (M1-08)
+    for sql in (INSERT_RUN, "UPDATE taakrun SET status = 'mislukt'", "DELETE FROM taakrun"):
+        with pytest.raises(ProgrammingError, match="permission denied for table taakrun"):
+            als_rol("planner_web", sql)
 
 
 @pytest.mark.parametrize("tabel,insert", [("logregel", INSERT_LOG), ("taakrun", INSERT_RUN)])

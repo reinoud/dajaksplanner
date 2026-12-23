@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block titel %}Status · Dajaks jaarplanner{% endblock %}
+{% block inhoud %}
+<section class="dj-section">
+  <h1 class="dj-section__title">Status</h1>
+  {% if not status %}
+  <div class="ds-notice ds-notice--danger">
+    <span class="ds-notice__mark" aria-hidden="true">!</span>
+    <p class="ds-notice__body" role="alert">De database is niet bereikbaar.</p>
+  </div>
+  {% else %}
+  {% for w in status.waarschuwingen %}
+  <div class="ds-notice ds-notice--{{ 'danger' if w.niveau == 'fout' else 'warning' }}">
+    <span class="ds-notice__mark" aria-hidden="true">!</span>
+    <p class="ds-notice__body" role="alert">{{ w.tekst }}</p>
+  </div>
+  {% else %}
+  <div class="ds-notice ds-notice--success">
+    <span class="ds-notice__mark" aria-hidden="true">&#10003;</span>
+    <p class="ds-notice__body">Geen waarschuwingen.</p>
+  </div>
+  {% endfor %}
+  <div class="ds-table-wrap">
+    <table class="ds-table">
+      <tbody>
+        <tr><th scope="row">Applicatieversie</th><td>{{ status.applicatieversie }}</td></tr>
+        <tr><th scope="row">Databaseversie</th><td>{{ status.databaseversie }}</td></tr>
+        <tr><th scope="row">Migratieversie</th><td>{{ status.migratieversie }}</td></tr>
+        <tr><th scope="row">Hartslag van de worker</th><td>{{ (status.hartslag | lokaal) if status.hartslag else 'Nog geen hartslag' }}</td></tr>
+        <tr><th scope="row">Laatste opschoning</th>
+          <td>{% if status.laatste_opschoning %}{{ status.laatste_opschoning.gestart_op | lokaal }}, {{ status.laatste_opschoning.status }}{% else %}Nog niet gedraaid{% endif %}</td></tr>
+        <tr><th scope="row">Concepten naar WordPress</th><td>{{ status.concepten_ingeschakeld }}</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p><a href="{{ url_for('beheer.status_json') }}">Dezelfde gegevens als JSON</a></p>
+  {% endif %}
+</section>
+{% endblock %}

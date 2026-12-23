@@ -1,0 +1,44 @@
+# Log en status lezen
+
+Alleen een beheerder ziet het technische log en de statuspagina. Bewerkers en kijkers krijgen de melding dat ze hier geen rechten voor hebben. Log in en kies bovenaan **Log** of **Status**.
+
+## Technisch log (`/log`)
+
+Het technische log toont wat er met accounts en de worker gebeurt: uitnodigingen, inlogs, blokkades, rolwijzigingen en de dagelijkse opschoning. Wijzigingen aan de planning komen met de activiteiten in een eigen planningslog.
+
+- De nieuwste regel staat bovenaan. Elke pagina heeft 50 regels; **Ouder** en **Nieuwer** bladeren.
+- Een regel toont tijdstip (in de tijdzone van de installatie), wie het deed, de actie, de verwijzingen (zoals `gebruiker:4`) en de gegevens met oud en nieuw. Een wachtwoord, TOTP-geheim, token of organisator staat nooit in het log, alleen "gewijzigd".
+- Logregels gaan na 5 jaar weg, bij de dagelijkse opschoning.
+
+## Status (`/status` en `/status.json`)
+
+`/status` is de pagina, `/status.json` dezelfde gegevens voor een script. Beide vragen een beheerder die is ingelogd. Voor een monitor zonder account bestaat `/health/ready`.
+
+| Onderdeel | Betekenis |
+|-----------|-----------|
+| Applicatieversie | De versie van het image (`APP_VERSIE`) |
+| Databaseversie | De versie van PostgreSQL |
+| Migratieversie | De stand van de database; moet gelijk zijn aan de versie die de applicatie verwacht |
+| Hartslag van de worker | Het laatste tijdstip waarop de worker liet weten dat hij draait |
+| Laatste opschoning | Wanneer ze draaide en of ze slaagde, met de aantallen in het JSON |
+| Concepten naar WordPress | De stand van `CONCEPTEN_INGESCHAKELD` (`aan` of `uit`, standaard `uit`) |
+
+Onder de titel staan de waarschuwingen, of "Geen waarschuwingen".
+
+| Waarschuwing | Wat het betekent en wat je doet |
+|--------------|---------------------------------|
+| De worker heeft langer dan 2 minuten geen hartslag | De worker draait niet of kan de database niet bereiken. Kijk met `docker compose logs worker` en start hem opnieuw. Dezelfde grens gebruikt `flask taken gezond` |
+| De laatste opschoning is mislukt | De run staat in `taakrun` met een vaste omschrijving; de foutklasse staat in het containerlog van de worker. De opschoning probeert pas de volgende dag opnieuw |
+| Migratieversie wijkt af (fout) | De database loopt voor of achter op de applicatie. Loopt ze achter, draai dan de container `migrate` opnieuw; loopt ze voor, start dan het image dat bij de database hoort |
+
+De pagina toont geen omgevingswaarden, behalve de stand van `CONCEPTEN_INGESCHAKELD`, en nooit een wachtwoord, token of sleutel. Is de database niet bereikbaar, of mag `web` de tabellen niet lezen, dan meldt de pagina dat de database niet bereikbaar is en geeft `/status.json` 503. De foutklasse staat dan in het containerlog van `web`.
+
+## Proberen
+
+1. Start de stack en maak de accounts met `flask gebruiker seed` (zie `lokaal-starten.md`).
+2. Log in als Bram (beheerder), open **Status** en controleer dat er geen waarschuwingen zijn.
+3. Stop de worker met `docker compose -f compose.dev.yml stop worker` en wacht drie minuten. Vernieuw de pagina: de waarschuwing over de hartslag staat er.
+4. Start hem met `docker compose -f compose.dev.yml start worker`; na een minuut is de waarschuwing weg.
+5. Log in als Wies of Kees: `/log` en `/status` geven de melding dat je geen rechten hebt.
+
+Elke handeling op het scherm Accounts (`/gebruikers`) staat daarna in het technische log; zie "Accounts beheren" in `documentatie/gebruikers/handleiding.md`.
