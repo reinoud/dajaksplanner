@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% from "_va_formulier.html" import formulier %}
+{% block titel %}Vaste activiteiten · Dajaks jaarplanner{% endblock %}
+{% block inhoud %}
+<section class="dj-section">
+  <h1 class="dj-section__title">Vaste activiteiten</h1>
+  {% for melding in meldingen %}
+  <div class="ds-notice ds-notice--success">
+    <span class="ds-notice__mark" aria-hidden="true">&#10003;</span>
+    <p class="ds-notice__body" role="status">{{ melding }}</p>
+  </div>
+  {% endfor %}
+  {% if fout %}
+  <div class="ds-notice ds-notice--danger">
+    <span class="ds-notice__mark" aria-hidden="true">!</span>
+    <p class="ds-notice__body" role="alert">{{ fout }}</p>
+  </div>
+  {% endif %}
+
+  <section class="dj-panel" aria-labelledby="nieuw-kop">
+    <h2 class="dj-panel__title" id="nieuw-kop">Vaste activiteit toevoegen</h2>
+    <p>De planner stelt elke vaste activiteit elk jaar als idee voor, tot 18 maanden vooruit.</p>
+    <form class="ds-stack" method="post" action="{{ url_for('vaste_activiteiten.toevoegen') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {{ formulier(velden, invoer, fouten, 'nieuw', basis_opties) }}
+      <button type="submit" class="ds-btn ds-btn--primary">Toevoegen</button>
+    </form>
+  </section>
+
+  <section class="dj-panel" aria-labelledby="lijst-kop">
+    <h2 class="dj-panel__title" id="lijst-kop">Overzicht</h2>
+    {% if rijen %}
+    <div class="ds-table-wrap">
+      <table class="ds-table dj-table--stack">
+        <thead>
+          <tr>
+            <th scope="col">Naam</th>
+            <th scope="col">Commissie</th>
+            <th scope="col">Soort</th>
+            <th scope="col">Vorm</th>
+            <th scope="col">Dagen</th>
+            <th scope="col">Tijd</th>
+            <th scope="col">Handelingen</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for rij in rijen %}
+          <tr>
+            <td data-label="Naam">{{ rij.naam }}</td>
+            <td data-label="Commissie">{{ rij.commissie }}</td>
+            <td data-label="Soort">{{ soorten[rij.soort] }}</td>
+            <td data-label="Vorm">{{ rij.vorm|capitalize }}</td>
+            <td data-label="Dagen">{{ rij.dagen }}</td>
+            <td data-label="Tijd">{% if rij.begin %}{{ rij.begin.strftime('%H:%M') }} tot {{ rij.eind.strftime('%H:%M') }}{% else %}Hele dag{% endif %}</td>
+            <td data-label="Handelingen">
+              <a href="{{ url_for('vaste_activiteiten.wijzigen', va_id=rij.id) }}">Wijzigen<span class="dj-sr-only"> {{ rij.naam }}</span></a>
+              <details class="dj-disclosure">
+                <summary>Verwijderen<span class="dj-sr-only"> {{ rij.naam }}</span></summary>
+                <p>{{ rij.naam }} verdwijnt, met haar ideeën vanaf vandaag die nog idee zijn en geen eigen datum kregen. Activiteiten vanaf klaar en eerdere ideeën blijven staan, zonder koppeling. De wijziging staat in het log.</p>
+                <form method="post" action="{{ url_for('vaste_activiteiten.verwijderen', va_id=rij.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="ds-btn ds-btn--danger">{{ rij.naam }} verwijderen</button>
+                </form>
+              </details>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p>Er zijn nog geen vaste activiteiten.</p>
+    {% endif %}
+  </section>
+</section>
+{% endblock %}

@@ -4,7 +4,14 @@ De container `worker` voert dagelijks de opschoning en de taak `ideeen` uit. Hij
 
 ## De taak `ideeen`
 
-Na de opschoning draait `ideeen`, op dezelfde dag en met dezelfde regels bij een mislukte run. Nu vult ze alleen `feestdag` aan: de feestdagen van dit jaar tot 18 maanden vooruit die nog ontbreken. Een feestdag die een bewerker wijzigde of verwijderde, blijft ongemoeid. `taakrun.aantallen` bevat `{"feestdagen": n}`; bij n boven 0 komt één logregel `feestdag.aangevuld`. Op een nieuwe installatie is de tabel leeg tot de eerste run na `OPSCHOON_TIJDSTIP`; er is geen commando om haar met de hand te starten.
+Na de opschoning draait `ideeen`, op dezelfde dag en met dezelfde regels bij een mislukte run. Ze vult twee dingen aan, in één transactie:
+
+- **Feestdagen** van dit jaar tot 18 maanden vooruit die nog ontbreken. Een feestdag die een bewerker wijzigde of verwijderde, blijft ongemoeid. Bij nieuwe feestdagen komt één logregel `feestdag.aangevuld`.
+- **Ideeën** (tabel `activiteit`, status `idee`): voor elke vaste activiteit een idee per datum van vandaag tot 18 maanden vooruit, als dat idee er nog niet is. De unieke sleutel (vaste activiteit, jaar, volgnummer) voorkomt dubbele ideeën, ook als twee runs of de worker en een opslag in `web` elkaar kruisen. De worker voegt alleen toe: een idee dat een bewerker wijzigde, een activiteit vanaf klaar en een idee uit het verleden blijven ongemoeid. Overslaan gebruikt de vakanties (behalve die met herkomst `verwijderd`) en de lange weekenden van de geraakte jaren. Bij nieuwe ideeën komt één logregel `idee.aangevuld` met `{"toegevoegd": n}`.
+
+`taakrun.aantallen` bevat `{"feestdagen": n, "ideeen": m}`. Een run zonder nieuws schrijft geen logregel.
+
+De worker leest `vaste_activiteit`, `vaste_activiteit_datum` en `vakantie` en schrijft alleen `activiteit` (INSERT; migratie 0009). Wijzigt een bewerker een vaste activiteit, dan rekent `web` de ideeën vanaf vandaag direct opnieuw uit; de worker is daarvoor niet nodig. Wijzig je een vakantie, dan verschuift een bestaand idee niet vanzelf: sla de vaste activiteit opnieuw op, zonder iets te wijzigen, om de ideeën opnieuw te laten uitrekenen. Een vaste activiteit die je net hebt toegevoegd, krijgt haar ideeën direct; de worker vult ze elke nacht verder aan als het venster van 18 maanden opschuift. Op een nieuwe installatie is de tabel leeg tot de eerste run na `OPSCHOON_TIJDSTIP`; er is geen commando om haar met de hand te starten.
 
 ## Instellingen
 

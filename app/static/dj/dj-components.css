@@ -274,3 +274,7 @@
     .dj-menu__panel { position: static; padding: 0; border: 0; box-shadow: none; }
   }
 }
+
+.dj-textarea { box-sizing: border-box; width: 100%; min-height: calc(var(--control-height) * 2); padding: var(--space-3); border: var(--stroke-2) solid var(--ink); border-radius: var(--radius-field); background: var(--surface-raised); color: var(--ink); font: var(--type-body-sm); }
+.dj-textarea:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.dj-textarea[aria-invalid="true"] { border-color: var(--danger); }

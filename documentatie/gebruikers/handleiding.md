@@ -6,7 +6,38 @@ Wat de planner gaat doen, staat in de `README.md` in de root. Wat er nu werkt, s
 
 ## Planregels
 
-De planner rekent datums uit volgens vaste regels. Het scherm om ze te gebruiken volgt met M2-07.
+De planner rekent datums uit volgens vaste regels. Je gebruikt ze bij het vastleggen van een vaste activiteit (zie hieronder).
+
+## Vaste activiteiten
+
+Bewerkers en beheerders zien bovenaan **Vaste activiteiten**. Een vaste activiteit komt elk jaar terug; de planner stelt haar voor als idee, tot 18 maanden vooruit. Kijkers zien de ideeën straks in de kalender (volgt met M2-08).
+
+**Toevoegen.** Vul het formulier in en kies **Toevoegen**. Je geeft een naam, de commissie, de soort, de vorm, het aantal dagen en eventueel begin- en eindtijd (beide leeg is een hele dag). Daarna kom je op het wijzigscherm, waar onder **Komende ideeën** de datums staan die de planner heeft uitgerekend.
+
+**De vorm bepaalt de datum.** Vul alleen de velden in die bij de vorm horen; de rest negeert de planner.
+
+| Vorm | Wat je invult | Voorbeeld |
+|------|---------------|-----------|
+| Maanddag | maand, weekdag en welke keer in de maand (ook de laatste) | de derde dinsdag van maart |
+| Relatief | de andere vaste activiteit, het aantal dagen erna (of ervoor, met een min) en eventueel een weekdag | de woensdag na de open dag |
+| Reeks | maand, weekdag en welke keer voor de eerste datum, het aantal keer en de stap in weken | vier zondagen vanaf de laatste zondag van januari |
+| Eigen datum per jaar | één datum per regel (jjjj-mm-dd), hooguit één per jaar | een tochtweekend |
+
+Bij een relatieve vorm rekent de planner vanaf de berekende datum van de andere vaste activiteit, ook als iemand het idee van die activiteit naar een andere dag verzette. Bij een reeks is dat de eerste datum van de reeks. Bij de vorm Eigen datum komt er in een jaar zonder datum geen idee.
+
+**Meerdere dagen.** Vul bij Aantal dagen bijvoorbeeld 2 in voor een weekend. Het idee krijgt een begin- en een einddatum; de begintijd geldt op de eerste dag en de eindtijd op de laatste.
+
+**Overslaan.** Met **Vakanties en lange weekenden overslaan** schuift de activiteit per week op als de datum in een vakantie of een lang weekend valt. Dat geldt niet voor een cursus, een training en de vorm Eigen datum.
+
+**Cursus en training.** Een cursus (beginners of gevorderden) heeft de variant zaterdag of woensdag en krijgt de tijden van die variant. Een training is altijd op zaterdag, met eigen tijden. Beide duren één dag, hebben één idee per jaar en kennen geen reeks; de vier lessen rekent de kalender later uit (volgt met M2-08).
+
+**Opslaan.** Na het opslaan rekent de planner de ideeën van deze activiteit opnieuw uit, en die van activiteiten die er via Relatief van afhangen. Dat geldt alleen voor ideeën vanaf vandaag die nog idee zijn en geen eigen datum kregen. Een idee dat een bewerker een andere datum gaf, een activiteit vanaf klaar en eerdere ideeën blijven zoals ze zijn. Je kunt ook opslaan zonder iets te wijzigen om de ideeën opnieuw te laten uitrekenen, bijvoorbeeld na een wijziging van een vakantie.
+
+**Klopt iets niet?** Een ontbrekend of ongeldig veld, een kring (A rekent vanaf B en B vanaf A) of een tweede datum in hetzelfde jaar geeft een uitleg bij het veld; er wordt dan niets bewaard.
+
+**Verwijderen.** Kies **Verwijderen** in de rij en bevestig met de knop met de naam erop. De toekomstige ideeën die nog idee zijn en geen eigen datum hebben, gaan mee. Activiteiten vanaf klaar en eerdere ideeën blijven staan, zonder koppeling aan de vaste activiteit. Rekent een andere vaste activiteit met Relatief vanaf deze, dan weigert de planner het verwijderen en noemt ze die activiteit: wijzig of verwijder die eerst.
+
+Elke wijziging staat met oud en nieuw in het log (`vaste_activiteit.*`); het aanvullen van ideeën staat als `idee.aangevuld` met aantallen.
 
 ## Vakanties, evenementen, feestdagen en tochten
 
@@ -75,7 +106,7 @@ Elk account heeft één rol. De beheerder wijst de rol toe (zie Accounts beheren
 | Wekelijkse tochten instellen, concepten naar WordPress zetten | nee | nee | ja |
 | Accounts, tokens, technisch log en status | nee | nee | ja |
 
-Nu werken de startpagina, Profiel en uitloggen voor iedereen, Vakanties, Evenementen en Feestdagen voor bewerker en beheerder, en Tochten, Accounts, het technische log en de status voor de beheerder (`documentatie/beheer/log-en-status.md`). De kalender en de andere onderdelen volgen met latere stories; een onderdeel is voor bewerkers en kijkers pas open als het bewust voor hun rol is vrijgegeven.
+Nu werken de startpagina, Profiel en uitloggen voor iedereen, Vaste activiteiten, Vakanties, Evenementen en Feestdagen voor bewerker en beheerder, en Tochten, Accounts, het technische log en de status voor de beheerder (`documentatie/beheer/log-en-status.md`). De kalender en de andere onderdelen volgen met latere stories; een onderdeel is voor bewerkers en kijkers pas open als het bewust voor hun rol is vrijgegeven.
 
 ## Accounts beheren (beheerders)
 
