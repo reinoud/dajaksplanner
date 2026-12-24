@@ -1,7 +1,7 @@
 # Backlog milestone 2: plannen en livegang
 
 **Project:** Dajaks jaarplanner
-**Versie:** v0.3.0
+**Versie:** v0.4.0
 **Datum:** 2026-12-24
 **Opgesteld door:** apex
 **Status:** afgestemd met de stakeholder op 2026-12-24; issues in GitHub-milestone M2
@@ -156,15 +156,18 @@ Kandidaat, aanbevolen om mee te nemen: na de uitrol raakt een verkeerde sleutel 
 
 | # | Gegeven | Wanneer | Dan |
 |---|---------|---------|-----|
-| 1 | Kees | Kalender openen | 18 maanden met activiteiten, vakanties, feestdagen en wekelijkse tochten; status als tekst en kleur; op een telefoon een lijst per week |
+| 1 | Kees | Kalender openen | 18 maanden op één pagina als lijst per week, met activiteiten, vakanties, feestdagen, lange weekenden en wekelijkse tochten; status als tekst en kleur |
 | 2 | Wies | Een eigen activiteit toevoegen | Status idee; logregel in het planningslog |
 | 3 | Wies | Een idee nakijken en op klaar zetten, en terug | Status wisselt; elke wissel een logregel |
 | 4 | Een cursus | Kalender | Vier lessen, elk opent dezelfde activiteit |
-| 5 | Wies | De datum van een idee met de hand wijzigen | Opgeslagen; de taak `ideeen` laat die datum staan |
+| 5 | Wies | Een idee met de hand wijzigen, zoals de datum of de beschrijving | Opgeslagen; de taak `ideeen` laat het idee staan |
+| 8 | Wies | Een activiteit met status klaar wijzigen | Alleen te lezen; eerst terug naar idee |
+| 9 | Wies | Een eigen activiteit met status idee verwijderen | Weg, met een logregel; een idee van een vaste activiteit kan niet weg |
 | 6 | Wies of Bram | Planningslog openen, met het filter **Vaste gegevens door bewerkers** | Nieuwste 50, bladeren per 50; Kees krijgt 403 |
 | 7 | Kees | Een activiteit wijzigen | 403 |
 
-**Tabellen en rollen:** `activiteit`, `logregel`; kijker leest, bewerker en beheerder wijzigen. Status concept en op de site bestaan nog niet in de schermen.
+**Tabellen en rollen:** `activiteit`, `logregel` (nieuwe kolom `actor_rol`); kijker leest, bewerker en beheerder wijzigen. Status concept en op de site bestaan nog niet in de schermen.
+**Besluiten (2026-12-24):** ADR-016 v1.8.0, ADR-002 v1.2.0, ADR-006 v1.4.0.
 
 ### M2-09 Waarschuwingen W1 tot en met W8 (#36)
 
@@ -271,3 +274,4 @@ Alle vragen zijn op 2026-12-24 beantwoord volgens de aanbeveling van apex.
 | v0.1.0 | 2026-12-24 | Eerste voorstel |
 | v0.2.0 | 2026-12-24 | Besluiten van de stakeholder verwerkt (§6); afgestemd |
 | v0.3.0 | 2026-12-24 | M2-07: duur in dagen, `relatief` vanaf de berekende datum, verwijderen, herrekenen vanaf vandaag (besluiten stakeholder, ADR-016 v1.6.0) |
+| v0.4.0 | 2026-12-24 | M2-08: kalender als lijst per week, elke wijziging met de hand beschermt, klaar alleen te lezen, eigen activiteit verwijderen, `actor_rol` (besluiten stakeholder) |

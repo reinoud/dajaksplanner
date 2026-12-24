@@ -2,7 +2,7 @@
 
 **Status:** Vastgesteld, 2026-12-23
 **Datum:** 2026-12-23
-**Versie:** v1.3.0
+**Versie:** v1.4.0
 **Bron:** afgeleid van botenloodsbeheer ADR-006 v1.9.0; besluiten van de stakeholder van 2026-12-23
 
 ## Context
@@ -16,7 +16,7 @@ Elke wijziging in de planner wordt gelogd. Een bewerker mag vaste activiteiten, 
 | Veld | Inhoud |
 |------|--------|
 | `tijdstip` | Met tijdzone |
-| `actor_soort`, `actor_id`, `actor_naam` | Account, token, taak of `cli`; de naam wordt bij schrijven vastgelegd |
+| `actor_soort`, `actor_id`, `actor_naam`, `actor_rol` | Account, token, taak of `cli`; naam en rol (bij een account) worden bij schrijven vastgelegd |
 | `actie` | Vaste code, zoals `activiteit.gewijzigd`, `vaste_activiteit.gewijzigd`, `token.ingetrokken` |
 | `verwijzingen` | Tekstarray, zoals `activiteit:12`, `vakantie:3`, `gebruiker:4` |
 | `gegevens` | JSON met oud en nieuw per gewijzigd veld |
@@ -32,7 +32,7 @@ Elke wijziging in de planner wordt gelogd. Een bewerker mag vaste activiteiten, 
 | Planning | Activiteiten, vaste activiteiten, evenementen, vakanties, feestdagen, wekelijkse tochten, concepten aangevraagd | Beheerder en bewerker |
 | Technisch | Accounts en inlogmethodes, tokens, `api.geweigerd`, lezen van de site en de kalenderbronnen, opschoning | Beheerder |
 
-Onder een activiteit staat het planningslog met haar verwijzing. Het planningslog heeft een filter **Vaste gegevens door bewerkers**: wijzigingen door een account met de rol bewerker aan vaste activiteiten, evenementen, vakanties en feestdagen. Dat filter vervangt de mail uit het ontwerp. Een kijker ziet geen log. Het log toont de nieuwste 50 regels en bladert per 50.
+Onder een activiteit staat het planningslog met haar verwijzing. Het planningslog heeft een filter **Vaste gegevens door bewerkers**: wijzigingen door een account dat bij het schrijven de rol bewerker had (`actor_rol`, besluit van de stakeholder, 2026-12-24) aan vaste activiteiten, evenementen, vakanties en feestdagen. Dat filter vervangt de mail uit het ontwerp. Een kijker ziet geen log. Het log toont de nieuwste 50 regels en bladert per 50.
 
 **Wat niet in het log komt.** Een geslaagde API-aanroep. Wat het lezen van de site of van een kalenderbron (ADR-017) per rij verandert, staat als aantallen in `taakrun`, niet als logregel per rij.
 
@@ -71,3 +71,4 @@ De grens rekent in hele jaren: een einddatum van precies 5 jaar geleden blijft s
 | v1.1.0 | 2026-12-23 | Back-ups volgen de regeling van botenloodsbeheer (besluit 2026-12-23), open vraag 1 vervalt; wekelijkse tochten en kalenderbronnen in het log |
 | v1.2.0 | 2026-12-23 | Vastgesteld door de stakeholder |
 | v1.3.0 | 2026-12-23 | Inloggen in het log aangevuld (milestone 1, open vraag 5) |
+| v1.4.0 | 2026-12-24 | `actor_rol` in de logregel voor het filter **Vaste gegevens door bewerkers** (besluit stakeholder 2026-12-24, #35) |
