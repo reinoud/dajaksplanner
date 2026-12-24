@@ -8,7 +8,7 @@ import pyotp
 import pytest
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import create_engine, text
+from sqlalchemy import create_engine, event, text
 from sqlalchemy.engine import make_url
 
 from app import create_app
@@ -145,6 +145,20 @@ def web(omgeving, gemigreerde_db, klok):
     """De webapp op de gemigreerde testdatabase, met een vaste klok."""
     omgeving.setenv("DATABASE_URL", gemigreerde_db)
     return create_app()
+
+
+@pytest.fixture
+def web_rol(web):
+    """De webapp met een databaseverbinding als planner_web, zoals in productie."""
+    with web.app_context():
+
+        @event.listens_for(db.engine, "connect")
+        def _als_web(dbapi, _record):
+            dbapi.execute("SET ROLE planner_web")
+            dbapi.commit()  # anders draait de pool de rol terug
+
+        db.engine.dispose()  # verbindingen van voor de listener hebben de rol niet
+    return web
 
 
 @pytest.fixture

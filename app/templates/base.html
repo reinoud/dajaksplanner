@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>{% block titel %}Dajaks jaarplanner{% endblock %}</title>
+  {% block kop %}{% endblock %}
   <link rel="stylesheet" href="{{ url_for('static', filename='ds/tokens/dajaks.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='ds/ds-components.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='dj/dj-components.css') }}">
@@ -23,7 +24,7 @@
       {% if gebruiker %}
       <form class="dj-row" method="post" action="{{ url_for('inloggen.uitloggen') }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <span>{{ gebruiker.naam }}</span>
+        <a href="{{ url_for('profiel.profiel') }}">{{ gebruiker.naam }}</a>
         <button type="submit" class="ds-btn ds-btn--quiet">Uitloggen</button>
       </form>
       {% endif %}
@@ -32,5 +33,6 @@
   <main class="dj-container" id="inhoud">
     {% block inhoud %}{% endblock %}
   </main>
+  {% block scripts %}{% endblock %}
 </body>
 </html>

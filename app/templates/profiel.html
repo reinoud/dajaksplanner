@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block titel %}Profiel · Dajaks jaarplanner{% endblock %}
+{% block kop %}<meta name="csrf-token" content="{{ csrf_token() }}">{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/passkey.js') }}"></script>{% endblock %}
+{% block inhoud %}
+<section class="dj-section">
+  <h1 class="dj-section__title">Profiel van {{ gebruiker.naam }}</h1>
+  {% for melding in meldingen %}
+  <div class="ds-notice ds-notice--success">
+    <span class="ds-notice__mark" aria-hidden="true">&#10003;</span>
+    <p class="ds-notice__body" role="status">{{ melding }}</p>
+  </div>
+  {% endfor %}
+  {% if fout %}
+  <div class="ds-notice ds-notice--danger">
+    <span class="ds-notice__mark" aria-hidden="true">!</span>
+    <p class="ds-notice__body" role="alert">{{ fout }}</p>
+  </div>
+  {% endif %}
+  <div id="passkey-melding" hidden>
+    <div class="ds-notice ds-notice--danger">
+      <span class="ds-notice__mark" aria-hidden="true">!</span>
+      <p class="ds-notice__body" id="passkey-fout"></p>
+    </div>
+  </div>
+
+  <section class="dj-panel" aria-labelledby="methodes-kop">
+    <h2 class="dj-panel__title" id="methodes-kop">Je inlogmethodes</h2>
+    {% if not recent %}
+    <div class="ds-notice ds-notice--info">
+      <span class="ds-notice__mark" aria-hidden="true">i</span>
+      <p class="ds-notice__body" role="status">Je inlog is ouder dan 10 minuten. Log opnieuw in om een methode toe te voegen of in te trekken.</p>
+    </div>
+    <form method="post" action="{{ url_for('profiel.opnieuw') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="ds-btn ds-btn--primary">Opnieuw inloggen</button>
+    </form>
+    {% endif %}
+    <ul class="dj-list">
+      {% if heeft_wachtwoord %}
+      <li class="dj-row">
+        <span class="dj-row__main"><strong>Wachtwoord met authenticator-app</strong></span>
+        {% if recent and kan_intrekken %}
+        <form method="post" action="{{ url_for('profiel.intrekken') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="methode" value="wachtwoord">
+          <button type="submit" class="ds-btn ds-btn--danger">Wachtwoord intrekken</button>
+        </form>
+        {% endif %}
+      </li>
+      {% endif %}
+      {% for p in passkeys %}
+      <li class="dj-row">
+        <span class="dj-row__main">
+          <strong>{{ p.naam }}</strong>
+          <span class="dj-row__detail">Toegevoegd op {{ p.aangemaakt_op | lokaal }}{% if p.laatst_gebruikt_op %}, laatst gebruikt op {{ p.laatst_gebruikt_op | lokaal }}{% else %}, nog niet gebruikt om in te loggen{% endif %}</span>
+        </span>
+        {% if recent and kan_intrekken %}
+        <form method="post" action="{{ url_for('profiel.intrekken') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="methode" value="{{ p.id }}">
+          <button type="submit" class="ds-btn ds-btn--danger">{{ p.naam }} intrekken</button>
+        </form>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% if not kan_intrekken %}
+    <p>Dit is je enige inlogmethode en die kun je niet intrekken. Voeg eerst een andere toe.</p>
+    {% else %}
+    <p>Een methode intrekken beëindigt je andere sessies. Je blijft zelf ingelogd.</p>
+    {% endif %}
+  </section>
+
+  {% if recent %}
+  <section class="dj-panel" data-passkey hidden aria-labelledby="passkey-kop">
+    <h2 class="dj-panel__title" id="passkey-kop">Passkey toevoegen</h2>
+    <p>Een passkey gebruikt de vingerafdruk, het gezicht of de pincode van je apparaat. Je kunt er meer dan een hebben, bijvoorbeeld een per apparaat.</p>
+    <button type="button" class="ds-btn ds-btn--primary" id="passkey-registreren" data-passkey-actie="registreren" data-opties="{{ url_for('profiel.passkey_opties') }}" data-verifieer="{{ url_for('profiel.passkey') }}">Passkey toevoegen</button>
+  </section>
+
+  {% if not heeft_wachtwoord %}
+  <section class="dj-panel" aria-labelledby="wachtwoord-kop">
+    <h2 class="dj-panel__title" id="wachtwoord-kop">Wachtwoord met authenticator-app toevoegen</h2>
+    <form class="ds-stack" method="post" action="{{ url_for('profiel.wachtwoord') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="ds-field">
+        <label class="ds-field__label" for="wachtwoord">Wachtwoord (12 tot 128 tekens)</label>
+        <input class="ds-input" id="wachtwoord" name="wachtwoord" type="password" autocomplete="new-password" minlength="12" maxlength="128" required{% if velden.wachtwoord %} aria-invalid="true" aria-describedby="wachtwoord-fout"{% endif %}>
+        {% if velden.wachtwoord %}<p class="ds-field__error" id="wachtwoord-fout">{{ velden.wachtwoord }}</p>{% endif %}
+      </div>
+      <div class="ds-field">
+        <label class="ds-field__label" for="herhaling">Wachtwoord nog een keer</label>
+        <input class="ds-input" id="herhaling" name="herhaling" type="password" autocomplete="new-password" required{% if velden.herhaling %} aria-invalid="true" aria-describedby="herhaling-fout"{% endif %}>
+        {% if velden.herhaling %}<p class="ds-field__error" id="herhaling-fout">{{ velden.herhaling }}</p>{% endif %}
+      </div>
+      <p>Scan de QR-code met je authenticator-app, of voer de sleutel met de hand in.</p>
+      <img src="{{ qr }}" alt="QR-code voor de authenticator-app" width="160" height="160">
+      <p>Sleutel: <code id="totp-geheim">{{ geheim }}</code></p>
+      <div class="ds-field">
+        <label class="ds-field__label" for="code">Code van zes cijfers uit de app</label>
+        <input class="ds-input" id="code" name="code" type="text" inputmode="numeric" pattern="[0-9]{6}" autocomplete="one-time-code" required{% if velden.code %} aria-invalid="true" aria-describedby="code-fout"{% endif %}>
+        {% if velden.code %}<p class="ds-field__error" id="code-fout">{{ velden.code }}</p>{% endif %}
+      </div>
+      <button type="submit" class="ds-btn ds-btn--primary">Wachtwoord toevoegen</button>
+    </form>
+  </section>
+  {% endif %}
+  {% endif %}
+</section>
+{% endblock %}

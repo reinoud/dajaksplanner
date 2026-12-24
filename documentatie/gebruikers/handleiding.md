@@ -6,9 +6,16 @@ Wat de planner gaat doen, staat in de `README.md` in de root. Wat er nu werkt, s
 
 ## Account instellen en inloggen
 
-Een beheerder maakt je account aan en geeft je een link. De link werkt één keer en 24 uur. Je hebt een authenticator-app nodig op je telefoon, zoals Google Authenticator of Microsoft Authenticator.
+Een beheerder maakt je account aan en geeft je een link. De link werkt één keer en 24 uur. Je kiest een passkey, of een wachtwoord met een authenticator-app op je telefoon, zoals Google Authenticator of Microsoft Authenticator. De andere methode voeg je later toe in Profiel (zie hieronder). Een passkey is de veiligste keuze: je gebruikt de vingerafdruk, het gezicht of de pincode van je apparaat en hoeft niets te onthouden.
 
-**Account instellen**
+**Account instellen met een passkey**
+
+1. Open de link.
+2. Kies **Passkey instellen** en bevestig met de vingerafdruk, het gezicht of de pincode van je apparaat.
+
+Daarna ben je ingelogd. De knop **Passkey instellen** staat er alleen als je browser passkeys ondersteunt en JavaScript aan staat.
+
+**Account instellen met wachtwoord en authenticator-app**
 
 1. Open de link.
 2. Kies een wachtwoord van minstens 12 tekens. Het mag niet gelijk zijn aan je naam.
@@ -19,7 +26,21 @@ Daarna ben je ingelogd. Meldt de pagina dat de link ongeldig, verlopen of al geb
 
 **Inloggen en uitloggen**
 
-Open de planner, vul je naam, wachtwoord en de code uit de app in en kies **Inloggen**. Een code werkt één keer: wacht op de volgende code als je net bent ingelogd. Je blijft maximaal 12 uur ingelogd. Kies rechtsboven **Uitloggen** als je klaar bent.
+Heb je een passkey, open dan de planner en kies **Inloggen met passkey**. Kies je passkey en bevestig op je apparaat. Je vult geen naam in. Heb je een wachtwoord, vul dan je naam, wachtwoord en de code uit de app in en kies **Inloggen**. Een code werkt één keer: wacht op de volgende code als je net bent ingelogd. Je blijft maximaal 12 uur ingelogd. Kies rechtsboven **Uitloggen** als je klaar bent.
+
+Een passkey werkt ook als het wachtwoord een kwartier is geblokkeerd na vijf foute pogingen. Een geblokkeerd account kan niet inloggen, ook niet met een passkey.
+
+## Profiel: je inlogmethodes
+
+Kies rechtsboven je naam om je Profiel te openen. Alle rollen hebben het. Je ziet er je methodes: een wachtwoord met authenticator-app en je passkeys, met de datum van toevoegen en van het laatste gebruik.
+
+**Een passkey toevoegen.** Kies **Passkey toevoegen** en bevestig op je apparaat. Gebruik per apparaat een eigen passkey. Registreer je hetzelfde apparaat nog eens, dan meldt je browser dat die passkey al bestaat.
+
+**Een wachtwoord met authenticator-app toevoegen.** Heb je nog geen wachtwoord, dan staat onder Profiel een formulier. Kies een wachtwoord, scan de QR-code, typ de code van zes cijfers en kies **Wachtwoord toevoegen**. Pas na een juiste code is het wachtwoord ingesteld.
+
+**Een methode intrekken.** Kies de knop met het woord **intrekken** bij de methode, bijvoorbeeld **Wachtwoord intrekken** of **Passkey 1 intrekken**. Je andere sessies, bijvoorbeeld op je telefoon, eindigen direct; je blijft op dit apparaat ingelogd. Je kunt de enige methode die je hebt niet intrekken: de knop staat er dan niet en de planner legt uit dat je eerst een andere methode toevoegt.
+
+**Een recente inlog.** Een methode toevoegen of intrekken kan alleen binnen 10 minuten na je inlog. Is je inlog ouder, dan toont Profiel een melding met de knop **Opnieuw inloggen**. Na het inloggen kom je terug in Profiel en voer je de handeling uit.
 
 ## Wat mag welke rol
 
@@ -35,7 +56,7 @@ Elk account heeft één rol. De beheerder wijst de rol toe (zie Accounts beheren
 | Wekelijkse tochten instellen, concepten naar WordPress zetten | nee | nee | ja |
 | Accounts, tokens, technisch log en status | nee | nee | ja |
 
-Nu werken de startpagina en uitloggen voor iedereen, en Accounts, het technische log en de status voor de beheerder (`documentatie/beheer/log-en-status.md`). De kalender, Profiel en de andere onderdelen volgen met latere stories (Profiel met M1-06); een onderdeel is voor bewerkers en kijkers pas open als het bewust voor hun rol is vrijgegeven.
+Nu werken de startpagina, Profiel en uitloggen voor iedereen, en Accounts, het technische log en de status voor de beheerder (`documentatie/beheer/log-en-status.md`). De kalender en de andere onderdelen volgen met latere stories; een onderdeel is voor bewerkers en kijkers pas open als het bewust voor hun rol is vrijgegeven.
 
 ## Accounts beheren (beheerders)
 
@@ -47,9 +68,9 @@ Alleen een beheerder ziet de link **Accounts** bovenaan en kan het scherm openen
 
 **Rol wijzigen.** Kies in de rij van het account een rol en kies **Rol wijzigen**. De wijziging geldt bij de volgende klik van dat account, zonder nieuwe inlog.
 
-**Blokkeren en deblokkeren.** Een geblokkeerd account kan niet inloggen en zijn lopende sessie eindigt bij de volgende klik. Wie probeert in te loggen, krijgt dezelfde melding als bij een fout wachtwoord. Een openstaande uitnodiging vervalt. **Deblokkeren** heft de blokkade op; het account houdt zijn wachtwoord en authenticator-app.
+**Blokkeren en deblokkeren.** Een geblokkeerd account kan niet inloggen en zijn lopende sessie eindigt bij de volgende klik. Wie probeert in te loggen, krijgt dezelfde melding als bij een fout wachtwoord. Een openstaande uitnodiging vervalt. **Deblokkeren** heft de blokkade op; het account houdt zijn wachtwoord, authenticator-app en passkeys.
 
-**Herstellen.** Kies **Herstellen** in de rij van een actief account en bevestig met **Herstellink maken voor ...**. Het wachtwoord en de authenticator-app van dat account werken daarna niet meer en lopende sessies eindigen. De planner toont één link die werkt als een uitnodiging: de gebruiker kiest een nieuw wachtwoord en koppelt een authenticator-app. De rol blijft zoals hij was. Passkeys van het account worden bij herstel straks ook ingetrokken (volgt met M1-06). Een geblokkeerd account herstel je pas na deblokkeren.
+**Herstellen.** Kies **Herstellen** in de rij van een actief account en bevestig met **Herstellink maken voor ...**. Het wachtwoord, de authenticator-app en de passkeys van dat account werken daarna niet meer en lopende sessies eindigen. De planner toont één link die werkt als een uitnodiging: de gebruiker kiest een nieuwe passkey, of een nieuw wachtwoord met een authenticator-app. De rol blijft zoals hij was. Een geblokkeerd account herstel je pas na deblokkeren.
 
 **Verwijderen.** Kies **Verwijderen** en bevestig. Het account verdwijnt definitief. Zijn naam blijft in het technische log.
 
@@ -68,5 +89,8 @@ Elke handeling staat in het technische log (link **Log** bovenaan), met wie het 
 | Inloggen is mislukt | Controleer naam, wachtwoord en code. De melding noemt niet welk van de drie fout is. |
 | Na vijf fouten geblokkeerd | Wacht 15 minuten. Het account is dan geblokkeerd, ook met de juiste gegevens. |
 | Geen rechten voor deze pagina | Je rol mag dit niet. Vraag een beheerder om een andere rol als je dit nodig hebt. |
-| Telefoon kwijt | Vraag een beheerder om een herstellink (zie Accounts beheren). Je wachtwoord en je oude authenticator-app werken dan niet meer; je stelt je account opnieuw in. |
+| Telefoon kwijt | Heb je nog een andere methode, log dan daarmee in en trek in Profiel de methode van de telefoon in. Heb je die niet, vraag dan een beheerder om een herstellink (zie Accounts beheren). Je wachtwoord, je oude authenticator-app en je passkeys werken dan niet meer; je stelt je account opnieuw in. |
+| Inloggen met een passkey is mislukt | Probeer het opnieuw, of log in met wachtwoord en code als je die hebt. De melding is altijd dezelfde, ook als je account geblokkeerd is. |
+| De knop Inloggen met passkey ontbreekt | Je browser ondersteunt geen passkeys, of JavaScript staat uit. Log in met wachtwoord en code. |
+| Dit is je enige inlogmethode | Voeg in Profiel eerst een andere methode toe voordat je deze intrekt. |
 | Account geblokkeerd | Inloggen geeft dezelfde melding als bij een fout wachtwoord. Vraag een beheerder of je account is geblokkeerd. |

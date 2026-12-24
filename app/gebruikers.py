@@ -20,6 +20,7 @@ from flask import (
     url_for,
 )
 from sqlalchemy import select
+from sqlalchemy.orm import selectinload
 
 from app.domein import accounts
 from app.models import Gebruiker, db
@@ -67,14 +68,16 @@ MET_LINK = frozenset({"uitnodigen", "herstellen"})
 def _status(gebruiker):
     if not gebruiker.actief:
         return "Geblokkeerd"
-    return "Actief" if gebruiker.wachtwoordhash else "Wacht op instellen"
+    return "Actief" if accounts.heeft_methode(gebruiker) else "Wacht op instellen"
 
 
 def _lijst(fout=None, **invul):
     """Het scherm met alle accounts. `invul` zet de waarden van het uitnodigingsformulier terug."""
     rijen = [
         {"id": a.id, "naam": a.naam, "rol": a.rol, "actief": a.actief, "status": _status(a)}
-        for a in db.session.scalars(select(Gebruiker).order_by(Gebruiker.naam))
+        for a in db.session.scalars(
+            select(Gebruiker).options(selectinload(Gebruiker.passkeys)).order_by(Gebruiker.naam)
+        )
     ]
     return render_template(
         "gebruikers.html",
@@ -102,18 +105,32 @@ def _uitvoeren(actie, gid, waarden):
     return render_template("gebruiker_link.html", naam=naam, link=link, actie=actie)
 
 
+def recent():
+    """Of de inlog van deze sessie hooguit 10 minuten oud is."""
+    return accounts.nu().timestamp() - session["t"] <= RECENT
+
+
+def wacht_op_inlog(actie, gid=None, waarden=None, terug="gebruikers.hervat"):
+    """Onthoudt de handeling en stuurt naar een nieuwe inlog; daarna gaat de gebruiker naar `terug`.
+
+    Het Profiel (app/profiel.py) gebruikt dit ook, met een eigen `terug`.
+    """
+    nu = int(accounts.nu().timestamp())
+    session["wacht"] = {
+        "gid": g.gebruiker.id,
+        "actie": actie,
+        "id": gid,
+        "waarden": waarden or {},
+        "tot": nu + RECENT,
+        "terug": terug,
+    }
+    return redirect(url_for("inloggen.inloggen"))
+
+
 def _handel(actie, gid=None, waarden=None):
     """Voert de handeling uit bij een recente inlog, anders onthoudt ze haar en vraagt een inlog."""
-    nu = accounts.nu().timestamp()
-    if nu - session["t"] > RECENT:
-        session["wacht"] = {
-            "gid": g.gebruiker.id,
-            "actie": actie,
-            "id": gid,
-            "waarden": waarden or {},
-            "tot": int(nu) + RECENT,
-        }
-        return redirect(url_for("inloggen.inloggen"))
+    if not recent():
+        return wacht_op_inlog(actie, gid, waarden)
     return _uitvoeren(actie, gid, waarden or {})
 
 

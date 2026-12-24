@@ -50,19 +50,27 @@ def test_route_buiten_de_lijsten_geeft_403_voor_kijker_en_bewerker(web, maak_acc
     }
     # De CSRF-controle draait vóór de rolcontrole; zonder token zou een POST 400 geven en 403 maskeren.
     tokens = {rol: csrf(client, "/") for rol, client in clients.items()}
-    buiten = [
-        regel
-        for regel in web.url_map.iter_rules()
-        if regel.endpoint not in ZONDER_SESSIE | OPEN | rollen.BEWERKER_TOEGESTAAN
-    ]
+    eigen = {"kijker": rollen.KIJKER_TOEGESTAAN, "bewerker": rollen.BEWERKER_TOEGESTAAN}
+    # Per rol de eigen lijst uitsluiten: een route alleen voor de bewerker moet de kijker weigeren.
+    buiten_per_rol = {
+        rol: [
+            regel
+            for regel in web.url_map.iter_rules()
+            if regel.endpoint not in ZONDER_SESSIE | OPEN | eigen[rol]
+        ]
+        for rol in clients
+    }
+    buiten = buiten_per_rol["kijker"]
 
     # Niet leeg: het testpad en de accountroutes (M1-05) staan erin. Een vaste lijst zou bij elke
     # nieuwe beheerdersroute breken; de dichtheid van elke route in `buiten` wordt hieronder bewezen.
     assert TESTPAD in [regel.rule for regel in buiten]
     assert any(regel.endpoint.startswith("gebruikers.") for regel in buiten)
     assert {"/log", "/status", "/status.json"} <= {regel.rule for regel in buiten}
+    # Profiel en de passkeyroutes zijn bewust open (M1-06) en staan dus niet in de gesloten lijst.
+    assert not {r.rule for r in buiten} & {"/profiel", "/profiel/intrekken", "/inloggen/passkey"}
     for rol, client in clients.items():
-        for regel in buiten:
+        for regel in buiten_per_rol[rol]:
             for methode in sorted(regel.methods):  # ook HEAD en OPTIONS
                 pad = re.sub(
                     r"<[^>]+>", "1", regel.rule
@@ -89,6 +97,7 @@ def test_elk_endpoint_in_de_lijsten_bestaat(omgeving):
     endpoints = {regel.endpoint for regel in create_app().url_map.iter_rules()}
 
     assert rollen.BEWERKER_TOEGESTAAN | rollen.KIJKER_TOEGESTAAN <= endpoints
+    assert OPEN | ZONDER_SESSIE <= endpoints  # ook de open routes (inloggen, passkeys) bestaan
     assert rollen.KIJKER_TOEGESTAAN <= rollen.BEWERKER_TOEGESTAAN
 
 

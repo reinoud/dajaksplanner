@@ -1,9 +1,22 @@
 {% extends "base.html" %}
 {% block titel %}Account instellen · Dajaks jaarplanner{% endblock %}
+{% block kop %}<meta name="csrf-token" content="{{ csrf_token() }}">{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/passkey.js') }}"></script>{% endblock %}
 {% block inhoud %}
 <section class="dj-section">
   <h1 class="dj-section__title">Account instellen voor {{ account.naam }}</h1>
-  <p>Kies een wachtwoord en koppel een authenticator-app. Deze link werkt één keer.</p>
+  <p>Kies een passkey, of een wachtwoord met een authenticator-app. Deze link werkt één keer. Je kunt de andere methode later in Profiel toevoegen.</p>
+  <div id="passkey-melding" hidden>
+    <div class="ds-notice ds-notice--danger">
+      <span class="ds-notice__mark" aria-hidden="true">!</span>
+      <p class="ds-notice__body" id="passkey-fout"></p>
+    </div>
+  </div>
+  <section class="dj-panel" data-passkey hidden aria-labelledby="passkey-kop">
+    <h2 class="dj-panel__title" id="passkey-kop">Passkey (aanbevolen)</h2>
+    <p>Een passkey gebruikt de vingerafdruk, het gezicht of de pincode van je apparaat. Je hoeft geen wachtwoord te onthouden.</p>
+    <button type="button" class="ds-btn ds-btn--primary" id="passkey-registreren" data-passkey-actie="registreren" data-opties="{{ url_for('inloggen.passkey_uitnodiging_opties', code=code) }}" data-verifieer="{{ url_for('inloggen.passkey_uitnodiging', code=code) }}">Passkey instellen</button>
+  </section>
   <section class="dj-panel" aria-labelledby="wachtwoord-kop">
     <h2 class="dj-panel__title" id="wachtwoord-kop">Wachtwoord en authenticator-app</h2>
     <form class="ds-stack" method="post">

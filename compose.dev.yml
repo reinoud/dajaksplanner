@@ -68,6 +68,7 @@ services:
       BASIS_URL: ${BASIS_URL:?BASIS_URL ontbreekt in .env}
       DOMEIN: ${DOMEIN:?DOMEIN ontbreekt in .env}
       TRAEFIK_CERTRESOLVER: ${TRAEFIK_CERTRESOLVER:-}
+      WEBAUTHN_RP_ID: ${WEBAUTHN_RP_ID:-}
       SECRET_KEY: ${SECRET_KEY:?SECRET_KEY ontbreekt in .env}
       TOTP_SLEUTEL: ${TOTP_SLEUTEL:?TOTP_SLEUTEL ontbreekt in .env}
       CONCEPTEN_INGESCHAKELD: ${CONCEPTEN_INGESCHAKELD:-uit}

@@ -30,6 +30,8 @@ TECHNISCH = frozenset(
         "gebruiker.gedeblokkeerd",
         "gebruiker.verwijderd",
         "gebruiker.hersteld",
+        "gebruiker.methode_toegevoegd",
+        "gebruiker.methode_ingetrokken",
         "opschoning.uitgevoerd",
     }
 )

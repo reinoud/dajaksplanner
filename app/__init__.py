@@ -12,6 +12,7 @@ from app.config import ConfigFout, laad
 from app.gebruikers import bp as gebruikers
 from app.inloggen import bp as inloggen
 from app.models import db
+from app.profiel import bp as profiel
 from app.taken import groep
 from app.web import web
 
@@ -31,6 +32,7 @@ def create_app():
         CSRFProtect(app)
         app.register_blueprint(inloggen)
         app.register_blueprint(gebruikers)
+        app.register_blueprint(profiel)
         app.register_blueprint(web)
         app.register_blueprint(beheer_bp)
         app.cli.add_command(gebruiker)
