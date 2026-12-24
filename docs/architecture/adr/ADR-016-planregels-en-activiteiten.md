@@ -2,7 +2,7 @@
 
 **Status:** Vastgesteld, 2026-12-24
 **Datum:** 2026-12-23
-**Versie:** v1.7.0
+**Versie:** v1.8.0
 **Bron:** nieuw; functioneel ontwerp van de planner, planregels uit de voorbereiding, besluiten van de stakeholder van 2026-12-23
 
 ## Context
@@ -36,7 +36,7 @@ Een wekelijkse tocht is geen activiteit: geen idee, geen status en niets naar Wo
 
 Slaat een activiteit vakanties en lange weekenden over en valt de datum daarin, dan schuift ze per week op tot een vrije dag. Bij een reeks geldt dat per datum. Een eigen datum (vorm `datum`) schuift nooit: die is een bewuste keuze, en W6 waarschuwt als hij in een vakantie of lang weekend valt.
 
-Een vaste activiteit duurt een aantal dagen, standaard 1; de vorm geeft de eerste dag. Een meerdaagse activiteit, zoals een kampeerweekend, heeft daardoor een begin- en een einddatum. De vorm `relatief` rekent vanaf de berekende datum van de andere vaste activiteit, niet vanaf de datum die haar idee nu heeft. Een bewerker kan een vaste activiteit verwijderen. Haar ideeën vanaf vandaag die nog idee zijn en geen eigen datum kregen, gaan mee; activiteiten vanaf klaar en eerdere ideeën blijven, zonder koppeling. Hangt een andere vaste activiteit met de vorm `relatief` van haar af, dan kan ze niet weg. Een idee dat een bewerker een eigen datum gaf, dat klaar is of in het verleden ligt, houdt zijn plaats in de reeks: verschuift de regel, dan komt er geen tweede idee naast. Besluiten van de stakeholder, 2026-12-24.
+Een vaste activiteit duurt een aantal dagen, standaard 1; de vorm geeft de eerste dag. Een meerdaagse activiteit, zoals een kampeerweekend, heeft daardoor een begin- en een einddatum. De vorm `relatief` rekent vanaf de berekende datum van de andere vaste activiteit, niet vanaf de datum die haar idee nu heeft. Een bewerker kan een vaste activiteit verwijderen. Haar ideeën vanaf vandaag die nog idee zijn en geen eigen datum kregen, gaan mee; activiteiten vanaf klaar en eerdere ideeën blijven, zonder koppeling. Hangt een andere vaste activiteit met de vorm `relatief` van haar af, dan kan ze niet weg. Een idee dat een bewerker met de hand wijzigde, dat klaar is of in het verleden ligt, houdt zijn plaats in de reeks: verschuift de regel, dan komt er geen tweede idee naast. Besluiten van de stakeholder, 2026-12-24.
 
 **Cursus en training.** Een cursus (`cursus_beginners` of `cursus_gevorderden`) is vier lessen op vier opvolgende weken, in de variant `zaterdag` (09:00 tot 12:00) of `woensdag` (18:30 tot 21:30). Een `training` (de zwembadtraining) is vier opvolgende zaterdagen met een eigen tijd. De `techniektraining` is een gewone activiteit en valt niet onder deze regel. De bewerker kiest soort, variant en begindatum; de planner rekent de andere lessen uit. Levert een vorm een andere weekdag op, dan schuift de begindatum naar de eerstvolgende dag van de variant. Een cursus of training is één activiteit en geen reeks: in de kalender staat elke les, en elke les opent dezelfde activiteit. De standaardcategorie op WordPress is `opleidingen`. Een cursus of training schuift nooit; overslaan geldt niet voor deze soorten. Valt een les in een vakantie of lang weekend, dan blijven de data staan en geeft W6 een waarschuwing.
 
@@ -49,9 +49,9 @@ Een vaste activiteit duurt een aantal dagen, standaard 1; de vorm geeft de eerst
 | concept | Naar WordPress gestuurd (ADR-012) | groen | beheerder |
 | op de site | Gepubliceerd, gevonden bij het lezen; bij een cursus of training alle vier lessen | blauw | integratiecontainer |
 
-Een idee gaat nooit rechtstreeks naar WordPress. Klaar kan terug naar idee. Een concept zet een beheerder na 30 dagen met de hand terug op klaar (ADR-012). Concept en op de site zijn in de planner alleen te lezen; WordPress is leidend.
+Een idee gaat nooit rechtstreeks naar WordPress. Klaar kan terug naar idee. Een concept zet een beheerder na 30 dagen met de hand terug op klaar (ADR-012). Concept en op de site zijn in de planner alleen te lezen; WordPress is leidend. Een activiteit met status klaar is ook alleen te lezen: wie haar wil wijzigen, zet haar eerst terug naar idee. Een bewerker kan een eigen activiteit (niet van een vaste activiteit) met status idee verwijderen; een idee van een vaste activiteit verdwijnt alleen via **Dit jaar niet**. Besluiten van de stakeholder, 2026-12-24.
 
-**18 maanden vooruit.** De taak `ideeen` (ADR-007) maakt voor elke vaste activiteit een idee voor elke datum tussen vandaag en 18 maanden vooruit, als dat idee er nog niet is. Een unieke sleutel op vaste activiteit, jaar en volgnummer voorkomt dubbele ideeën. Wijzigt een vaste activiteit, dan rekent de planner haar ideeën vanaf vandaag opnieuw uit, behalve ideeën die een bewerker een andere datum gaf en alles vanaf klaar. Ideeën in het verleden blijven zoals ze waren.
+**18 maanden vooruit.** De taak `ideeen` (ADR-007) maakt voor elke vaste activiteit een idee voor elke datum tussen vandaag en 18 maanden vooruit, als dat idee er nog niet is. Een unieke sleutel op vaste activiteit, jaar en volgnummer voorkomt dubbele ideeën. Wijzigt een vaste activiteit, dan rekent de planner haar ideeën vanaf vandaag opnieuw uit, behalve ideeën die een bewerker met de hand wijzigde en alles vanaf klaar. Elke wijziging met de hand beschermt het idee, niet alleen een andere datum (besluit van de stakeholder, 2026-12-24). Ideeën in het verleden blijven zoals ze waren.
 
 **Andere datum.** Wie een idee niet wil op deze datum, krijgt drie voorstellen met een reden erbij, zoals "zelfde weekdag, een week later, geen botsing". Kandidaten liggen tot zes weken voor of na de oude datum. Ze vallen niet in een vakantie of lang weekend en geven geen waarschuwing. Volgorde: eerst dezelfde weekdag, dan de kleinste afstand, bij gelijke afstand de latere datum. Bij een cursus of training gaan de voorstellen over de begindatum en gelden de voorwaarden voor alle vier lessen. Een eigen datum kiezen kan ook; de waarschuwingen verschijnen dan wel. Hangt een andere activiteit met de vorm `relatief` van deze datum af, dan vraagt het formulier of haar ideeën mee schuiven.
 
@@ -102,3 +102,4 @@ Bij een cursus of training toetst de planner elke waarschuwing per les.
 | v1.5.0 | 2026-12-24 | Feestdagen met Nieuwjaarsdag, lange weekenden per feestdag en `relatief` altijd vooruit (besluiten stakeholder 2026-12-24, #32) |
 | v1.6.0 | 2026-12-24 | Duur in dagen, `relatief` vanaf de berekende datum, verwijderen van een vaste activiteit, herrekenen vanaf vandaag (besluiten stakeholder 2026-12-24, #34) |
 | v1.7.0 | 2026-12-24 | Een eigen datum schuift niet en valt onder W6; een beschermd idee houdt zijn plaats (besluiten stakeholder 2026-12-24, #34) |
+| v1.8.0 | 2026-12-24 | Elke wijziging met de hand beschermt een idee; klaar alleen te lezen; een eigen activiteit met status idee kan weg (besluiten stakeholder 2026-12-24, #35) |
