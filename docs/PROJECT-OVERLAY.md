@@ -140,6 +140,7 @@ De regie loopt deze lijst na bij elke agentopdracht. Nieuwe lessen uit terugblik
 - Vraag een proef vooraf als eerste stap met een eigen rapport; zonder rapport telt hij als overgeslagen.
 - Kolomrechten gelden voor INSERT en UPDATE; een kolom die web niet mag zetten (zoals `bron_sleutel`) krijgt INSERT per kolom, getoetst met `has_column_privilege(rol, tabel, kolom, 'INSERT')` en `'UPDATE'`. De ORM zet ongezette kolommen als NULL in de INSERT; gebruik dan een core-`insert().values()`.
 - Mutaties draaien alleen op de testbestanden die de gemuteerde code raken, met `pytest -x`; de volledige suite draait één keer zonder mutant.
+- Formuleer verwacht gedrag in een reviewopdracht als vraag ("gaat X naar 422 of naar 500, zoals vóór de wijziging?"), niet als stelling.
 - Raakt een besluit een acceptatiecriterium, werk dan ook de story in de backlog bij en laat de reviewer daar op oude termen zoeken.
 
 ## 5. Projectcontracten
