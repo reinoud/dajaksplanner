@@ -2,7 +2,7 @@
 
 **Project:** Dajaks jaarplanner
 **Geldt voor:** alle agents in dit project
-**Versie overlay:** v0.6.9
+**Versie overlay:** v0.6.10
 **Beheer:** regie (hoofdsessie), na akkoord van de stakeholder
 **Status:** concept
 **Bijgewerkt:** 2026-12-24
@@ -31,7 +31,7 @@ Bronnen: de ADR's in `docs/architecture/adr/` (leidend), daarna het functionele 
 | Gevoeligheid | Accountgegevens en namen van organisatoren. De naam van een organisator gaat er 5 jaar na de einddatum af (ADR-006). |
 | Externe systemen | WordPress op dajaks.nl (ADR-012), schoolvakanties van de rijksoverheid en evenementen van Uit Dordrecht (ADR-017), elk via een eigen integratiecontainer die alleen via de API werkt. Uit Dordrecht hooguit één keer per week (besluit stakeholder 2026-12-23). Geen mail en geen e-boekhouden in de eerste versie. |
 | Uitrol | `INSTALLATIE=dajaks_planner` op de server van botenloodsbeheer, sleutelbeheer en Nextcloud. |
-| Stand | ADR-001, 002, 006, 007, 009, 010, 011, 013, 015, 016 en 017 vastgesteld, de rest in voorstel (2026-12-24). Milestone 1 (basis): M1-01 tot en met M1-08 gemerged, release 0.1.0 op 2026-12-24; backlog in `werk/backlog/milestone-1-basis.md`. Milestone 2 (plannen en livegang) afgestemd op 2026-12-24; backlog in `werk/backlog/milestone-2-plannen.md`; M2-01 tot en met M2-09 gemerged op 2026-12-24. |
+| Stand | ADR-001, 002, 006, 007, 009, 010, 011, 013, 015, 016 en 017 vastgesteld, de rest in voorstel (2026-12-24). Milestone 1 (basis): M1-01 tot en met M1-08 gemerged, release 0.1.0 op 2026-12-24; backlog in `werk/backlog/milestone-1-basis.md`. Milestone 2 (plannen en livegang) afgestemd op 2026-12-24; backlog in `werk/backlog/milestone-2-plannen.md`; M2-01 tot en met M2-09 gemerged op 2026-12-24; statische analyse na M2 door aegis: geen hoog of middel (`werk/review/2026-12-24-aegis-milestone-2.md`). |
 
 ## 4. Werkwijze
 
@@ -162,6 +162,10 @@ De regie loopt deze lijst na bij elke agentopdracht. Nieuwe lessen uit terugblik
 - Noem bij een test met datums welke lange weekenden, vakanties en feestdagen in dat jaar vallen, en welke soorten alleen op een vaste weekdag staan (cursus en training).
 - De volledige suite duurt langer dan twee minuten: geef een timeout van 600000 mee.
 - Zonder vakanties in de database geeft elke activiteit W7; dat is bedoeld tot de vakantie-import (milestone 3).
+- Tabeltekens (`|`) tellen mee in `wc -w`; reken op ongeveer 5 woorden per tabelrij.
+- Zeg bij een route voor de stakeholder of ze `.env` van de dev-stack mag wijzigen en hoeveel wachttijd ze mag vragen.
+- Laat een agent dat naar bestaande tests verwijst die testbestanden zelf draaien; zeg welke bestanden en dat E2E-tests niet meetellen.
+- Toets grote getallen op de grens van het kolomtype (`integer`: 2^31, `bigint`: 2^63), en zoek elke `db.session.get` met een id uit verzoek of sessie, ook buiten de nieuwe stories.
 
 ## 5. Projectcontracten
 
@@ -208,6 +212,7 @@ Elke overdracht noemt de geraakte bestanden, de uitgevoerde tests met het aantal
 
 | Versie | Datum | Wijziging | Reden |
 |--------|-------|-----------|-------|
+| v0.6.10 | 2026-12-24 | Briefingchecklist: lessen uit de route van M2-10 (tabeltekens in de telling, `.env` en wachttijd in een route, bestaande tests zelf draaien) en de analyse van aegis (grens van het kolomtype); stand: statische analyse na M2 gedaan | Terugblikken |
 | v0.6.9 | 2026-12-24 | Briefingchecklist: lessen uit M2-09 (voorwaarden buiten `planregels`, verwachte faalregel van een mutant, bytecode, testdatums, timeout, W7 zonder vakanties); stand | Terugblikken |
 | v0.6.8 | 2026-12-24 | Briefingchecklist: lessen uit M2-08 (opslag zonder verschil, endpoints per rol, flashmelding, taak van de worker in tests, verschuiven van een unieke sleutel, mutanten als tekst); stand | Terugblikken |
 | v0.6.7 | 2026-12-24 | `main` beschermd: alles via een pull request met groene `test` | Besluit stakeholder |

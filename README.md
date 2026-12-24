@@ -39,6 +39,7 @@ Python, Flask, Gunicorn en PostgreSQL in docker-compose, achter de gedeelde Trae
 - Installatie en beheer: `documentatie/beheer/installatie.md`
 - Log en status lezen: `documentatie/beheer/log-en-status.md`
 - Pakketten en images bijwerken: `documentatie/beheer/bijwerken.md`
+- Beoordeling van inloggen, sessies en rechten vóór de uitrol: `documentatie/beheer/beoordeling-inloggen-en-rechten.md`
 - Wijzigingen per release: `CHANGELOG.md`
 
 ## Licentie
