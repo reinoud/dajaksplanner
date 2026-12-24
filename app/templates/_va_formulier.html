@@ -1,8 +1,9 @@
-{% macro formulier(velden, invoer, fouten, voorvoegsel, basis_opties) %}
+{% macro formulier(velden, invoer, fouten, voorvoegsel, basis_opties, waarschuwingen=()) %}
 {% for v in velden %}
 {% set id = voorvoegsel ~ '-' ~ v.naam %}
 {% set opties = basis_opties if v.naam == 'basis_id' else v.opties %}
-{% set beschrijving = ((id ~ '-hulp ') if v.hulp else '') ~ ((id ~ '-fout') if fouten[v.naam] else '') %}
+{% set w = waarschuwingen if v.naam == 'datum' else () %}
+{% set beschrijving = ((id ~ '-hulp ') if v.hulp else '') ~ ((id ~ '-fout ') if fouten[v.naam] else '') ~ ((id ~ '-waarschuwing') if w else '') %}
 <div class="ds-field">
   {% if v.type == 'checkbox' %}
   <label class="ds-check" for="{{ id }}">
@@ -24,6 +25,12 @@
   {% endif %}
   {% if v.hulp %}<p class="ds-field__hint" id="{{ id }}-hulp">{{ v.hulp }}</p>{% endif %}
   {% if fouten[v.naam] %}<p class="ds-field__error" id="{{ id }}-fout">{{ fouten[v.naam] }}</p>{% endif %}
+  {% if w %}
+  <div id="{{ id }}-waarschuwing">
+    <p class="ds-field__hint">Let op: opslaan kan gewoon, maar deze datum botst.</p>
+    {% from "_waarschuwingen.html" import waarschuwingen_lijst %}{{ waarschuwingen_lijst(w, false) }}
+  </div>
+  {% endif %}
 </div>
 {% endfor %}
 {% endmacro %}

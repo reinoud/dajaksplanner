@@ -1,0 +1,8 @@
+{# Waarschuwingen W1 tot en met W8 (M2-09): als tekst met de code, nooit alleen met kleur. Bij een les staat de dag al in de regel (`met_dag` is dan onwaar). #}
+{% macro waarschuwingen_lijst(lijst, met_dag=true) %}
+<ul class="dj-waarschuwingen">
+  {% for w in lijst %}
+  <li><span class="dj-status dj-status--waarschuwing">Waarschuwing {{ w.code }}</span> {% if w.dag and met_dag %}{{ w.dag | dag }}: {% endif %}{{ w.tekst }}</li>
+  {% endfor %}
+</ul>
+{% endmacro %}

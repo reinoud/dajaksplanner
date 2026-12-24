@@ -294,6 +294,9 @@
 .dj-status--idee { color: var(--warning); background: var(--warning-tint); }
 .dj-status--klaar, .dj-status--concept { color: var(--success); background: var(--success-tint); }
 .dj-status--op_de_site { color: var(--accent); background: var(--accent-tint); }
+.dj-status--waarschuwing { color: var(--danger); background: var(--danger-tint); }
+.dj-waarschuwingen { margin: var(--space-1) 0 0; padding: 0; list-style: none; flex-basis: 100%; font: var(--type-body-sm); }
+.dj-waarschuwingen li { padding: var(--space-1) 0; }
 .dj-gegevens { display: grid; grid-template-columns: max-content 1fr; gap: var(--space-2) var(--space-4); margin: 0 0 var(--space-4); }
 .dj-gegevens dt { color: var(--ink-muted); font: var(--type-label); }
 .dj-gegevens dd { margin: 0; overflow-wrap: anywhere; }

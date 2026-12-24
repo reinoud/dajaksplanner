@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_waarschuwingen.html" import waarschuwingen_lijst %}
 {% block titel %}Kalender · Dajaks jaarplanner{% endblock %}
 {% block inhoud %}
 {% set soorten = {'feestdag': 'Feestdag', 'lang_weekend': 'Lang weekend', 'vakantie': 'Vakantie', 'tocht': 'Wekelijkse tocht'} %}
@@ -40,6 +41,7 @@
         <span class="dj-kal__soort">{{ soorten[r.soort] }}:</span> <span class="dj-kal__naam">{{ r.tekst }}</span>
         {% endif %}
         {% if r.tijd %}<span class="dj-kal__tijd">{{ r.tijd }}</span>{% endif %}
+        {% if r.waarschuwingen %}{{ waarschuwingen_lijst(r.waarschuwingen, not r.les) }}{% endif %}
       </li>
       {% endfor %}
     </ul>
