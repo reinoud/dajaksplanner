@@ -1,0 +1,184 @@
+"""Schermen voor de kalender, activiteiten en het planningslog (ADR-002, ADR-006, ADR-015, ADR-016).
+
+De kijker leest de kalender en een activiteit (`KALENDER` in app/rollen.py); wijzigen, het planningslog
+en het log onder een activiteit zijn voor bewerker en beheerder. De logica staat in
+`app/domein/kalender.py` en `app/domein/activiteiten.py`. De paden van lezen en schrijven verschillen
+bewust: de rolcontrole werkt per endpoint.
+"""
+
+from flask import (
+    Blueprint,
+    abort,
+    flash,
+    g,
+    get_flashed_messages,
+    redirect,
+    render_template,
+    request,
+    url_for,
+)
+from sqlalchemy import select
+
+from app.beheer import PER_PAGINA, _pagina
+from app.domein import accounts, ideeen, log
+from app.domein import activiteiten as domein
+from app.domein import kalender as kal
+from app.domein.activiteiten import Geweigerd, Onbekend, Ongeldig
+from app.domein.vaste_activiteiten import SOORTEN
+from app.models import Logregel, db
+from app.planregels import lessen
+
+bp = Blueprint("planning", __name__)
+FILTER_VASTE_GEGEVENS = "vaste-gegevens"
+
+
+@bp.app_template_filter("dag")
+def dag(waarde):
+    return kal.dag_tekst(waarde)
+
+
+@bp.app_template_filter("maand")
+def maand(waarde):
+    return kal.maand_tekst(waarde)
+
+
+def _actor():
+    return accounts.actor_van(g.gebruiker)
+
+
+def _scherm(a, fouten=None, invoer=None, fout=None, status=200):
+    les = lessen(a.datum, a.variant) if a.soort in ideeen.LESSOORTEN and a.variant else []
+    wijzigbaar = g.gebruiker.rol in ("bewerker", "beheerder")
+    return (
+        render_template(
+            "activiteit.html",
+            a=a,
+            velden=domein.VELDEN,
+            statussen=kal.STATUSSEN,
+            soorten=SOORTEN,
+            lesdatums=les,
+            wijzigbaar=wijzigbaar,
+            eigen=domein.is_eigen(a),
+            fouten=fouten or {},
+            invoer=invoer or domein.invoer_van(a),
+            regels=domein.log_van(a) if wijzigbaar else [],
+            meldingen=get_flashed_messages(),
+            fout=fout,
+        ),
+        status,
+    )
+
+
+@bp.get("/kalender")
+def kalender():
+    maanden, weken = kal.kalender(ideeen.vandaag())
+    return render_template(
+        "kalender.html",
+        maanden=maanden,
+        weken=weken,
+        statussen=kal.STATUSSEN,
+        meldingen=get_flashed_messages(),
+    )
+
+
+@bp.get("/activiteiten/nieuw")
+def nieuw():
+    return render_template("activiteit_nieuw.html", velden=domein.VELDEN, fouten={}, invoer={})
+
+
+@bp.post("/activiteiten/toevoegen")
+def toevoegen():
+    try:
+        a = domein.toevoegen(_actor(), request.form)
+    except Ongeldig as fout:
+        db.session.rollback()
+        return (
+            render_template(
+                "activiteit_nieuw.html",
+                velden=domein.VELDEN,
+                fouten=fout.fouten,
+                invoer=request.form,
+            ),
+            422,
+        )
+    flash("De activiteit is toegevoegd.")
+    return redirect(url_for("planning.activiteit", activiteit_id=a.id))
+
+
+@bp.get("/activiteiten/<int:activiteit_id>")
+def activiteit(activiteit_id):
+    try:
+        return _scherm(domein.vind(activiteit_id))
+    except Onbekend:
+        abort(404)
+
+
+@bp.post("/activiteiten/<int:activiteit_id>/opslaan")
+def opslaan(activiteit_id):
+    try:
+        domein.wijzigen(_actor(), activiteit_id, request.form)
+    except Onbekend:
+        abort(404)
+    except Geweigerd as fout:
+        db.session.rollback()
+        return _scherm(domein.vind(activiteit_id), fout=fout.uitleg, status=409)
+    except Ongeldig as fout:
+        db.session.rollback()
+        return _scherm(domein.vind(activiteit_id), fout.fouten, request.form, status=422)
+    flash("De activiteit is opgeslagen.")
+    return redirect(url_for("planning.activiteit", activiteit_id=activiteit_id))
+
+
+@bp.post("/activiteiten/<int:activiteit_id>/status")
+def status(activiteit_id):
+    nieuw = request.form.get("status", "")
+    if nieuw not in ("idee", "klaar"):
+        abort(422)
+    try:
+        domein.zet_status(_actor(), activiteit_id, nieuw)
+    except Onbekend:
+        abort(404)
+    except Geweigerd as fout:
+        db.session.rollback()
+        return _scherm(domein.vind(activiteit_id), fout=fout.uitleg, status=409)
+    flash(
+        "De activiteit staat nu op klaar."
+        if nieuw == "klaar"
+        else "De activiteit is terug op idee."
+    )
+    return redirect(url_for("planning.activiteit", activiteit_id=activiteit_id))
+
+
+@bp.post("/activiteiten/<int:activiteit_id>/verwijderen")
+def verwijderen(activiteit_id):
+    try:
+        domein.verwijderen(_actor(), activiteit_id)
+    except Onbekend:
+        abort(404)
+    except Geweigerd as fout:
+        db.session.rollback()
+        return _scherm(domein.vind(activiteit_id), fout=fout.uitleg, status=409)
+    flash("De activiteit is verwijderd.")
+    return redirect(url_for("planning.kalender"))
+
+
+@bp.get("/planningslog")
+def planningslog():
+    pagina = _pagina()
+    vaste = request.args.get("filter") == FILTER_VASTE_GEGEVENS
+    zoek = select(Logregel).where(Logregel.actie.in_(log.PLANNING))
+    if vaste:
+        zoek = zoek.where(Logregel.actor_rol == "bewerker", Logregel.actie.in_(log.VASTE_GEGEVENS))
+    # Eén regel extra: zo weten we of er een volgende pagina is. Stabiel: tijdstip, dan id.
+    regels = db.session.scalars(
+        zoek.order_by(Logregel.tijdstip.desc(), Logregel.id.desc())
+        .limit(PER_PAGINA + 1)
+        .offset((pagina - 1) * PER_PAGINA)
+    ).all()
+    return render_template(
+        "planningslog.html",
+        regels=regels[:PER_PAGINA],
+        pagina=pagina,
+        volgende=len(regels) > PER_PAGINA,
+        filter=FILTER_VASTE_GEGEVENS if vaste else None,
+    )

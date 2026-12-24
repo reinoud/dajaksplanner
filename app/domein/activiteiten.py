@@ -1,0 +1,254 @@
+"""Activiteiten in de kalender (M2-08, ADR-016, ADR-006): een eigen activiteit toevoegen, een idee
+met de hand wijzigen, op klaar zetten en terug, en verwijderen.
+
+Elke functie die schrijft, commit zelf met haar logregel (acties als letterlijke tekst, zie
+tests/test_log.py). Alleen een activiteit met status `idee` is te wijzigen; `klaar` is alleen te lezen.
+Elke wijziging met de hand aan een idee van een vaste activiteit zet `eigen_datum`, ook als de datum
+gelijk blijft: `app.domein.ideeen` laat zo'n idee dan staan. De fouten van het formulier staan per
+veld in `Ongeldig`.
+"""
+
+from datetime import timedelta
+
+from sqlalchemy import any_, select
+
+from app.domein import ideeen, log
+from app.domein.kalender import STATUSSEN
+from app.domein.vaste_activiteiten import (
+    MAX_DAGEN,
+    SOORTEN,
+    VARIANT_LABELS,
+    WEEKDAGEN,
+    Geweigerd,
+    Veld,
+    _keuze,
+    _tekst,
+)
+from app.domein.vaste_gegevens import MAX_ID, Onbekend, Ongeldig, _datum, _json, _tijd
+from app.models import Activiteit, Logregel, db
+from app.planregels import CURSUSTIJDEN, VARIANTEN
+
+LESSOORTEN = ideeen.LESSOORTEN
+VELDEN = (
+    Veld("naam", "Naam", "text", verplicht=True),
+    Veld("commissie", "Commissie", "text", verplicht=True),
+    Veld("soort", "Soort", "select", SOORTEN, verplicht=True),
+    Veld("datum", "Datum", "date", verplicht=True,
+         hulp="Bij een cursus of training: de datum van de eerste les, op de weekdag van de variant."),
+    Veld("einddatum", "Tot en met", "date",
+         hulp="Alleen bij een activiteit van meer dagen; laat leeg voor één dag."),
+    Veld("begin", "Begintijd", "time", hulp="Laat begin en eind leeg voor een hele dag."),
+    Veld("eind", "Eindtijd", "time", hulp="Bij meer dagen: de tijd op de laatste dag."),
+    Veld("variant", "Variant van de cursus", "select", VARIANT_LABELS,
+         hulp="Alleen bij een cursus; de tijden volgen de variant. Een training is altijd op zaterdag."),
+    Veld("niveau", "Niveau", "text", hulp="Bijvoorbeeld beginners; mag leeg."),
+    Veld("beschrijving", "Beschrijving", "textarea"),
+)  # fmt: skip
+# De kolommen die in het log staan.
+LOG_KOLOMMEN = tuple(v.naam for v in VELDEN)
+
+
+def lees(invoer):
+    """De waarden voor `Activiteit`, of `Ongeldig` met een uitleg per veld."""
+    fouten = {}
+
+    def veld(naam, functie, *args):
+        try:
+            return functie(invoer.get(naam, "").strip(), *args)
+        except ValueError as fout:
+            fouten[naam] = str(fout)
+
+    waarden = {
+        "naam": veld("naam", _tekst, 100, True),
+        "commissie": veld("commissie", _tekst, 100, True),
+        "soort": veld("soort", _keuze, SOORTEN),
+        "datum": veld("datum", _datum),
+        "beschrijving": veld("beschrijving", _tekst, 2000, False, True),
+        "niveau": veld("niveau", _tekst, 100, False),
+        "variant": None,
+        "begin": None,
+        "eind": None,
+    }
+    datum = waarden["datum"]
+    einddatum = datum
+    if invoer.get("einddatum", "").strip():
+        einddatum = veld("einddatum", _datum)
+    les = waarden["soort"] in LESSOORTEN
+    if les:
+        waarden["variant"] = (
+            "zaterdag" if waarden["soort"] == "training" else veld("variant", _keuze, VARIANTEN)
+        )
+        if einddatum not in (datum, None):
+            fouten["einddatum"] = "Een cursus of training begint op één datum: laat dit veld leeg."
+        einddatum = datum
+        variant = waarden["variant"]
+        if datum and variant and datum.weekday() != VARIANTEN[variant]:
+            fouten["datum"] = (
+                f"Deze datum is een {WEEKDAGEN[str(datum.weekday())]}; de variant {variant} "
+                f"begint op een {WEEKDAGEN[str(VARIANTEN[variant])]}."
+            )
+    if datum and einddatum:
+        if einddatum < datum:
+            fouten["einddatum"] = "De einddatum ligt voor de datum."
+        elif einddatum - datum >= timedelta(days=MAX_DAGEN):
+            fouten["einddatum"] = f"Een activiteit duurt hooguit {MAX_DAGEN} dagen."
+    waarden["einddatum"] = einddatum
+
+    if les and waarden["soort"] != "training" and waarden["variant"]:
+        waarden["begin"], waarden["eind"] = CURSUSTIJDEN[waarden["variant"]]
+    else:
+        begin, eind = invoer.get("begin", "").strip(), invoer.get("eind", "").strip()
+        if bool(begin) != bool(eind):
+            fouten["eind" if begin else "begin"] = "Vul begin en eind in, of laat beide leeg."
+        elif begin:
+            waarden["begin"], waarden["eind"] = veld("begin", _tijd), veld("eind", _tijd)
+            if (
+                waarden["begin"]
+                and waarden["eind"]
+                and einddatum == datum
+                and waarden["begin"] >= waarden["eind"]
+            ):
+                fouten["eind"] = "Het eind ligt niet na het begin."
+    if fouten:
+        raise Ongeldig(fouten)
+    return waarden
+
+
+# Lezen
+
+
+def vind(activiteit_id, vergrendel=False):
+    """De activiteit met dit id, of `Onbekend`; met `vergrendel` tot de commit."""
+    a = (
+        db.session.get(Activiteit, activiteit_id, with_for_update=vergrendel)
+        if 0 < activiteit_id <= MAX_ID
+        else None
+    )
+    if a is None:
+        raise Onbekend
+    return a
+
+
+def invoer_van(a):
+    """De formulierwaarden van een opgeslagen activiteit."""
+    uit = {}
+    for v in VELDEN:
+        waarde = getattr(a, v.naam)
+        if waarde is None or (v.naam == "einddatum" and waarde == a.datum):  # leeg is één dag
+            uit[v.naam] = ""
+        elif v.type == "time":
+            uit[v.naam] = waarde.strftime("%H:%M")
+        elif v.type == "date":
+            uit[v.naam] = waarde.isoformat()
+        else:
+            uit[v.naam] = str(waarde)
+    return uit
+
+
+def is_eigen(a):
+    """Een activiteit zonder vaste activiteit: de bewerker voegde haar zelf toe."""
+    return a.vaste_activiteit_id is None
+
+
+def verwijzing(a):
+    return [f"activiteit:{a.id}"]
+
+
+def log_van(a, limiet=50):
+    """De nieuwste logregels over deze activiteit, op verwijzing."""
+    return db.session.scalars(
+        select(Logregel)
+        .where(any_(Logregel.verwijzingen) == f"activiteit:{a.id}")
+        .order_by(Logregel.tijdstip.desc(), Logregel.id.desc())
+        .limit(limiet)
+    ).all()
+
+
+# Schrijven
+
+
+def _alleen_idee(a, wat):
+    """`Geweigerd` als de activiteit niet de status idee heeft; `wat` is de handeling in de uitleg."""
+    if a.status == "idee":
+        return
+    status = STATUSSEN[a.status].lower()
+    if a.status == "klaar":
+        raise Geweigerd(
+            f"{a.naam} heeft de status {status} en is alleen te lezen. "
+            f"Zet haar eerst terug naar idee om te {wat}."
+        )
+    raise Geweigerd(f"{a.naam} heeft de status {status} en is alleen te lezen: de site is leidend.")
+
+
+def toevoegen(actor, invoer):
+    """Slaat een eigen activiteit op, met status idee. Geeft de rij."""
+    waarden = lees(invoer)
+    a = Activiteit(**waarden, jaar=waarden["datum"].year, status="idee", vaste_activiteit_id=None)
+    db.session.add(a)
+    db.session.flush()
+    gegevens = {n: {"oud": None, "nieuw": _json(w)} for n, w in waarden.items() if w is not None}
+    log.schrijf(actor, "activiteit.toegevoegd", verwijzing(a), gegevens)
+    db.session.commit()
+    return a
+
+
+def wijzigen(actor, activiteit_id, invoer):
+    """Wijzigt een idee met de hand. Bij een idee van een vaste activiteit komt `eigen_datum` aan."""
+    a = vind(activiteit_id, vergrendel=True)
+    _alleen_idee(a, "wijzigen")
+    waarden = lees(invoer)
+    gegevens = {
+        n: {"oud": _json(getattr(a, n)), "nieuw": _json(w)}
+        for n, w in waarden.items()
+        if getattr(a, n) != w
+    }
+    for n in gegevens:
+        setattr(a, n, waarden[n])
+    if is_eigen(a):
+        a.jaar = (
+            a.datum.year
+        )  # bij een idee van een vaste activiteit blijft het jaar van de sleutel
+    elif not a.eigen_datum:
+        a.eigen_datum = True
+        gegevens["eigen_datum"] = {"oud": False, "nieuw": True}
+    if gegevens:
+        log.schrijf(actor, "activiteit.gewijzigd", verwijzing(a), gegevens)
+    db.session.commit()
+    return a
+
+
+def zet_status(actor, activiteit_id, nieuw):
+    """Zet een idee op klaar of een activiteit die klaar is terug op idee."""
+    a = vind(activiteit_id, vergrendel=True)
+    if (a.status, nieuw) not in {("idee", "klaar"), ("klaar", "idee")}:
+        raise Geweigerd(
+            f"{a.naam} heeft de status {STATUSSEN[a.status].lower()}: "
+            f"die kan niet naar {STATUSSEN.get(nieuw, nieuw).lower()}."
+        )
+    log.schrijf(
+        actor,
+        "activiteit.status_gewijzigd",
+        verwijzing(a),
+        {"status": {"oud": a.status, "nieuw": nieuw}},
+    )
+    a.status = nieuw
+    db.session.commit()
+
+
+def verwijderen(actor, activiteit_id):
+    """Verwijdert een eigen activiteit met status idee; een idee van een vaste activiteit kan niet weg."""
+    a = vind(activiteit_id, vergrendel=True)
+    _alleen_idee(a, "verwijderen")
+    if not is_eigen(a):
+        raise Geweigerd(
+            f"{a.naam} is een idee van een vaste activiteit en kan niet weg: de planner stelt haar elk "
+            "jaar voor. Wijzig of verwijder de vaste activiteit als ze niet terugkomt."
+        )
+    gegevens = {
+        n: {"oud": _json(getattr(a, n)), "nieuw": None}
+        for n in LOG_KOLOMMEN
+        if getattr(a, n) not in (None, "")
+    }
+    log.schrijf(actor, "activiteit.verwijderd", verwijzing(a), gegevens)
+    db.session.delete(a)
+    db.session.commit()

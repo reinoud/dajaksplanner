@@ -35,6 +35,7 @@ class Logregel(db.Model):
     __tablename__ = "logregel"
     __table_args__ = (
         CheckConstraint("actor_soort IN ('account', 'token', 'taak', 'cli')", name="actor_soort"),
+        CheckConstraint("actor_rol IN ('beheerder', 'bewerker', 'kijker')", name="actor_rol"),
         Index("ix_logregel_tijdstip", "tijdstip"),
     )
 
@@ -43,6 +44,9 @@ class Logregel(db.Model):
     actor_soort: Mapped[str] = mapped_column(String(10))
     actor_id: Mapped[int | None]
     actor_naam: Mapped[str] = mapped_column(String(100))
+    actor_rol: Mapped[str | None] = mapped_column(
+        String(10)
+    )  # de rol van een account bij het schrijven
     actie: Mapped[str] = mapped_column(String(50))
     verwijzingen: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default="{}")
     gegevens: Mapped[dict] = mapped_column(JSONB, server_default="{}")
@@ -305,7 +309,9 @@ class Activiteit(db.Model):
 
     `vaste_activiteit_id` wordt leeg als de vaste activiteit verdwijnt. `jaar` is het jaar van de regel
     en `volgnummer` de plaats in de reeks; samen met de vaste activiteit zijn ze uniek, zodat een idee
-    nooit dubbel komt. `eigen_datum` zet M2-08 als een bewerker de datum zelf koos.
+    nooit dubbel komt; bij een idee van een vaste activiteit blijft `jaar` dus staan als een bewerker de
+    datum wijzigt. `eigen_datum` zet M2-08 bij elke wijziging met de hand aan zo'n idee, ook als de datum
+    gelijk blijft: de taak `ideeen` laat het idee dan staan.
     """
 
     __tablename__ = "activiteit"

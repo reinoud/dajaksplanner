@@ -12,6 +12,7 @@ from app.config import ConfigFout, laad
 from app.gebruikers import bp as gebruikers
 from app.inloggen import bp as inloggen
 from app.models import db
+from app.planning import bp as planning
 from app.profiel import bp as profiel
 from app.taken import groep
 from app.vaste_activiteiten import bp as vaste_activiteiten
@@ -39,5 +40,6 @@ def create_app():
         app.register_blueprint(beheer_bp)
         app.register_blueprint(vaste_gegevens)
         app.register_blueprint(vaste_activiteiten)
+        app.register_blueprint(planning)
         app.cli.add_command(gebruiker)
     return app

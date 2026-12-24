@@ -10,7 +10,7 @@ De planner rekent datums uit volgens vaste regels. Je gebruikt ze bij het vastle
 
 ## Vaste activiteiten
 
-Bewerkers en beheerders zien bovenaan **Vaste activiteiten**. Een vaste activiteit komt elk jaar terug; de planner stelt haar voor als idee, tot 18 maanden vooruit. Kijkers zien de ideeën straks in de kalender (volgt met M2-08).
+Bewerkers en beheerders zien bovenaan **Vaste activiteiten**. Een vaste activiteit komt elk jaar terug; de planner stelt haar voor als idee, tot 18 maanden vooruit. Kijkers lezen de ideeën in de kalender (zie Kalender en activiteiten).
 
 **Toevoegen.** Vul het formulier in en kies **Toevoegen**. Je geeft een naam, de commissie, de soort, de vorm, het aantal dagen en eventueel begin- en eindtijd (beide leeg is een hele dag). Daarna kom je op het wijzigscherm, waar onder **Komende ideeën** de datums staan die de planner heeft uitgerekend.
 
@@ -29,19 +29,35 @@ Bij een relatieve vorm rekent de planner vanaf de berekende datum van de andere 
 
 **Overslaan.** Met **Vakanties en lange weekenden overslaan** schuift de activiteit per week op als de datum in een vakantie of een lang weekend valt. Dat geldt niet voor een cursus, een training en de vorm Eigen datum.
 
-**Cursus en training.** Een cursus (beginners of gevorderden) heeft de variant zaterdag of woensdag en krijgt de tijden van die variant. Een training is altijd op zaterdag, met eigen tijden. Beide duren één dag, hebben één idee per jaar en kennen geen reeks; de vier lessen rekent de kalender later uit (volgt met M2-08).
+**Cursus en training.** Een cursus (beginners of gevorderden) heeft de variant zaterdag of woensdag en krijgt de tijden van die variant. Een training is altijd op zaterdag, met eigen tijden. Beide duren één dag, hebben één idee per jaar en kennen geen reeks; de kalender toont de vier lessen (zie Kalender en activiteiten).
 
-**Opslaan.** Na het opslaan rekent de planner de ideeën van deze activiteit opnieuw uit, en die van activiteiten die er via Relatief van afhangen. Dat geldt alleen voor ideeën vanaf vandaag die nog idee zijn en geen eigen datum kregen. Een idee dat een bewerker een andere datum gaf, een activiteit vanaf klaar en eerdere ideeën blijven zoals ze zijn. Je kunt ook opslaan zonder iets te wijzigen om de ideeën opnieuw te laten uitrekenen, bijvoorbeeld na een wijziging van een vakantie.
+**Opslaan.** Na het opslaan rekent de planner de ideeën van deze activiteit opnieuw uit, en die van activiteiten die er via Relatief van afhangen. Dat geldt alleen voor ideeën vanaf vandaag die nog idee zijn en geen eigen datum kregen. Een idee dat een bewerker met de hand wijzigde, een activiteit vanaf klaar en eerdere ideeën blijven zoals ze zijn. Je kunt ook opslaan zonder iets te wijzigen om de ideeën opnieuw te laten uitrekenen, bijvoorbeeld na een wijziging van een vakantie.
 
 **Klopt iets niet?** Een ontbrekend of ongeldig veld, een kring (A rekent vanaf B en B vanaf A) of een tweede datum in hetzelfde jaar geeft een uitleg bij het veld; er wordt dan niets bewaard.
 
-**Verwijderen.** Kies **Verwijderen** in de rij en bevestig met de knop met de naam erop. De toekomstige ideeën die nog idee zijn en geen eigen datum hebben, gaan mee. Activiteiten vanaf klaar en eerdere ideeën blijven staan, zonder koppeling aan de vaste activiteit. Rekent een andere vaste activiteit met Relatief vanaf deze, dan weigert de planner het verwijderen en noemt ze die activiteit: wijzig of verwijder die eerst.
+**Verwijderen.** Kies **Verwijderen** in de rij en bevestig met de knop met de naam erop. De toekomstige ideeën die nog idee zijn en die niemand met de hand wijzigde, gaan mee. Activiteiten vanaf klaar en eerdere ideeën blijven staan, zonder koppeling aan de vaste activiteit. Rekent een andere vaste activiteit met Relatief vanaf deze, dan weigert de planner het verwijderen en noemt ze die activiteit: wijzig of verwijder die eerst.
 
 Elke wijziging staat met oud en nieuw in het log (`vaste_activiteit.*`); het aanvullen van ideeën staat als `idee.aangevuld` met aantallen.
 
+## Kalender en activiteiten
+
+**Kalender.** Kies **Kalender** bovenaan. De pagina toont 18 maanden, vanaf de eerste van deze maand, als lijst per week. Bovenaan staan links naar elke maand. Je ziet activiteiten, vakanties, feestdagen, lange weekenden en wekelijkse tochten; evenementen staan er niet in. Elke activiteit toont haar status als tekst en als kleur: idee (oranje), klaar en concept (groen), op de site (blauw). Een cursus of training staat als vier lessen, en elke les opent dezelfde activiteit.
+
+**Een activiteit lezen.** Kies de naam in de kalender. Iedereen met een account leest de activiteit; alleen bewerkers en beheerders wijzigen.
+
+**Een eigen activiteit toevoegen.** Kies **Activiteit toevoegen** in de kalender (bewerker en beheerder). De activiteit begint als idee. Bij een cursus of training kies je het soort, de variant en de datum van de eerste les. Die datum moet op de weekdag van de variant liggen: bij zaterdag een zaterdag, bij woensdag een woensdag. Anders staat er een melding bij het veld en bewaart de planner niets. De tijden van een cursus volgen de variant. Laat **Tot en met** leeg voor een activiteit van één dag.
+
+**Een idee wijzigen.** Open het idee en kies **Opslaan**. Elke wijziging met de hand aan een idee van een vaste activiteit beschermt dat idee: de planner rekent het niet meer opnieuw uit als je de vaste activiteit wijzigt, ook als de datum gelijk bleef. Dat staat in het scherm bij het formulier.
+
+**Klaar en terug.** Zet een idee op klaar met **Zet op klaar** als datum, tijd en tekst kloppen. Een activiteit die klaar is, is alleen te lezen. Kies **Terug naar idee** om haar weer te wijzigen. Elke wissel staat in het log. De statussen concept en op de site komen in de planner pas met de koppeling met WordPress (milestone 3).
+
+**Verwijderen.** Een eigen activiteit met status idee verwijder je met **Verwijderen** en de knop met de naam erop. Een idee van een vaste activiteit kan niet weg: de planner stelt het elk jaar voor. Wijzig of verwijder de vaste activiteit als ze niet terugkomt. Een activiteit die klaar is, zet je eerst terug naar idee.
+
+**Planningslog.** Kies **Planningslog** (bewerker en beheerder) voor de nieuwste 50 regels met **Ouder** en **Nieuwer** om te bladeren. Het filter **Vaste gegevens door bewerkers** toont alleen wijzigingen van vaste activiteiten, vakanties, evenementen en feestdagen door een account dat op dat moment bewerker was. Onder elke activiteit staat haar eigen log. De kijker ziet geen log.
+
 ## Vakanties, evenementen, feestdagen en tochten
 
-Bewerkers en beheerders zien bovenaan **Vakanties**, **Evenementen** en **Feestdagen**; alleen de beheerder ziet **Tochten**. Kijkers zien deze gegevens straks in de kalender (volgt met M2-08).
+Bewerkers en beheerders zien bovenaan **Vakanties**, **Evenementen** en **Feestdagen**; alleen de beheerder ziet **Tochten**. Kijkers zien vakanties, feestdagen en tochten in de kalender (zie Kalender en activiteiten); evenementen staan er niet in en geven later waarschuwingen (M2-09).
 
 **Toevoegen.** Vul bij Vakanties of Evenementen het formulier in en kies **Toevoegen**. Je geeft een naam en een begin- en einddatum (beide dagen tellen mee); bij een evenement kies je ook zeker of geschat. Klopt een veld niet, bijvoorbeeld een einddatum voor de begindatum, dan staat de uitleg bij dat veld en bewaart de planner niets.
 
@@ -49,9 +65,9 @@ Bewerkers en beheerders zien bovenaan **Vakanties**, **Evenementen** en **Feestd
 
 **Feestdagen.** De worker voegt elke nacht de ontbrekende feestdagen toe, tot 18 maanden vooruit. Zelf toevoegen kan niet. Wijzig je naam of datum (binnen hetzelfde jaar), dan blijft dat zo. De lijsten tonen rijen vanaf 1 januari van dit jaar.
 
-**Tochten (beheerder).** Vul naam, weekdag, begin, eind en periode in: het hele jaar of alleen in de zomertijd. De kalender toont ze als achtergrond (volgt met M2-08).
+**Tochten (beheerder).** Vul naam, weekdag, begin, eind en periode in: het hele jaar of alleen in de zomertijd. De kalender toont ze als achtergrond, één regel per week.
 
-Elke wijziging staat met oud en nieuw in het log; het scherm voor het planningslog volgt met M2-08.
+Elke wijziging staat met oud en nieuw in het planningslog (zie Kalender en activiteiten).
 
 ## Account instellen en inloggen
 
@@ -98,7 +114,8 @@ Elk account heeft één rol. De beheerder wijst de rol toe (zie Accounts beheren
 | Handeling | Kijker | Bewerker | Beheerder |
 |-----------|--------|----------|-----------|
 | Inloggen, de startpagina openen en uitloggen | ja | ja | ja |
-| Kalender, lijst met mogelijkheden en dashboard bekijken | ja | ja | ja |
+| Kalender en een activiteit bekijken | ja | ja | ja |
+| Lijst met mogelijkheden en dashboard bekijken | ja | ja | ja |
 | Eigen inlogmethodes beheren in Profiel | ja | ja | ja |
 | Activiteiten plannen en wijzigen, vaste activiteiten aanpassen | nee | ja | ja |
 | Vakanties, evenementen en feestdagen aanpassen | nee | ja | ja |
@@ -106,7 +123,7 @@ Elk account heeft één rol. De beheerder wijst de rol toe (zie Accounts beheren
 | Wekelijkse tochten instellen, concepten naar WordPress zetten | nee | nee | ja |
 | Accounts, tokens, technisch log en status | nee | nee | ja |
 
-Nu werken de startpagina, Profiel en uitloggen voor iedereen, Vaste activiteiten, Vakanties, Evenementen en Feestdagen voor bewerker en beheerder, en Tochten, Accounts, het technische log en de status voor de beheerder (`documentatie/beheer/log-en-status.md`). De kalender en de andere onderdelen volgen met latere stories; een onderdeel is voor bewerkers en kijkers pas open als het bewust voor hun rol is vrijgegeven.
+Nu werken de startpagina, de kalender, Profiel en uitloggen voor iedereen, het wijzigen van activiteiten, het planningslog, Vaste activiteiten, Vakanties, Evenementen en Feestdagen voor bewerker en beheerder, en Tochten, Accounts, het technische log en de status voor de beheerder (`documentatie/beheer/log-en-status.md`). De lijst met mogelijkheden, het dashboard en de andere onderdelen volgen met latere stories; een onderdeel is voor bewerkers en kijkers pas open als het bewust voor hun rol is vrijgegeven.
 
 ## Accounts beheren (beheerders)
 

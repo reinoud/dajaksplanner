@@ -88,7 +88,7 @@ def heeft_methode(gebruiker):
 
 def actor_van(gebruiker):
     """Het account als actor voor het log."""
-    return log.Actor("account", gebruiker.id, gebruiker.naam)
+    return log.Actor("account", gebruiker.id, gebruiker.naam, gebruiker.rol)
 
 
 # Uitnodigen

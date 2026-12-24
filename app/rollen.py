@@ -16,7 +16,9 @@ PROFIEL = frozenset(
         "profiel.intrekken",
     }
 )
-KIJKER_TOEGESTAAN = frozenset({"web.start", "inloggen.uitloggen"}) | PROFIEL
+# De kalender en een activiteit lezen (M2-08): ook de kijker. Wijzigen staat in PLANNING.
+KALENDER = frozenset({"planning.kalender", "planning.activiteit"})
+KIJKER_TOEGESTAAN = frozenset({"web.start", "inloggen.uitloggen"}) | PROFIEL | KALENDER
 # Vakanties, evenementen en feestdagen (M2-06). De wekelijkse tochten (`gegevens.tocht_*`) staan hier
 # bewust niet: alleen de beheerder, ook voor de lijst. Een feestdag voegt alleen de worker toe.
 VASTE_GEGEVENS = frozenset(
@@ -31,9 +33,12 @@ VASTE_GEGEVENS = frozenset(
 VASTE_ACTIVITEITEN = frozenset(
     f"vaste_activiteiten.{actie}" for actie in ("lijst", "toevoegen", "wijzigen", "verwijderen")
 )
-BEWERKER_TOEGESTAAN = (
-    KIJKER_TOEGESTAAN | VASTE_GEGEVENS | VASTE_ACTIVITEITEN
-)  # meer volgt met M2-08
+# Activiteiten wijzigen en het planningslog (M2-08): bewerker en beheerder; de kijker niets.
+PLANNING = frozenset(
+    f"planning.{naam}"
+    for naam in ("nieuw", "toevoegen", "opslaan", "status", "verwijderen", "planningslog")
+)
+BEWERKER_TOEGESTAAN = KIJKER_TOEGESTAAN | VASTE_GEGEVENS | VASTE_ACTIVITEITEN | PLANNING
 
 
 def mag(rol, endpoint):
