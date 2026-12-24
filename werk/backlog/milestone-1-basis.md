@@ -1,7 +1,7 @@
 # Backlog milestone 1: basis
 
 **Project:** Dajaks jaarplanner
-**Versie:** v0.3.0
+**Versie:** v0.4.0
 **Datum:** 2026-12-23
 **Opgesteld door:** apex
 **Status:** afgestemd met de stakeholder op 2026-12-23; issues in GitHub-milestone 1
@@ -12,13 +12,13 @@ Milestone 1 levert een lege maar veilige planner. Hij draait lokaal; de uitrol o
 
 De milestone is af als:
 
-- [ ] stories M1-01 tot en met M1-08 gemerged zijn op `main`, elk issue gesloten met commit, test en bewijs;
-- [ ] de volledige suite (pytest en Playwright) slaagt, met het aantal overgeslagen tests genoemd; E2E met de virtuele passkey en `pyotp`, happy en unhappy flow (overlay §7);
-- [ ] de test op `app.url_map` voor elke route 403 geeft als kijker en bewerker, behalve voor de bewust geopende routes (ADR-015);
-- [ ] aegis de statische analyse na de milestone heeft gedaan en de bevindingen in issues staan (overlay §7);
-- [ ] `README.md`, `documentatie/gebruikers/handleiding.md` (inloggen, Profiel, accounts) en `documentatie/beheer/` (installeren, eerste beheerder, bijwerken, back-ups) bijgewerkt zijn (overlay §4);
-- [ ] `CHANGELOG.md` een paragraaf `## 0.1.0 (<datum>)` heeft die gelijk is aan de releasenotes;
-- [ ] een mens inloggen en rechten heeft beoordeeld, als dat vóór gebruik door anderen moet (ADR-001, overlay §7).
+- [x] stories M1-01 tot en met M1-08 gemerged zijn op `main`, elk issue gesloten met commit, test en bewijs;
+- [x] de volledige suite (pytest en Playwright) slaagt, met het aantal overgeslagen tests genoemd (344 geslaagd, 0 overgeslagen, 2026-12-24); E2E met de virtuele passkey en `pyotp`, happy en unhappy flow (overlay §7);
+- [x] de test op `app.url_map` voor elke route 403 geeft als kijker en bewerker, behalve voor de bewust geopende routes (ADR-015);
+- [x] aegis de statische analyse na de milestone heeft gedaan en de bevindingen in issues staan (overlay §7; `werk/review/2026-12-24-aegis-milestone-1.md`, #27 en #28);
+- [x] `README.md`, `documentatie/gebruikers/handleiding.md` (inloggen, Profiel, accounts) en `documentatie/beheer/` (installeren, eerste beheerder) bijgewerkt zijn (overlay §4); bijwerken en back-ups op de server volgen met M1-09 (#11), dat naar een latere milestone ging;
+- [ ] (wacht op akkoord stakeholder voor de release) `CHANGELOG.md` een paragraaf `## 0.1.0 (<datum>)` heeft die gelijk is aan de releasenotes;
+- [ ] (stakeholder) een mens inloggen en rechten heeft beoordeeld, als dat vóór gebruik door anderen moet (ADR-001, overlay §7).
 
 ## 2. Stories in bouwvolgorde
 
@@ -251,3 +251,4 @@ Alle vragen zijn op 2026-12-23 beslist. 1, 2 en 9: besluit van de stakeholder. 3
 | v0.1.0 | 2026-12-23 | Eerste voorstel |
 | v0.2.0 | 2026-12-23 | Besluiten stakeholder verwerkt: ADR's vastgesteld, M1-09 buiten de milestone, CI in M1-01, open vragen beslist |
 | v0.3.0 | 2026-12-23 | M1-05: bevestiging na nieuwe inlog, logcode `gebruiker.gedeblokkeerd`, CLI `herstellen` |
+| v0.4.0 | 2026-12-24 | Definition of done bijgewerkt na de merge van M1-05, M1-06 en M1-08; bijwerken en back-ups naar M1-09 |
