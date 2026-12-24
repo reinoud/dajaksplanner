@@ -19,7 +19,7 @@ mkdir -p back-up
 docker compose exec -T db pg_dump -U planner -d planner --format=custom > back-up/planner-$(date +%F).dump
 ```
 
-De dump staat in het formaat van `pg_restore`. Controleer hem: `docker compose exec -T db pg_restore --list < back-up/planner-<datum>.dump` toont de tabellen en eindigt zonder foutmelding. Maak vóór elke update een back-up (zie [bijwerken](bijwerken.md)). Voor een vaste frequentie draait de beheerder het commando vanuit cron op de host; het voorbeeld hierboven werkt vanuit de map met `docker-compose.yml`.
+De dump staat in het formaat van `pg_restore`. Controleer hem: `docker compose exec -T db pg_restore --list < back-up/planner-<datum>.dump` toont de tabellen en eindigt zonder foutmelding. Maak vóór elke update een back-up (zie [bijwerken](bijwerken.md)). Voor een vaste frequentie draait de beheerder de drie regels als script vanuit cron op de host, vanuit de map met `docker-compose.yml`. Zet ze in een script en niet direct in de crontab: daar is `%` een speciaal teken, dus `$(date +%F)` mislukt.
 
 ## Terugzetten op een schone installatie
 

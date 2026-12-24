@@ -115,7 +115,7 @@ services:
       - traefik.http.routers.${INSTALLATIE:-dajaks_planner}-inloggen.tls=true
       - traefik.http.routers.${INSTALLATIE:-dajaks_planner}-inloggen.tls.certresolver=${TRAEFIK_CERTRESOLVER}
       - traefik.http.routers.${INSTALLATIE:-dajaks_planner}-inloggen.tls.options=modern@file
-      - traefik.http.routers.${INSTALLATIE:-dajaks_planner}-inloggen.middlewares=${INSTALLATIE:-dajaks_planner}-kop,${INSTALLATIE:-dajaks_planner}-1mb,${INSTALLATIE:-dajaks_planner}-inlogrem
+      - traefik.http.routers.${INSTALLATIE:-dajaks_planner}-inloggen.middlewares=${INSTALLATIE:-dajaks_planner}-kop,${INSTALLATIE:-dajaks_planner}-inlogrem,${INSTALLATIE:-dajaks_planner}-1mb
       - traefik.http.routers.${INSTALLATIE:-dajaks_planner}-inloggen.observability.accesslogs=false
       - traefik.http.routers.${INSTALLATIE:-dajaks_planner}-http.rule=Host(`${DOMEIN}`)
       - traefik.http.routers.${INSTALLATIE:-dajaks_planner}-http.entrypoints=web

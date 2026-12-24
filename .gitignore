@@ -5,6 +5,7 @@
 # Geheimen en lokale instellingen
 .env
 secrets/
+/back-up/
 .claude/settings.local.json
 
 # Python
