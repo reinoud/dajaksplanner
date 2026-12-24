@@ -59,6 +59,24 @@ def _fernet():
     return Fernet(current_app.config["TOTP_SLEUTEL"])
 
 
+def aantal_onleesbare_totp_geheimen():
+    """Aantal accounts waarvan het TOTP-geheim niet met TOTP_SLEUTEL te ontsleutelen is (ADR-010).
+
+    shortcut: een lus over alle geheimen, goed voor enkele tientallen accounts; bij veel meer
+    accounts is een opgeslagen toestand nodig.
+    """
+    fernet = _fernet()
+    aantal = 0
+    for geheim in db.session.scalars(
+        select(Gebruiker.totp_geheim).where(Gebruiker.totp_geheim.is_not(None))
+    ):
+        try:
+            fernet.decrypt(geheim)
+        except InvalidToken:
+            aantal += 1
+    return aantal
+
+
 def _met_naam(naam):
     return func.lower(Gebruiker.naam) == naam.strip().lower()
 

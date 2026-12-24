@@ -7,6 +7,7 @@ De onderdelen voor site, concepten, kalenderbronnen en tokens komen met hun eige
 from flask import current_app
 from sqlalchemy import select, text
 
+from app.domein.accounts import aantal_onleesbare_totp_geheimen
 from app.models import Taakrun, db
 from app.taken import MAX_LEEFTIJD
 from app.web import HEAD
@@ -44,6 +45,16 @@ def lees_status(nu):
     if run is not None and run.status == "mislukt":
         waarschuwingen.append(
             {"niveau": "waarschuwing", "tekst": "De laatste opschoning is mislukt."}
+        )
+
+    onleesbaar = aantal_onleesbare_totp_geheimen()
+    if onleesbaar:
+        waarschuwingen.append(
+            {
+                "niveau": "waarschuwing",
+                "tekst": ("1 account heeft" if onleesbaar == 1 else f"{onleesbaar} accounts hebben")
+                + " een TOTP-geheim dat niet past bij de huidige TOTP_SLEUTEL.",
+            }
         )
 
     return {

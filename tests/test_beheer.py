@@ -9,14 +9,16 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 from alembic import command
+from cryptography.fernet import Fernet
 from sqlalchemy import create_engine, select, text
 
 from app import beheer, create_app, rollen, taken
 from app.domein import log
 from app.domein.status import lees_status
+from app.inloggen import MISLUKT
 from app.models import Logregel, Taakrun, db
 from app.web import HEAD
-from tests.hulp import log_in
+from tests.hulp import log_in, post
 from tests.test_web import zonder_inline
 
 NU = datetime(2026, 12, 23, 12, 0, tzinfo=UTC)
@@ -330,3 +332,77 @@ def test_navigatie_naar_log_en_status_alleen_voor_de_beheerder(web, maak_account
 def test_technische_acties_zijn_een_vaste_verzameling():
     # De log-pagina filtert hierop; een nieuwe technische actie verschijnt dus vanzelf.
     assert "opschoning.uitgevoerd" in log.TECHNISCH
+
+
+# 6. Onleesbaar TOTP-geheim (M2-04, #19)
+
+
+def zet_hartslag(worker_app):
+    with worker_app.app_context():
+        taken.hartslag(datetime.now(UTC))
+
+
+def wissel_sleutel(web):
+    web.config["TOTP_SLEUTEL"] = Fernet.generate_key().decode()
+
+
+def test_status_meldt_het_aantal_onleesbare_totp_geheimen_zonder_namen(
+    web_rol, worker_app, maak_account, klok
+):
+    zet_hartslag(worker_app)
+    client = inloggen_als(web_rol, maak_account, klok, "Bram", "beheerder")
+    maak_account("Wies", "bewerker")
+    klok.vooruit(seconds=60)
+    wissel_sleutel(web_rol)
+
+    gegevens = client.get("/status.json").get_json()
+    pagina = client.get("/status").text
+
+    assert [w["tekst"] for w in gegevens["waarschuwingen"]] == [
+        "2 accounts hebben een TOTP-geheim dat niet past bij de huidige TOTP_SLEUTEL."
+    ]
+    assert "2 accounts hebben een TOTP-geheim" in pagina
+    for lek in ("Bram", "Wies", web_rol.config["TOTP_SLEUTEL"]):
+        assert lek not in str(gegevens["waarschuwingen"])
+
+
+def test_status_zonder_onleesbaar_geheim_geeft_geen_waarschuwing(
+    web_rol, worker_app, maak_account, klok
+):
+    zet_hartslag(worker_app)
+    client = inloggen_als(web_rol, maak_account, klok, "Bram", "beheerder")
+
+    assert client.get("/status.json").get_json()["waarschuwingen"] == []
+
+
+def test_accounts_zonder_totp_geven_geen_waarschuwing(web, maak_account):
+    maak_account("Wies", "bewerker")
+    with web.app_context():
+        db.session.execute(text("UPDATE gebruiker SET totp_geheim = NULL"))
+        wissel_sleutel(web)
+
+        assert all("TOTP" not in w["tekst"] for w in lees_status(NU)["waarschuwingen"])
+
+
+def test_een_beschadigd_geheim_telt_als_onleesbaar(web, maak_account):
+    maak_account("Wies", "bewerker")
+    with web.app_context():
+        db.session.execute(text("UPDATE gebruiker SET totp_geheim = '\\x6e6965742d666572'::bytea"))
+
+        assert any("1 account heeft" in w["tekst"] for w in lees_status(NU)["waarschuwingen"])
+
+
+def test_onleesbaar_geheim_laat_inloggen_en_blokkade_ongewijzigd(web_rol, maak_account, klok):
+    account = maak_account("Bram", "beheerder")
+    klok.vooruit(seconds=60)
+    wissel_sleutel(web_rol)
+    client = web_rol.test_client()
+    gegevens = {"naam": account.naam, "wachtwoord": account.wachtwoord, "code": "000000"}
+
+    antwoorden = [post(client, "/inloggen", gegevens) for _ in range(5)]
+
+    assert {a.status_code for a in antwoorden} == {401}
+    assert all(MISLUKT in a.text for a in antwoorden)  # steeds de gewone melding
+    with web_rol.app_context():
+        rij = db.session.execute(text("SELECT geblokkeerd_tot FROM gebruiker")).one()
+    assert rij.geblokkeerd_tot is not None
