@@ -2,7 +2,7 @@
 
 **Status:** Vastgesteld, 2026-12-24
 **Datum:** 2026-12-23
-**Versie:** v1.4.0
+**Versie:** v1.5.0
 **Bron:** nieuw; functioneel ontwerp van de planner, planregels uit de voorbereiding, besluiten van de stakeholder van 2026-12-23
 
 ## Context
@@ -17,8 +17,8 @@ De planner stelt elk jaar de vaste activiteiten voor, waarschuwt bij botsingen e
 
 | Gegeven | Herkomst | In de kalender |
 |---------|----------|----------------|
-| Feestdagen | De worker berekent ze per jaar (Pasen en de daarvan afgeleide dagen, Koningsdag, Bevrijdingsdag, Kerst) en slaat ze op; daarna aanpasbaar | ja |
-| Lange weekenden | Afgeleid van de feestdagen: Pasen, Koningsdag, Hemelvaart, Pinksteren | ja |
+| Feestdagen | De worker berekent ze per jaar (Nieuwjaarsdag, Goede Vrijdag, eerste en tweede paasdag, Koningsdag, Bevrijdingsdag, Hemelvaart, eerste en tweede pinksterdag, eerste en tweede kerstdag) en slaat ze op; daarna aanpasbaar | ja |
+| Lange weekenden | Afgeleid van de feestdagen: Pasen (vrijdag tot en met maandag), Hemelvaart (donderdag tot en met zondag), Pinksteren (zaterdag tot en met maandag) en Koningsdag (de dag zelf, met het weekend erbij als hij op vrijdag, zaterdag of maandag valt) | ja |
 | Vakanties | Gelezen bij de rijksoverheid, regio midden (ADR-017), of ingevoerd: naam, van, tot | ja |
 | Evenementen in de stad | Gelezen bij Uit Dordrecht, drie categorieën (ADR-017), of ingevoerd: naam, van, tot, zeker of geschat | nee, alleen voor waarschuwingen |
 | Wekelijkse tochten | Ingesteld door een beheerder: weekdag, begin- en eindtijd, naam, periode `hele_jaar` of `zomertijd` | ja, als vaste achtergrondregel |
@@ -30,7 +30,7 @@ Een wekelijkse tocht is geen activiteit: geen idee, geen status en niets naar Wo
 | Vorm | Betekenis | Voorbeeld |
 |------|-----------|-----------|
 | `maanddag` | De n-de weekdag van een maand, ook de laatste | Derde dinsdag van maart |
-| `relatief` | Een aantal dagen voor of na een andere vaste activiteit, eventueel naar de eerstvolgende weekdag | Cursus begint op de woensdag na de open dag |
+| `relatief` | Een aantal dagen voor of na een andere vaste activiteit, eventueel naar de eerstvolgende weekdag op of na de berekende dag, ook bij een aantal dagen ervoor | Cursus begint op de woensdag na de open dag |
 | `reeks` | Een aantal keer dezelfde weekdag vanaf een begin, met een stap in weken | Vier zondagen vanaf de laatste zondag van januari |
 | `datum` | Een eigen datum per jaar; zonder datum geen idee | Een meerdaagse tocht |
 
@@ -97,3 +97,4 @@ Bij een cursus of training toetst de planner elke waarschuwing per les.
 | v1.2.0 | 2026-12-23 | Cursus en training als vier lessen die niet schuiven, W6 per les, voorstellen voor de begindatum, wekelijkse tochten op de site, drie categorieën van Uit Dordrecht (besluiten 2026-12-23); open vraag over W5 |
 | v1.3.0 | 2026-12-23 | Soort `techniektraining` naast de zwembadtraining; W5 geldt voor de techniektraining (besluit 2026-12-23), open vraag 1 vervalt |
 | v1.4.0 | 2026-12-24 | Vastgesteld door de stakeholder voor milestone 2 |
+| v1.5.0 | 2026-12-24 | Feestdagen met Nieuwjaarsdag, lange weekenden per feestdag en `relatief` altijd vooruit (besluiten stakeholder 2026-12-24, #32) |
