@@ -35,7 +35,7 @@ Stop je `db`, dan blijft `web` draaien en geeft `/health/ready` 503. Na een code
 
 ## Accounts met elke rol aanmaken
 
-Om de rollen te proberen maakt `seed` drie accounts met verzonnen namen: Bram (beheerder), Wies (bewerker) en Kees (kijker). Elk krijgt een uitnodigingslink van 24 uur; open die en stel een wachtwoord en een authenticator-app in, zoals de handleiding beschrijft.
+Om de rollen te proberen maakt `seed` drie accounts met verzonnen namen: Bram (beheerder), Wies (bewerker) en Kees (kijker). Elk krijgt een uitnodigingslink van 24 uur; open die en stel een passkey of een wachtwoord met authenticator-app in, zoals de handleiding beschrijft.
 
 ```
 docker compose -f compose.dev.yml exec web flask gebruiker seed

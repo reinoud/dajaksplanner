@@ -2,7 +2,7 @@
 
 **Project:** Dajaks jaarplanner
 **Geldt voor:** alle agents in dit project
-**Versie overlay:** v0.5.0
+**Versie overlay:** v0.6.0
 **Beheer:** regie (hoofdsessie), na akkoord van de stakeholder
 **Status:** concept
 **Bijgewerkt:** 2026-12-24
@@ -31,7 +31,7 @@ Bronnen: de ADR's in `docs/architecture/adr/` (leidend), daarna het functionele 
 | Gevoeligheid | Accountgegevens en namen van organisatoren. De naam van een organisator gaat er 5 jaar na de einddatum af (ADR-006). |
 | Externe systemen | WordPress op dajaks.nl (ADR-012), schoolvakanties van de rijksoverheid en evenementen van Uit Dordrecht (ADR-017), elk via een eigen integratiecontainer die alleen via de API werkt. Uit Dordrecht hooguit één keer per week (besluit stakeholder 2026-12-23). Geen mail en geen e-boekhouden in de eerste versie. |
 | Uitrol | `INSTALLATIE=dajaks_planner` op de server van botenloodsbeheer, sleutelbeheer en Nextcloud. |
-| Stand | ADR-001, 002, 006, 007, 009, 010, 011, 013 en 015 vastgesteld, de rest in voorstel (2026-12-23). Milestone 1 (basis): M1-01 tot en met 05, 07 en 08 gemerged; backlog in `werk/backlog/milestone-1-basis.md`. |
+| Stand | ADR-001, 002, 006, 007, 009, 010, 011, 013 en 015 vastgesteld, de rest in voorstel (2026-12-23). Milestone 1 (basis): M1-01 tot en met M1-08 gemerged, afsluiting loopt; backlog in `werk/backlog/milestone-1-basis.md`. |
 
 ## 4. Werkwijze
 
@@ -110,6 +110,13 @@ De regie loopt deze lijst na bij elke agentopdracht. Nieuwe lessen uit terugblik
 - Staat in een ADR een noodweg via de CLI, zeg dan of het agent die bouwt of alleen documenteert.
 - Laat reviewers de suite in de voorgrond draaien en hun oordeel in hetzelfde antwoord geven; een reviewer die op een achtergrondtaak wacht, stopt zonder oordeel.
 - Een app of engine die een test maakt, sluit zijn pool na de test (fixture `sluit_verbindingen` in `tests/conftest.py`); CI heeft maximaal 100 verbindingen.
+- Een test die een migratieversie vastlegt, gebruikt `head` of de revisie van de migratie waar de test over gaat, nooit "de laatste".
+- Een wachtwoord of geheim komt nooit in `session["wacht"]`; noem bij een nieuwe handeling of haar waarden in de cookie mogen.
+- E2E-tests met passkeys draaien op `localhost`, niet op een IP-adres (fixture `live` in `tests/e2e/conftest.py`).
+- Een mutatietest van een reviewer kopieert alleen de bestanden die hij muteert, niet de worktree met `.venv`; het verwijderen van een grote kopie wordt tegengehouden.
+- `TEST_DATABASE_URL` staat niet in `.env`; geef `postgresql+psycopg://planner:${POSTGRES_PASSWORD}@127.0.0.1:5432/<eigen database>_test` mee.
+- Laat een agent de tekst van een issue eerst naar zijn scratchpad schrijven en met `--body-file` meegeven; commandotekst in een issue (zoals een migratieopdracht) wordt soms tegengehouden.
+- Vergelijk bij de statische analyse per milestone `.github/` en `docker/` met botenloodsbeheer; wat daar is ingericht en hier ontbreekt, valt tussen de stories in.
 - Wacht na een push op de CI-run van die commit (`gh run list --branch`), niet op de vorige; merge pas als die groen is.
 
 ## 5. Projectcontracten
@@ -157,6 +164,7 @@ Elke overdracht noemt de geraakte bestanden, de uitgevoerde tests met het aantal
 
 | Versie | Datum | Wijziging | Reden |
 |--------|-------|-----------|-------|
+| v0.6.0 | 2026-12-24 | Briefingchecklist: lessen uit M1-06 (migratieversie in tests, geen geheimen in de sessie, passkeys op localhost, mutatietests zonder volledige kopie) | Terugblikken |
 | v0.5.0 | 2026-12-24 | Briefingchecklist: lessen uit M1-05 en M1-08 (rechten per tabel, fouttakken, grenzen op querygetallen, verbindingspools in tests, reviewers in de voorgrond, CI per commit) | Terugblikken |
 | v0.4.0 | 2026-12-23 | Briefingchecklist: lessen uit de bouw van M1-04 (TOTP-stap in tests, proeven op paden die nog niet bestaan, fixtures voor reproducties, url_map per rol) | Terugblikken |
 | v0.3.0 | 2026-12-23 | Briefingchecklist: lessen uit de bouw en reviews van M1-03 en M1-07 (worktrees, rechtentests, herreviews) | Terugblikken |
