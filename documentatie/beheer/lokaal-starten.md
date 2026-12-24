@@ -1,6 +1,6 @@
 # Lokaal starten
 
-Deze pagina beschrijft hoe je de planner op je eigen machine draait, voor ontwikkeling en tests. De installatie op de server staat in `installatie.md` en komt met de uitrol.
+Deze pagina beschrijft hoe je de planner op je eigen machine draait, voor ontwikkeling en tests. De installatie op de server staat in `installatie.md`, met `docker-compose.yml` als productie-opbouw; `compose.dev.yml` is alleen voor lokaal werk.
 
 ## Wat je nodig hebt
 

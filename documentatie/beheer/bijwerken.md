@@ -6,8 +6,11 @@ Pakketten, GitHub-actions en images staan vast op een versie of digest. Dependab
 |-----|------|----------------|
 | Python-pakketten | `uv.lock` | Dependabot, na het ophogen van `exclude-newer` |
 | GitHub-actions | `.github/workflows/` | Dependabot |
-| Images in `docker/Dockerfile` en `compose.dev.yml` | digest in de `FROM`- en `image:`-regel | Dependabot |
+| Images in `docker/Dockerfile`, `docker-compose.yml` en `compose.dev.yml` | digest in de `FROM`- en `image:`-regel | Dependabot |
+| Trivy in `docker/Dockerfile.trivy` | digest in de `FROM`-regel | Dependabot |
+| Traefik in `tests/proxy/compose.proef.yml` | digest in `image:` | Dependabot; houd hem gelijk aan `compose.dev.yml` en aan de gedeelde Traefik |
 | Postgres-image in `.github/workflows/test.yml` | digest in `image:` | handmatig |
+| OpenSSL-image in `tests/proxy/draai.sh` | digest in `openssl_image` | handmatig, Dependabot leest geen shellscript |
 | uv in `.github/workflows/test.yml` | `pipx install uv==<versie>` | handmatig, gelijk aan de uv-stage in `docker/Dockerfile` |
 
 ## `exclude-newer` ophogen
@@ -24,8 +27,49 @@ Lees de releasenotes in het pull request, let op een grote sprong in versie en o
 
 ## Een image-digest bijwerken
 
-Dependabot past de digest aan in `docker/Dockerfile` en `compose.dev.yml`. Het Postgres-image in `test.yml` werk je zelf bij: kopieer de regel `image: postgres:...@sha256:...` uit `compose.dev.yml`. Werkt Dependabot de uv-stage in `docker/Dockerfile` bij, zet dan dezelfde versie in `pipx install uv==<versie>` in `test.yml`. Bouw daarna met `docker compose -f compose.dev.yml build` en start de stack om te controleren.
+Dependabot past de digest aan in `docker/Dockerfile`, `docker-compose.yml` en `compose.dev.yml`. Het Postgres-image in `test.yml` werk je zelf bij: kopieer de regel `image: postgres:...@sha256:...` uit `docker-compose.yml`. Werkt Dependabot de uv-stage in `docker/Dockerfile` bij, zet dan dezelfde versie in `pipx install uv==<versie>` in `test.yml`. Bouw daarna met `docker compose -f compose.dev.yml build` en start de stack om te controleren.
+
+## De planner bijwerken op de server
+
+1. Maak een back-up ([back-up en terugzetten](back-up.md)). Een migratie is niet altijd terug te draaien; de back-up is dan de weg terug.
+2. Lees de releasenotes in `CHANGELOG.md`: een nieuwe release kan nieuwe variabelen in `.env` vragen of `docker-compose.yml` wijzigen. Haal `docker-compose.yml` en `.env.example` opnieuw op bij de tag (zie [installatie](installatie.md), stap 2) en vul nieuwe waarden aan in `.env`.
+3. Zet de nieuwe versie in `.env` (`VERSIE=1.2.4`) en start:
+
+   ```sh
+   docker compose pull   # zelf bouwen: git checkout <tag> en docker compose build
+   docker compose up -d
+   ```
+
+   `migrate` draait de databasemigraties vóór `web` en `worker` starten.
+4. Controleer: `docker compose ps` (`migrate` op `Exited (0)`, de rest `healthy`), `curl -s https://planner.dajaks.nl/health/ready` en `/status` als beheerder.
+
+Een herstart van Traefik is niet nodig: hij volgt de containers via de labels. Vraagt de release nieuwe labels of een andere Traefik-versie, draai dan eerst `tests/proxy/draai.sh`.
+
+**Terug naar de vorige versie.** Zonder databasemigratie in de nieuwe release zet je de vorige `VERSIE` terug in `.env` en draait `docker compose up -d`. Met een migratie zet je de back-up van vóór de update terug op de vorige versie ([back-up en terugzetten](back-up.md)): de oudere versie start niet op een nieuwere database. Of de release een migratie heeft, staat in `CHANGELOG.md`.
+
+## Proxyproeven
+
+`tests/proxy/draai.sh` voert de proeven van ADR-013 uit die `web` raken, tegen een wegwerpstack met een losse Traefik op dezelfde versie als de gedeelde Traefik: TLS 1.3 en de terugval, de doorverwijzing van 80, de koppen, de rem op inloggen (`/inloggen`, `/uitnodiging`, `/herstel`; GET nooit), de 404 op `/api/`, de 400 op een gecodeerd pad, de grens van 1 MB, `/health/*` zonder rem, het toegangslog zonder querystring of code, en dat Traefik zelf geen verzoek aan `web` logt. Draai het vanuit de repository na elke wijziging aan de labels van `web`, aan het toegangslog of aan de Traefik-versie:
+
+```sh
+tests/proxy/draai.sh
+```
+
+Het script vraagt Docker, bouwt het image onder de eigen tag `dajaks-planner-proxytest`, gebruikt het compose-project `planner-proxy` en eigen netwerken, publiceert geen poorten en ruimt alles op. De dev-stack blijft ongemoeid. Het draait niet in de standaard `pytest`-run en niet in CI (duur en afhankelijk van Docker); een wijziging aan de labels hoort bij de review met de uitkomst van dit script. Het duurt ongeveer een minuut en meldt per proef OK of FOUT.
 
 ## Imagescan en build-workflow
 
-Volgt met M2-11 (#11).
+`.github/workflows/images.yml` draait bij elke gepubliceerde release (`published`). De workflow bouwt het image `ghcr.io/reinoud/dajaks-planner-app` uit `docker/Dockerfile` (alleen linux/amd64, zonder buildcache, zodat `apt-get` de nieuwste beveiligingsupdates haalt), scant het met Trivy, en pusht het pas als de scan slaagt: `critical` of `high` met een oplossing stopt de workflow en er komt niets in ghcr.io. Dat is de imagescan vóór de uitrol. Tag `v1.2.3` geeft de tags `1.2.3`, `1.2` en `latest`; een prerelease alleen zijn eigen tag.
+
+- Het Trivy-image staat in `docker/Dockerfile.trivy`, zodat Dependabot het bijhoudt. De workflow leest de `FROM`-regel.
+- Alleen dit ene image is nodig voor de uitrol (`web`, `worker` en `migrate` gebruiken hetzelfde). De integratie-images volgen met milestone 3.
+- Een kwetsbaarheid zonder oplossing stopt de release niet. Is er een oplossing die nog niet bruikbaar is, zet dan een waiver met einddatum in `.trivyignore` (`CVE-2026-12345 exp:2027-03-31`), met de reden in een issue met label `restrisico`. Na de einddatum telt de regel niet meer en stopt de release weer.
+- Lokaal scannen kan met hetzelfde commando als in de workflow, op een image dat je lokaal hebt:
+
+  ```sh
+  docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD:/w:ro" -w /w \
+    "$(awk '/^FROM/ {print $2}' docker/Dockerfile.trivy)" \
+    image --ignore-unfixed --severity CRITICAL,HIGH --exit-code 1 <image>
+  ```
+
+- Een nieuwe hoofdversie van een basisimage (zoals Postgres 17 naar 18) merge je niet zonder plan; zie hierboven.

@@ -28,5 +28,6 @@ USER 10001
 EXPOSE 8000
 # --preload: een configuratiefout stopt de container met één regel, in plaats van dat Gunicorn
 # de workers blijft herstarten. Geen control socket: de home is read-only en niemand gebruikt hem.
+# Het toegangslog gaat via app.toegangslog: zonder querystring en met gemaskeerde codes (ADR-013).
 CMD ["gunicorn", "--bind", "0.0.0.0:8000", "--workers", "2", "--preload", "--no-control-socket", \
-     "app:create_app()"]
+     "--access-logfile", "-", "--logger-class", "app.toegangslog.Toegangslog", "app:create_app()"]

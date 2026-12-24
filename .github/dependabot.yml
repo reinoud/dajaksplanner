@@ -29,3 +29,10 @@ updates:
       interval: weekly
     cooldown:
       default-days: 14
+  # De losse Traefik van tests/proxy/: dezelfde versie als compose.dev.yml en de gedeelde Traefik.
+  - package-ecosystem: docker-compose
+    directory: /tests/proxy
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 14

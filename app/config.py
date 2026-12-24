@@ -95,6 +95,13 @@ def laad():
     if rp_id != host and ("." not in rp_id or not host.endswith(f".{rp_id}")):
         raise ConfigFout("WEBAUTHN_RP_ID moet de host uit BASIS_URL zijn of een domein daarvan")
 
+    try:
+        proxy_hops = int(_lees("PROXY_HOPS", "1"))
+    except ValueError:
+        proxy_hops = -1
+    if proxy_hops < 0:  # negatief laat ProxyFix een adres kiezen dat de client meestuurt
+        raise ConfigFout("PROXY_HOPS moet een geheel getal van 0 of hoger zijn")
+
     totp_sleutel = _verplicht("TOTP_SLEUTEL")
     try:
         Fernet(totp_sleutel)
@@ -112,6 +119,7 @@ def laad():
         CONCEPTEN_INGESCHAKELD=conceptenschakelaar,
         BASIS_URL=basis_url,
         WEBAUTHN_RP_ID=rp_id,
+        PROXY_HOPS=proxy_hops,
         SECRET_KEY=secret_key,
         TOTP_SLEUTEL=totp_sleutel,
         SESSION_COOKIE_SECURE=basis_url.startswith("https://"),

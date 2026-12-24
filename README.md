@@ -2,7 +2,7 @@
 
 Webapplicatie waarmee de commissies van kanovereniging Dajaks hun activiteiten plannen en als concept klaarzetten op de website. De planner draait op `planner.dajaks.nl`, los van WordPress.
 
-**Stand:** in ontwikkeling. De architectuur ligt vast in `docs/architecture/adr/`; de eerste release is `0.1.0` (2026-12-24), nog niet uitgerold. Wat er nu draait: een Flask-skelet met `db`, `migrate`, `web` en `worker` in `compose.dev.yml`, een startpagina in de Dajaks-huisstijl achter een inlog met passkey of met wachtwoord en TOTP, en de endpoints `/health/live` en `/health/ready`. De worker schoont dagelijks het log op en vult de feestdagen aan; de overige functies hieronder volgen per story. Lokaal starten staat in `documentatie/beheer/lokaal-starten.md`.
+**Stand:** in ontwikkeling. De architectuur ligt vast in `docs/architecture/adr/`; de eerste release is `0.1.0` (2026-12-24), nog niet uitgerold. Voor de uitrol achter de gedeelde Traefik staan `docker-compose.yml`, de imagebouw met een scan (`.github/workflows/images.yml`) en de proxyproeven (`tests/proxy/draai.sh`) klaar; installeren gaat na akkoord van de stakeholder. Wat er nu draait: een Flask-skelet met `db`, `migrate`, `web` en `worker` in `compose.dev.yml`, een startpagina in de Dajaks-huisstijl achter een inlog met passkey of met wachtwoord en TOTP, en de endpoints `/health/live` en `/health/ready`. De worker schoont dagelijks het log op en vult de feestdagen aan; de overige functies hieronder volgen per story. Lokaal starten staat in `documentatie/beheer/lokaal-starten.md`.
 
 Deze README beschrijft verder wat de eerste versie gaat doen.
 
@@ -26,6 +26,7 @@ Deze README beschrijft verder wat de eerste versie gaat doen.
 - **Accounts beheren.** Een beheerder nodigt op het scherm Accounts (`/gebruikers`) mensen uit, wijzigt een rol, blokkeert, deblokkeert, verwijdert en herstelt accounts. Een herstel wist het wachtwoord, het TOTP-geheim en de passkeys, beëindigt de sessies en geeft een eenmalige link. De laatste actieve beheerder blijft altijd bestaan, en elke handeling vraagt een inlog van maximaal 10 minuten oud. Kan geen beheerder meer inloggen, dan herstelt `flask gebruiker herstellen <naam>` vanaf de server.
 - **Vaste gegevens.** Bewerkers en beheerders voegen vakanties en evenementen toe, wijzigen en verwijderen ze, en passen feestdagen aan (`/vakanties`, `/evenementen`, `/feestdagen`). Alleen de beheerder stelt wekelijkse tochten in (`/wekelijkse-tochten`). Een rij uit de import (milestone 3) die je wijzigt of verwijdert, overschrijft de import niet. De worker vult de feestdagen elke nacht aan tot 18 maanden vooruit. Elke wijziging komt in het planningslog.
 - **Log en opschonen.** Elke wijziging staat in het log. Logregels gaan na 5 jaar weg; de naam van een organisator 5 jaar na de einddatum. Een beheerder leest het technische log op `/log` en bewerkers en beheerders het planningslog op `/planningslog` (beide nieuwste 50, bladeren per 50).
+- **Uitrol.** Een productie-`docker-compose.yml` met `web`, `worker`, `migrate` en `db` achter de gedeelde Traefik: TLS 1.3, koppen met een strenge CSP, een rem op inloggen (30 per minuut per IP, alleen POST) en een toegangslog zonder querystring en zonder codes. Bij elke release bouwt GitHub Actions het image en scant het met Trivy vóór de push. `tests/proxy/draai.sh` voert de proeven van ADR-013 uit op een wegwerpstack. Back-up en terugzetten staan in `documentatie/beheer/back-up.md`.
 - **Status.** `/status` en `/status.json` tonen voor een beheerder de versies, de hartslag van de worker, de laatste opschoning en de schakelaar voor concepten, met een waarschuwing als de worker stil is of de opschoning mislukte.
 
 ## Architectuur
@@ -37,6 +38,7 @@ Python, Flask, Gunicorn en PostgreSQL in docker-compose, achter de gedeelde Trae
 - Gebruikershandleiding: `documentatie/gebruikers/handleiding.md`
 - Lokaal starten en testen: `documentatie/beheer/lokaal-starten.md`
 - Installatie en beheer: `documentatie/beheer/installatie.md`
+- Back-up en terugzetten: `documentatie/beheer/back-up.md`
 - Log en status lezen: `documentatie/beheer/log-en-status.md`
 - Pakketten en images bijwerken: `documentatie/beheer/bijwerken.md`
 - Beoordeling van inloggen, sessies en rechten vóór de uitrol: `documentatie/beheer/beoordeling-inloggen-en-rechten.md`

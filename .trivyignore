@@ -1,0 +1,5 @@
+# Waivers voor de imagescan (images.yml). Een regel per kwetsbaarheid, met een einddatum:
+#   CVE-2026-12345 exp:2027-03-31
+# Na de einddatum telt de regel niet meer. Noem de reden in het issue van de waiver (restrisico).
+# Alleen een kwetsbaarheid met een oplossing stopt de release (--ignore-unfixed); een waiver is
+# dus alleen nodig als de oplossing nog niet bruikbaar is. Leeg betekent geen waivers.

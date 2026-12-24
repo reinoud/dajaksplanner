@@ -2,7 +2,7 @@
 
 **Status:** Vastgesteld, 2026-12-23
 **Datum:** 2026-12-23
-**Versie:** v1.6.0
+**Versie:** v1.7.0
 **Bron:** afgeleid van botenloodsbeheer ADR-009 v1.6.0; besluiten van de stakeholder van 2026-12-23
 
 ## Context
@@ -31,6 +31,7 @@ De planner draait als één installatie op de server, naast andere diensten acht
 | `CONCEPTEN_INGESCHAKELD` | web | `uit` | Knop voor concepten naar WordPress; pas `aan` na de proef (ADR-012) |
 | `OPSCHOON_TIJDSTIP`, `TZ` | worker; alle | 04:00, `Europe/Amsterdam` | Achtergrondtaken (ADR-007) en de tijden in het technische log; `OPSCHOON_TIJDSTIP` is een tijd als `04:00`, `TZ` een tijdzone; een ongeldige waarde stopt worker en web bij het starten |
 | `APP_VERSIE` | buildargument | `ontwikkeling` | Statuspagina |
+| `VERSIE` | compose (`docker-compose.yml`) | geen; `ontwikkeling` bij zelf bouwen | De versie van de release: het buildargument `APP_VERSIE` en de tag van het image uit ghcr.io in `compose.images.yml` (M2-11) |
 | `LOG_NIVEAU` | alle | `INFO` | Containerlog |
 | `DOMEIN`, `INSTALLATIE`, `TRAEFIK_CERTRESOLVER` | compose, web | geen, `dajaks_planner`, geen | Labels en netwerknamen (ADR-013) |
 | `BRON`, `BRON_URL` | integratiecontainers | geen | `wordpress` met `https://dajaks.nl`, `rijksoverheid` met `https://opendata.rijksoverheid.nl`, `uitdordrecht` met `https://uitdordrecht.com` (ADR-017) |
@@ -68,3 +69,4 @@ Vaste waarden in code, niet instelbaar: bewaartermijn 5 jaar, maximale tokenduur
 | v1.5.0 | 2026-12-23 | `OPSCHOON_TIJDSTIP` als `HH:MM` en `TZ` gecontroleerd bij het starten van de worker; `.env.example` en `compose.dev.yml` nemen `OPSCHOON_TIJDSTIP` over (M1-07) |
 | v1.5.1 | 2026-12-23 | `TZ` geldt ook voor de tijden in het technische log; een ongeldige waarde stopt ook web (M1-08) |
 | v1.6.0 | 2026-12-24 | `DB_SUPERUSER_WACHTWOORD` toegevoegd: de superuser `postgres` is alleen voor `docker/db-init.sh`. `planner` is een gewone eigenaar zonder SUPERUSER, CREATEROLE en CREATEDB en eigenaar van de database; `POSTGRES_PASSWORD` blijft zijn wachtwoord (M2-02, #28) |
+| v1.7.0 | 2026-12-24 | `VERSIE` toegevoegd voor de productie-compose; `TRAEFIK_CERTRESOLVER` is verplicht in `docker-compose.yml` (M2-11, #11) |

@@ -31,6 +31,8 @@ def test_ontbrekende_verplichte_waarde_noemt_de_variabele(omgeving, naam):
         ("DIENST", "api", "DIENST"),
         ("LOG_NIVEAU", "luid", "LOG_NIVEAU"),
         ("DOMEIN", "anders.example", "DOMEIN"),
+        ("PROXY_HOPS", "-1", "PROXY_HOPS"),
+        ("PROXY_HOPS", "veel", "PROXY_HOPS"),
     ],
 )
 def test_ongeldige_waarde_noemt_de_variabele_maar_niet_de_waarde(omgeving, naam, waarde, melding):
