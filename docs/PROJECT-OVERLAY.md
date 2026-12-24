@@ -2,7 +2,7 @@
 
 **Project:** Dajaks jaarplanner
 **Geldt voor:** alle agents in dit project
-**Versie overlay:** v0.6.6
+**Versie overlay:** v0.6.7
 **Beheer:** regie (hoofdsessie), na akkoord van de stakeholder
 **Status:** concept
 **Bijgewerkt:** 2026-12-24
@@ -39,6 +39,7 @@ Bronnen: de ADR's in `docs/architecture/adr/` (leidend), daarna het functionele 
 - Open werk staat in GitHub-issues van `reinoud/dajaksplanner`, met de regels uit `~/.claude/CLAUDE.md` voor Forgejo: type en label, sluiten met commit, test en bewijs.
 - Review vóór elke codecommit volgens `~/.claude/CLAUDE.md`. Voor inloggen, tokens, rollen, de API en de koppeling met WordPress reviewt aegis mee.
 - Code komt in een eigen branch van `main` (`feature/<issue>-<kort>`, `fix/<issue>-<kort>`). Na akkoord van de reviewers en een geslaagde suite opent de sessie een pull request met `gh pr create`, met `Closes #<nr>`, de reviewers met hun oordeel en de testuitkomst. Het slotcommentaar (gewijzigd, getest, bewijs) staat vóór de merge op het issue. De sessie mergt zelf met `gh pr merge --squash`, zonder `--delete-branch`, en verwijdert de branch pas als `gh pr view <nr> --json state` MERGED geeft. Een force-push en het verwijderen van een ongemergde branch vragen akkoord.
+- `main` is beschermd op GitHub, ook voor de beheerder: elke wijziging, ook documentatie, gaat via een pull request (`docs/<kort>` voor alleen documentatie); de check `Test` moet groen zijn op een bijgewerkte branch; geen force-push, geen verwijderen, lineaire geschiedenis. GitHub vraagt geen goedkeuring: de review doen agents volgens `~/.claude/CLAUDE.md`, en een pull request met alleen documentatie heeft geen review nodig. Besluit van de stakeholder, 2026-12-24.
 - Werk gebeurt in milestones. Vóór een milestone legt de regie een voorstel voor: issues, volgorde, wat af betekent en wat er buiten valt. Binnen een afgestemde milestone werkt de regie door zonder tussenakkoord.
 - Niets op dajaks.nl of op de server zonder akkoord. De testvolgorde voor WordPress staat in ADR-012.
 - Documentatie loopt mee met de code. `README.md` in de root geeft een overzicht van wat de applicatie doet. Elke slice werkt `documentatie/gebruikers/handleiding.md` en `documentatie/beheer/` bij (installeren, bijwerken, integratiecontainers, back-ups); de reviewer controleert dat. Bij elke release komen de releasenotes ook in `CHANGELOG.md`, als paragraaf `## <versie> (<datum>)` bovenaan; notes en changelog zijn gelijk. Een update van gereedschap of een basisimage staat onder **Onderhoud**. Besluit van de stakeholder, 2026-12-23, zoals in botenloodsbeheer.
@@ -195,6 +196,7 @@ Elke overdracht noemt de geraakte bestanden, de uitgevoerde tests met het aantal
 
 | Versie | Datum | Wijziging | Reden |
 |--------|-------|-----------|-------|
+| v0.6.7 | 2026-12-24 | `main` beschermd: alles via een pull request met groene `Test` | Besluit stakeholder |
 | v0.6.6 | 2026-12-24 | Briefingchecklist: lessen uit M2-07 (rechten van de worker, testvenster, beschermde sleutels, `usefixtures`, afwijkingen vóór de review vastleggen, precieze status bij foutpaden, mutatiepunt bij een herstel); stand | Terugblikken |
 | v0.6.5 | 2026-12-24 | Briefingchecklist: lessen uit M2-06 (logacties letterlijk, `RETURNING` bij tellen, testgegevens als eigenaar, proef vooraf met rapport, INSERT per kolom, mutaties gericht, `rm` met volledige paden); stand | Terugblikken |
 | v0.6.4 | 2026-12-24 | Briefingchecklist: lessen uit M2-02 en M2-04 (fixture `web_rol`, hartslag in statustests, bestaande toegangstests noemen, herstelinstructies toetsen, omzetting van een volume, wegwerpstacks, mutanten zonder rollen); `TEST_DATABASE_URL` met `postgres`; stand | Terugblikken, M2-02 |
