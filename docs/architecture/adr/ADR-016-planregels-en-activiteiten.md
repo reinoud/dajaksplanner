@@ -2,7 +2,7 @@
 
 **Status:** Vastgesteld, 2026-12-24
 **Datum:** 2026-12-23
-**Versie:** v1.8.0
+**Versie:** v1.9.0
 **Bron:** nieuw; functioneel ontwerp van de planner, planregels uit de voorbereiding, besluiten van de stakeholder van 2026-12-23
 
 ## Context
@@ -64,13 +64,13 @@ Een idee gaat nooit rechtstreeks naar WordPress. Klaar kan terug naar idee. Een 
 | W1 | Open dag tijdens een evenement in de stad, een vakantie of een lang weekend |
 | W2 | Gevorderdencursus in dezelfde week als een training of techniektraining; een beginnerscursus mag wel |
 | W3 | Cursus op de dag van de open dag |
-| W4 | Elke activiteit in de week van Kerst |
+| W4 | Elke activiteit in de week van Kerst: 24 december tot en met 1 januari |
 | W5 | Techniektraining op vrijdag, de avond van de clubavonden |
-| W6 | Datum in een vakantie of lang weekend bij een vaste activiteit die die overslaat of een eigen datum heeft (vorm `datum`), of een les van een cursus of training in een vakantie of lang weekend |
+| W6 | Datum in een vakantie of lang weekend, behalve bij een idee van een vaste activiteit die vakanties en lange weekenden bewust niet overslaat; dus ook bij een eigen datum, een eigen activiteit en een les van een cursus of training |
 | W7 | Vakanties nog niet bekend voor deze datum |
 | W8 | Activiteit op een dag en tijd van een wekelijkse tocht; een activiteit van een hele dag telt op elk tijdstip |
 
-Bij een cursus of training toetst de planner elke waarschuwing per les.
+Bij een cursus of training toetst de planner elke waarschuwing per les. W4 en W6 zijn besluiten van de stakeholder van 2026-12-24. Verder geldt: een week is maandag tot en met zondag; W1 geldt ook voor een geschat evenement, met "geschat" in de tekst; W2 en W3 vergelijken met alle andere activiteiten, in elke status; een meerdaagse activiteit telt voor W8 als hele dag op elke dag; W7 geldt na de einddatum van de laatst bekende vakantie. Rijen met herkomst `verwijderd` tellen nergens mee.
 
 **Eenmalige import.** De bestaande planning komt over met `flask planning importeren <bestand>`, op de server, één keer. Het bestand is JSON in de vorm van de planning uit de voorbereiding. Alleen records met status idee worden activiteiten; de rest telt als overgeslagen. Wat al op de site staat, komt binnen via het lezen van WordPress. Daarom draait de import na de eerste geslaagde lezing, zodat categorieën, locaties en organisatoren op naam te koppelen zijn; een onbekende naam blijft leeg. Een tweede import weigert de CLI. De uitkomst is één logregel `planning.geimporteerd` met aantallen, zonder inhoud. Het bestand komt nooit in de repository. Vaste activiteiten uit de voorbereiding voert een bewerker met de hand in; een tweede import komt er niet.
 
@@ -103,3 +103,4 @@ Bij een cursus of training toetst de planner elke waarschuwing per les.
 | v1.6.0 | 2026-12-24 | Duur in dagen, `relatief` vanaf de berekende datum, verwijderen van een vaste activiteit, herrekenen vanaf vandaag (besluiten stakeholder 2026-12-24, #34) |
 | v1.7.0 | 2026-12-24 | Een eigen datum schuift niet en valt onder W6; een beschermd idee houdt zijn plaats (besluiten stakeholder 2026-12-24, #34) |
 | v1.8.0 | 2026-12-24 | Elke wijziging met de hand beschermt een idee; klaar alleen te lezen; een eigen activiteit met status idee kan weg (besluiten stakeholder 2026-12-24, #35) |
+| v1.9.0 | 2026-12-24 | W4 van 24 december tot en met 1 januari, W6 voor elke activiteit behalve een vaste die niet overslaat (besluiten stakeholder 2026-12-24, #36); uitleg van week, geschat, W2, W3, W7 en W8 |
