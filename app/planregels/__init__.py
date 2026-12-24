@@ -1,0 +1,51 @@
+"""Planregels: zuivere datumregels voor de planner (ADR-016).
+
+Alleen de standaardbibliotheek; geen database, geen Flask, geen module van `app`. Invoer zijn
+datums, getallen en bevroren dataclasses, uitvoer zijn datums of dataclasses. Weekdagen zijn getallen
+(`MA` is 0 tot `ZO` is 6). Ongeldige invoer geeft een `ValueError`.
+
+Contract per functie (aanroepers: M2-06 worker en feestdagen, M2-07 taak `ideeen`, M2-09 waarschuwingen)
+
+- `feestdagen(jaar) -> list[Feestdag]`: naam en datum, op datum. De worker slaat ze op.
+- `lange_weekenden(jaar) -> list[Periode]`: Pasen, Koningsdag, Hemelvaart, Pinksteren.
+- `maanddag(jaar, maand, weekdag, n) -> date`: de n-de (1 tot en met 4) of laatste (-1) weekdag.
+- `relatief(basis, dagen, weekdag=None) -> date`: dagen na of voor een andere datum, eventueel naar
+  de eerstvolgende weekdag op of na die dag. De aanroeper rekent de basis (de andere activiteit) eerst uit.
+- `reeks(begin, weekdag, aantal, stap_weken=1, dicht=()) -> list[date]`: met `dicht` (vakanties en
+  lange weekenden als `Periode`) schuift elke datum per week op tot een vrije dag.
+- `eerste_vrije_dag(dag, dicht, bezet=()) -> date`: hetzelfde voor één datum (maanddag, relatief).
+- `eigen_datum(jaar, datums) -> date | None`: de vorm `datum`; None betekent geen idee.
+- `lessen(begin, variant) -> list[date]`: vier lessen van een cursus of training, nooit geschoven;
+  variant `zaterdag` of `woensdag`. `CURSUSTIJDEN` geeft de tijden van een cursus.
+- `tocht_datums(weekdag, periode, van, tot) -> list[date]`: periode `hele_jaar` of `zomertijd`.
+- `is_zomertijd(dag) -> bool`: zomertijd van Europe/Amsterdam (`zoneinfo`; het image heeft tzdata).
+
+`dicht` is de lijst die de aanroeper uit de database haalt: vakanties plus `lange_weekenden` van elk
+jaar dat de datums raken. Overslaan is aan de aanroeper per vaste activiteit; deze laag past het alleen
+toe als `dicht` is meegegeven. De waarschuwingen W1 tot en met W8 en de voorstellen komen later.
+"""
+
+from .kalender import (
+    DI,
+    DO,
+    MA,
+    VR,
+    WO,
+    ZA,
+    ZO,
+    Feestdag,
+    Periode,
+    feestdagen,
+    koningsdag,
+    lange_weekenden,
+    pasen,
+)
+from .lessen import AANTAL_LESSEN, CURSUSTIJDEN, VARIANTEN, lessen
+from .tochten import PERIODEN, is_zomertijd, tocht_datums
+from .vormen import eerste_vrije_dag, eigen_datum, maanddag, reeks, relatief
+
+__all__ = [
+    "AANTAL_LESSEN", "CURSUSTIJDEN", "DI", "DO", "MA", "PERIODEN", "VARIANTEN", "VR", "WO", "ZA", "ZO",
+    "Feestdag", "Periode", "eerste_vrije_dag", "eigen_datum", "feestdagen", "is_zomertijd",
+    "koningsdag", "lange_weekenden", "lessen", "maanddag", "pasen", "reeks", "relatief", "tocht_datums",
+]  # fmt: skip

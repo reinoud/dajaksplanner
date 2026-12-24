@@ -4,6 +4,10 @@ Deze handleiding is voor beheerders, bewerkers en kijkers van de jaarplanner. Ze
 
 Wat de planner gaat doen, staat in de `README.md` in de root. Wat er nu werkt, staat hieronder.
 
+## Planregels
+
+De planner rekent datums uit volgens vaste regels. Het scherm om ze te gebruiken volgt met M2-07.
+
 ## Account instellen en inloggen
 
 Een beheerder maakt je account aan en geeft je een link. De link werkt één keer en 24 uur. Je kiest een passkey, of een wachtwoord met een authenticator-app op je telefoon, zoals Google Authenticator of Microsoft Authenticator. De andere methode voeg je later toe in Profiel (zie hieronder). Een passkey is de veiligste keuze: je gebruikt de vingerafdruk, het gezicht of de pincode van je apparaat en hoeft niets te onthouden.
