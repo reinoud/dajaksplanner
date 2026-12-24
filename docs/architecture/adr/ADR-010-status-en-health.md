@@ -2,7 +2,7 @@
 
 **Status:** Vastgesteld, 2026-12-23
 **Datum:** 2026-12-23
-**Versie:** v1.2.0
+**Versie:** v1.3.0
 **Bron:** afgeleid van botenloodsbeheer ADR-010 v1.4.0; besluiten van de stakeholder van 2026-12-23
 
 ## Context
@@ -33,6 +33,7 @@ Docker heeft healthchecks nodig, en een beheerder wil zonder servertoegang zien 
 | Laatste lezing van vakanties en van evenementen: tijdstip, resultaat, aantallen, reden | Mislukt, of geslaagd langer dan 3 dagen geleden |
 | `CONCEPTEN_INGESCHAKELD` | Geen |
 | Laatste aanroep per robottoken; tokens die binnen 31 dagen verlopen | Een token dat binnen 31 dagen verloopt |
+| Opgeslagen TOTP-geheimen | Een of meer die niet met `TOTP_SLEUTEL` te ontsleutelen zijn: alleen het aantal accounts, geen sleutel, geheim of naam. De pagina probeert ze bij het openen te ontsleutelen; er is geen opgeslagen toestand (M2-04, #19) |
 | Vakanties bekend tot | Eerder dan het eind van de horizon van 18 maanden |
 
 **Fouten zonder geheimen.** Worker en API leggen alleen de foutklasse en een vaste omschrijving vast. De integratiecontainers sturen ruwe fouttekst alleen geschoond naar stdout. Een test zet een herkenbaar nepwachtwoord in de omgeving van een integratiecontainer en controleert dat het niet op de statuspagina en niet in `taakrun` staat.
@@ -57,3 +58,4 @@ Docker heeft healthchecks nodig, en een beheerder wil zonder servertoegang zien 
 | v1.0.0 | 2026-12-23 | Eerste versie |
 | v1.1.0 | 2026-12-23 | Kalenderbronnen, concept ouder dan 30 dagen, betekenis van de vakantiewaarschuwing |
 | v1.2.0 | 2026-12-23 | Vastgesteld door de stakeholder |
+| v1.3.0 | 2026-12-24 | Waarschuwing bij onleesbare TOTP-geheimen, zonder opgeslagen toestand (M2-04) |

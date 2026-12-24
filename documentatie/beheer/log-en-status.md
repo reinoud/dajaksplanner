@@ -29,6 +29,7 @@ Onder de titel staan de waarschuwingen, of "Geen waarschuwingen".
 |--------------|---------------------------------|
 | De worker heeft langer dan 2 minuten geen hartslag | De worker draait niet of kan de database niet bereiken. Kijk met `docker compose logs worker` en start hem opnieuw. Dezelfde grens gebruikt `flask taken gezond` |
 | De laatste opschoning is mislukt | De run staat in `taakrun` met een vaste omschrijving; de foutklasse staat in het containerlog van de worker. De opschoning probeert pas de volgende dag opnieuw |
+| N accounts hebben een TOTP-geheim dat niet past bij de huidige `TOTP_SLEUTEL` | `TOTP_SLEUTEL` in `.env` is gewijzigd of kwijt. Die accounts kunnen niet inloggen met een code en de pogingen tellen mee voor de blokkade. Zet de oude sleutel terug en start `web` opnieuw. Kan dat niet, geef de gebruikers dan een herstellink (zie Installatie, `TOTP_SLEUTEL`). De melding toont geen namen |
 | Migratieversie wijkt af (fout) | De database loopt voor of achter op de applicatie. Loopt ze achter, draai dan de container `migrate` opnieuw; loopt ze voor, start dan het image dat bij de database hoort |
 
 De pagina toont geen omgevingswaarden, behalve de stand van `CONCEPTEN_INGESCHAKELD`, en nooit een wachtwoord, token of sleutel. Is de database niet bereikbaar, of mag `web` de tabellen niet lezen, dan meldt de pagina dat de database niet bereikbaar is en geeft `/status.json` 503. De foutklasse staat dan in het containerlog van `web`.

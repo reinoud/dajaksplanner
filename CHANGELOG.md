@@ -8,6 +8,7 @@ Per versie de wijzigingen, gelijk aan de releasenotes op GitHub (https://github.
 - Planregels (`app/planregels/`, #32): feestdagen en lange weekenden per jaar, de vormen `maanddag`, `relatief`, `reeks` en `datum`, overslaan van vakanties en lange weekenden, cursus- en trainingslessen en wekelijkse tochten in de zomertijd. Nog zonder scherm; dat volgt met M2-07.
 
 **Gewijzigd**
+- `/status` waarschuwt als `TOTP_SLEUTEL` niet past bij opgeslagen TOTP-geheimen, met alleen het aantal accounts. Inloggen blijft ongewijzigd (#19).
 - Opnieuw uitnodigen houdt de rol van het account. Een uitnodiging met een andere rol wordt geweigerd; de rol wijzigt alleen via de rolkeuze bij Alle accounts, met een logregel `gebruiker.rol_gewijzigd` (#22).
 
 **Onderhoud**
