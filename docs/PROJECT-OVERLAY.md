@@ -2,7 +2,7 @@
 
 **Project:** Dajaks jaarplanner
 **Geldt voor:** alle agents in dit project
-**Versie overlay:** v0.6.3
+**Versie overlay:** v0.6.4
 **Beheer:** regie (hoofdsessie), na akkoord van de stakeholder
 **Status:** concept
 **Bijgewerkt:** 2026-12-24
@@ -31,7 +31,7 @@ Bronnen: de ADR's in `docs/architecture/adr/` (leidend), daarna het functionele 
 | Gevoeligheid | Accountgegevens en namen van organisatoren. De naam van een organisator gaat er 5 jaar na de einddatum af (ADR-006). |
 | Externe systemen | WordPress op dajaks.nl (ADR-012), schoolvakanties van de rijksoverheid en evenementen van Uit Dordrecht (ADR-017), elk via een eigen integratiecontainer die alleen via de API werkt. Uit Dordrecht hooguit één keer per week (besluit stakeholder 2026-12-23). Geen mail en geen e-boekhouden in de eerste versie. |
 | Uitrol | `INSTALLATIE=dajaks_planner` op de server van botenloodsbeheer, sleutelbeheer en Nextcloud. |
-| Stand | ADR-001, 002, 006, 007, 009, 010, 011, 013, 015, 016 en 017 vastgesteld, de rest in voorstel (2026-12-24). Milestone 1 (basis): M1-01 tot en met M1-08 gemerged, release 0.1.0 op 2026-12-24; backlog in `werk/backlog/milestone-1-basis.md`. Milestone 2 (plannen en livegang) afgestemd op 2026-12-24; backlog in `werk/backlog/milestone-2-plannen.md`; M2-01, M2-03 en M2-05 gemerged op 2026-12-24. |
+| Stand | ADR-001, 002, 006, 007, 009, 010, 011, 013, 015, 016 en 017 vastgesteld, de rest in voorstel (2026-12-24). Milestone 1 (basis): M1-01 tot en met M1-08 gemerged, release 0.1.0 op 2026-12-24; backlog in `werk/backlog/milestone-1-basis.md`. Milestone 2 (plannen en livegang) afgestemd op 2026-12-24; backlog in `werk/backlog/milestone-2-plannen.md`; M2-01 tot en met M2-05 gemerged op 2026-12-24. |
 
 ## 4. Werkwijze
 
@@ -78,7 +78,7 @@ De regie loopt deze lijst na bij elke agentopdracht. Nieuwe lessen uit terugblik
 - Meld of Docker draait, waar uv staat, en of een mutatie op de dev-database (zoals een downgrade) mag of dat de testdatabase volstaat.
 - Moet een reviewer een container stoppen voor de route uit het issue, laat hem dan een tweede stack starten (`docker compose -p <naam>-review`, andere poorten), of zeg dat die stap vervalt.
 - Noem bij een nieuwe databaserol de bestaande queries van de dienst (zoals `/health/ready` op `alembic_version`) die rechten nodig hebben.
-- De tests maken de databaserollen aan en vragen een superuser in `TEST_DATABASE_URL` (zie `documentatie/beheer/lokaal-starten.md`); noem dat aan reviewers en testers.
+- De tests maken de databaserollen aan en vragen de superuser `postgres` in `TEST_DATABASE_URL` (zie `documentatie/beheer/lokaal-starten.md`); noem dat aan reviewers en testers.
 - Elke slice zet zijn wijzigingen in `CHANGELOG.md` onder **Onuitgebracht**; de reviewer toetst `README.md` en `CHANGELOG.md` mee, niet alleen `documentatie/`.
 - Geef bij een ADR van botenloodsbeheer als bron alleen de paragrafen Besluit en Gevolgen als leesstof op; wijzigingslog en geschiedenis hoeven niet gelezen te worden.
 - Noem bij elke instelling uit een ADR of ze al in code, `.env.example` en compose staan; zo niet, dan hoort dat bij de story.
@@ -99,7 +99,7 @@ De regie loopt deze lijst na bij elke agentopdracht. Nieuwe lessen uit terugblik
 - Noem bij een route uit het issue of de paden al bestaan; zo niet, dan zegt de documentatie "volgt met <story>" en blijft de proef niet leeg.
 - Reproducties van reviewers gebruiken de fixtures `web`, `maak_account` en `klok` uit `tests/conftest.py` en `log_in` en `csrf` uit `tests/hulp.py`.
 - Een url_map-test sluit per rol de eigen lijst uit, niet de bewerkerslijst voor beide rollen.
-- Noem per tabel die een nieuw scherm leest of schrijft of `planner_web` daar al rechten op heeft; zo niet, dan hoort een migratie met rechten bij de story. Tests als superuser laten een ontbrekend recht niet zien: test de route ook als `planner_web` (fixture `als_rol`).
+- Noem per tabel die een nieuw scherm leest of schrijft of `planner_web` daar al rechten op heeft; zo niet, dan hoort een migratie met rechten bij de story. Tests als superuser laten een ontbrekend recht niet zien: test de route ook als `planner_web` (fixture `web_rol`; `als_rol` voert alleen SQL uit).
 - Noem bij een nieuwe route de tests die de lijst van routes vergelijken (`tests/test_rollen.py`), zodat de bouwer ze meeneemt.
 - Elke nieuwe fouttak (except, 503, lege staat) heeft een test; een tak zonder test meldt de bouwer als restpunt.
 - Een getal uit de query wordt begrensd vóór het naar de database gaat; test met een waarde boven 2^63.
@@ -114,7 +114,7 @@ De regie loopt deze lijst na bij elke agentopdracht. Nieuwe lessen uit terugblik
 - Een wachtwoord of geheim komt nooit in `session["wacht"]`; noem bij een nieuwe handeling of haar waarden in de cookie mogen.
 - E2E-tests met passkeys draaien op `localhost`, niet op een IP-adres (fixture `live` in `tests/e2e/conftest.py`).
 - Een mutatietest van een reviewer kopieert alleen de bestanden die hij muteert, niet de worktree met `.venv`; het verwijderen van een grote kopie wordt tegengehouden.
-- `TEST_DATABASE_URL` staat niet in `.env`; geef `postgresql+psycopg://planner:${POSTGRES_PASSWORD}@127.0.0.1:5432/<eigen database>_test` mee.
+- `TEST_DATABASE_URL` staat niet in `.env`; geef `postgresql+psycopg://postgres:${DB_SUPERUSER_WACHTWOORD}@127.0.0.1:5432/<eigen database>_test` mee (sinds M2-02; `planner` is geen superuser meer).
 - Laat een agent de tekst van een issue eerst naar zijn scratchpad schrijven en met `--body-file` meegeven; commandotekst in een issue (zoals een migratieopdracht) wordt soms tegengehouden.
 - Vergelijk bij de statische analyse per milestone `.github/` en `docker/` met botenloodsbeheer; wat daar is ingericht en hier ontbreekt, valt tussen de stories in.
 - Wacht na een push op de CI-run van die commit (`gh run list --branch`), niet op de vorige; merge pas als die groen is.
@@ -127,6 +127,12 @@ De regie loopt deze lijst na bij elke agentopdracht. Nieuwe lessen uit terugblik
 - Noem bij een reproductie op het log de kolom `Logregel.actie` of de helper `regels()` in `tests/test_gebruikers.py`.
 - Leg vóór de bouw van een rekenregel vast wat de ADR open laat (zoals welke feestdagen en wat een lang weekend omvat), en geef de vorm van de aanroep mee die latere stories gebruiken.
 - Een test die een verbod controleert (imports, rechten, invoer) krijgt een mutant voor elke vorm waarin het verbod kan opduiken, ook relatieve imports en omwegen; noem die vormen aan de bouwer.
+- Statustests zetten eerst een hartslag (`worker_app` en `taken.hartslag`), anders staat er altijd een hartslagwaarschuwing.
+- Noem een reviewer de bestaande tests die de toegang al dekken (zoals `test_bewerker_en_kijker_krijgen_403` in `tests/test_beheer.py`).
+- Laat bouwer en reviewer een herstelinstructie in de documentatie toetsen tegen de functie die de stap uitvoert en tegen `documentatie/beheer/installatie.md`.
+- Controleer vóór de brief of een voorgeschreven omzetting kan; de bootstrap-rol van een PostgreSQL-volume kan zijn superuserrecht niet verliezen.
+- Een wegwerpstack start alleen `db`, met `--no-build` of een eigen imagetag (`--build` overschrijft `dajaks-planner-app` van de dev-stack). De dienst `migrate` en `alembic` tegen zo'n stack worden door de commandocontrole vastgehouden: draai alembic uit de venv van de worktree, of boots de stand na met `CREATE DATABASE ... TEMPLATE planner`.
+- Een mutant laat geen clusterbrede objecten (rollen) achter.
 - Raakt een besluit een acceptatiecriterium, werk dan ook de story in de backlog bij en laat de reviewer daar op oude termen zoeken.
 
 ## 5. Projectcontracten
@@ -174,6 +180,7 @@ Elke overdracht noemt de geraakte bestanden, de uitgevoerde tests met het aantal
 
 | Versie | Datum | Wijziging | Reden |
 |--------|-------|-----------|-------|
+| v0.6.4 | 2026-12-24 | Briefingchecklist: lessen uit M2-02 en M2-04 (fixture `web_rol`, hartslag in statustests, bestaande toegangstests noemen, herstelinstructies toetsen, omzetting van een volume, wegwerpstacks, mutanten zonder rollen); `TEST_DATABASE_URL` met `postgres`; stand | Terugblikken, M2-02 |
 | v0.6.3 | 2026-12-24 | Briefingchecklist: lessen uit M2-01 en M2-03 (melding bij het veld, pins buiten Dependabot, herreview buiten de diff, mutatietests, logkolom) en M2-05 (open punten van een rekenregel vooraf, mutanten per vorm van een verbod, backlog bij een besluit); stand | Terugblikken |
 | v0.6.2 | 2026-12-24 | Stand: ADR-016 en 017 vastgesteld, milestone 2 afgestemd; briefingchecklist: per issue noemen wat al gebouwd is | Terugblik apex milestone 2 |
 | v0.6.1 | 2026-12-24 | Stand: release 0.1.0; briefingchecklist: releaseparagraaf als eindstand | Akkoord stakeholder |
