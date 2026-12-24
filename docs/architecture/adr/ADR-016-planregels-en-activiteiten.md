@@ -1,8 +1,8 @@
 # ADR-016 Planregels en activiteiten
 
-**Status:** Voorstel, 2026-12-23
+**Status:** Vastgesteld, 2026-12-24
 **Datum:** 2026-12-23
-**Versie:** v1.3.0
+**Versie:** v1.4.0
 **Bron:** nieuw; functioneel ontwerp van de planner, planregels uit de voorbereiding, besluiten van de stakeholder van 2026-12-23
 
 ## Context
@@ -96,3 +96,4 @@ Bij een cursus of training toetst de planner elke waarschuwing per les.
 | v1.1.0 | 2026-12-23 | Vakanties en evenementen uit ADR-017; wekelijkse tochten en W8; W4 voor elke activiteit en vaste activiteiten met de hand (besluiten 2026-12-23), open vragen vervallen |
 | v1.2.0 | 2026-12-23 | Cursus en training als vier lessen die niet schuiven, W6 per les, voorstellen voor de begindatum, wekelijkse tochten op de site, drie categorieën van Uit Dordrecht (besluiten 2026-12-23); open vraag over W5 |
 | v1.3.0 | 2026-12-23 | Soort `techniektraining` naast de zwembadtraining; W5 geldt voor de techniektraining (besluit 2026-12-23), open vraag 1 vervalt |
+| v1.4.0 | 2026-12-24 | Vastgesteld door de stakeholder voor milestone 2 |

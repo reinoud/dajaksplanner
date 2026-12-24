@@ -1,6 +1,6 @@
 # Architectuurbesluiten
 
-**Versie:** v1.2.0
+**Versie:** v1.3.0
 
 De ADR's van de jaarplanner volgen de nummering van botenloodsbeheer waar het onderwerp overeenkomt. Nieuwe onderwerpen beginnen bij 016. Elke ADR noemt de versie van botenloodsbeheer waarvan hij is afgeleid.
 
@@ -17,8 +17,8 @@ De ADR's van de jaarplanner volgen de nummering van botenloodsbeheer waar het on
 | [012](ADR-012-integratiecontainer-wordpress.md) | Integratiecontainer WordPress | Voorstel |
 | [013](ADR-013-traefik.md) | Traefik | Vastgesteld |
 | [015](ADR-015-rollen.md) | Rollen beheerder, bewerker en kijker | Vastgesteld |
-| [016](ADR-016-planregels-en-activiteiten.md) | Planregels en activiteiten | Voorstel |
-| [017](ADR-017-externe-kalenderbronnen.md) | Externe kalenderbronnen: vakanties en evenementen | Voorstel |
+| [016](ADR-016-planregels-en-activiteiten.md) | Planregels en activiteiten | Vastgesteld |
+| [017](ADR-017-externe-kalenderbronnen.md) | Externe kalenderbronnen: vakanties en evenementen | Vastgesteld |
 
 ## Niet overgenomen
 
@@ -36,3 +36,4 @@ De ADR's van de jaarplanner volgen de nummering van botenloodsbeheer waar het on
 | v1.0.0 | 2026-12-23 | Eerste versie |
 | v1.1.0 | 2026-12-23 | ADR-017 toegevoegd |
 | v1.2.0 | 2026-12-23 | ADR-001, 002, 006, 007, 009, 010, 011, 013 en 015 vastgesteld voor milestone 1 |
+| v1.3.0 | 2026-12-24 | ADR-016 en ADR-017 vastgesteld voor milestone 2 |

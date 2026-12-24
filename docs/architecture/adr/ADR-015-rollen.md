@@ -2,7 +2,7 @@
 
 **Status:** Vastgesteld, 2026-12-23
 **Datum:** 2026-12-23
-**Versie:** v1.2.0
+**Versie:** v1.3.0
 **Bron:** afgeleid van botenloodsbeheer ADR-015 v1.3.2; besluiten van de stakeholder van 2026-12-23
 
 ## Context
@@ -30,7 +30,7 @@ Een test loopt `app.url_map` langs en doet voor elke route buiten de lijst elke 
 
 **Laatste beheerder.** Rol wijzigen, blokkeren en verwijderen vergrendelen eerst alle actieve accounts (`FOR UPDATE`). Onder dat slot blijft minstens één actieve beheerder over die kan inloggen. Een racetest laat twee beheerders tegelijk elkaar bewerker maken.
 
-**Uitnodigen en rol wijzigen.** Het uitnodigingsformulier vraagt de rol zonder voorkeuze. `POST /gebruikers/<id>/rol` vraagt een recente inlog (ADR-001). Het log krijgt `gebruiker.uitgenodigd` met `rol` en `gebruiker.rol_gewijzigd` met `rol: [oud, nieuw]`, in het technische log.
+**Uitnodigen en rol wijzigen.** Het uitnodigingsformulier vraagt de rol zonder voorkeuze. `POST /gebruikers/<id>/rol` vraagt een recente inlog (ADR-001). Het log krijgt `gebruiker.uitgenodigd` met `rol` en `gebruiker.rol_gewijzigd` met `rol: [oud, nieuw]`, in het technische log. Opnieuw uitnodigen houdt de rol van het account; een uitnodiging met een andere rol wordt geweigerd. Een rol wijzigt alleen via `POST /gebruikers/<id>/rol` (besluit stakeholder 2026-12-24, #22).
 
 ## Alternatieven
 
@@ -54,3 +54,4 @@ Een test loopt `app.url_map` langs en doet voor elke route buiten de lijst elke 
 | v1.0.0 | 2026-12-23 | Eerste versie |
 | v1.1.0 | 2026-12-23 | Wekelijkse tochten en concept terugzetten alleen voor de beheerder |
 | v1.2.0 | 2026-12-23 | Vastgesteld door de stakeholder |
+| v1.3.0 | 2026-12-24 | Opnieuw uitnodigen houdt de rol; een rol wijzigt alleen via de rolroute (#22) |
