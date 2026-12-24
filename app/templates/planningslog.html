@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% from "_logtabel.html" import logtabel %}
+{% block titel %}Planningslog · Dajaks jaarplanner{% endblock %}
+{% block inhoud %}
+<section class="dj-section">
+  <h1 class="dj-section__title">Planningslog</h1>
+  <nav aria-label="Filter">
+    <ul class="dj-pagination">
+      <li><a class="dj-pagination__link" href="{{ url_for('planning.planningslog') }}"{% if not filter %} aria-current="page"{% endif %}>Alles</a></li>
+      <li><a class="dj-pagination__link" href="{{ url_for('planning.planningslog', filter='vaste-gegevens') }}"{% if filter %} aria-current="page"{% endif %}>Vaste gegevens door bewerkers</a></li>
+    </ul>
+  </nav>
+  {% if regels %}
+  {{ logtabel(regels) }}
+  {% else %}
+  <p>Er zijn geen logregels{% if pagina > 1 %} op deze pagina{% endif %}.</p>
+  {% endif %}
+  <nav aria-label="Pagina's">
+    <ul class="dj-pagination">
+      {% if pagina > 1 %}
+      <li><a class="dj-pagination__link" href="{{ url_for('planning.planningslog', pagina=pagina - 1, filter=filter) }}">Nieuwer</a></li>
+      {% endif %}
+      <li><a class="dj-pagination__link" href="{{ url_for('planning.planningslog', pagina=pagina, filter=filter) }}" aria-current="page">Pagina {{ pagina }}</a></li>
+      {% if volgende %}
+      <li><a class="dj-pagination__link" href="{{ url_for('planning.planningslog', pagina=pagina + 1, filter=filter) }}">Ouder</a></li>
+      {% endif %}
+    </ul>
+  </nav>
+</section>
+{% endblock %}

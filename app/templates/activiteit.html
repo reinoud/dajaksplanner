@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% from "_va_formulier.html" import formulier %}
+{% from "_logtabel.html" import logtabel %}
+{% block titel %}{{ a.naam }} · Dajaks jaarplanner{% endblock %}
+{% block inhoud %}
+<section class="dj-section">
+  <h1 class="dj-section__title">{{ a.naam }} <span class="dj-status dj-status--{{ a.status }}">{{ statussen[a.status] }}</span></h1>
+  {% for melding in meldingen %}
+  <div class="ds-notice ds-notice--success">
+    <span class="ds-notice__mark" aria-hidden="true">&#10003;</span>
+    <p class="ds-notice__body" role="status">{{ melding }}</p>
+  </div>
+  {% endfor %}
+  {% if fout %}
+  <div class="ds-notice ds-notice--danger">
+    <span class="ds-notice__mark" aria-hidden="true">!</span>
+    <p class="ds-notice__body" role="alert">{{ fout }}</p>
+  </div>
+  {% endif %}
+
+  {% if wijzigbaar and a.status == 'idee' %}
+  <section class="dj-panel" aria-labelledby="wijzig-kop">
+    <h2 class="dj-panel__title" id="wijzig-kop">Wijzigen</h2>
+    {% if not eigen %}
+    <p>Dit is een idee van een vaste activiteit. Na het opslaan rekent de planner het niet meer opnieuw uit, ook als de datum gelijk blijft.</p>
+    {% endif %}
+    <form class="ds-stack" method="post" action="{{ url_for('planning.opslaan', activiteit_id=a.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {{ formulier(velden, invoer, fouten, 'wijzig', {}) }}
+      <button type="submit" class="ds-btn ds-btn--primary">Opslaan</button>
+    </form>
+  </section>
+  <section class="dj-panel" aria-labelledby="status-kop">
+    <h2 class="dj-panel__title" id="status-kop">Nagekeken?</h2>
+    <p>Zet de activiteit op klaar als datum, tijd en tekst kloppen. Een activiteit die klaar is, is alleen te lezen.</p>
+    <form method="post" action="{{ url_for('planning.status', activiteit_id=a.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="status" value="klaar">
+      <button type="submit" class="ds-btn ds-btn--primary">Zet op klaar</button>
+    </form>
+  </section>
+  {% else %}
+  <section class="dj-panel" aria-labelledby="lees-kop">
+    <h2 class="dj-panel__title" id="lees-kop">Gegevens</h2>
+    {% if a.status == 'klaar' %}
+    <p>Deze activiteit is klaar en alleen te lezen.{% if wijzigbaar %} Zet haar eerst terug naar idee om te wijzigen.{% endif %}</p>
+    {% elif a.status != 'idee' %}
+    <p>Deze activiteit heeft de status {{ statussen[a.status] | lower }}. De site is leidend: de planner toont haar alleen.</p>
+    {% endif %}
+    <dl class="dj-gegevens">
+      <dt>Commissie</dt><dd>{{ a.commissie }}</dd>
+      <dt>Soort</dt><dd>{{ soorten.get(a.soort, a.soort) }}</dd>
+      <dt>Datum</dt><dd>{{ a.datum.strftime('%d-%m-%Y') }}{% if a.einddatum > a.datum %} tot en met {{ a.einddatum.strftime('%d-%m-%Y') }}{% endif %}</dd>
+      <dt>Tijd</dt><dd>{% if a.begin %}{{ a.begin.strftime('%H:%M') }} tot {{ a.eind.strftime('%H:%M') }}{% else %}Hele dag{% endif %}</dd>
+      {% if a.variant %}<dt>Variant</dt><dd>{{ a.variant | capitalize }}</dd>{% endif %}
+      {% if a.niveau %}<dt>Niveau</dt><dd>{{ a.niveau }}</dd>{% endif %}
+      {% if a.beschrijving %}<dt>Beschrijving</dt><dd>{{ a.beschrijving }}</dd>{% endif %}
+    </dl>
+    {% if wijzigbaar and a.status == 'klaar' %}
+    <form method="post" action="{{ url_for('planning.status', activiteit_id=a.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="status" value="idee">
+      <button type="submit" class="ds-btn">Terug naar idee</button>
+    </form>
+    {% endif %}
+  </section>
+  {% endif %}
+
+  {% if lesdatums %}
+  <section class="dj-panel" aria-labelledby="lessen-kop">
+    <h2 class="dj-panel__title" id="lessen-kop">Lessen</h2>
+    <ol>
+      {% for les in lesdatums %}<li>{{ les | dag }} {{ les.year }}</li>{% endfor %}
+    </ol>
+  </section>
+  {% endif %}
+
+  {% if wijzigbaar and a.status == 'idee' %}
+  <section class="dj-panel" aria-labelledby="weg-kop">
+    <h2 class="dj-panel__title" id="weg-kop">Verwijderen</h2>
+    {% if eigen %}
+    <details class="dj-disclosure">
+      <summary>Verwijderen<span class="dj-sr-only"> {{ a.naam }}</span></summary>
+      <p>{{ a.naam }} verdwijnt uit de kalender. De wijziging staat in het planningslog.</p>
+      <form method="post" action="{{ url_for('planning.verwijderen', activiteit_id=a.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="ds-btn ds-btn--danger">{{ a.naam }} verwijderen</button>
+      </form>
+    </details>
+    {% else %}
+    <p>Een idee van een vaste activiteit kan niet weg: de planner stelt haar elk jaar voor. Wijzig of verwijder de vaste activiteit als ze niet terugkomt.</p>
+    {% endif %}
+  </section>
+  {% endif %}
+
+  {% if wijzigbaar %}
+  <section class="dj-panel" aria-labelledby="log-kop">
+    <h2 class="dj-panel__title" id="log-kop">Planningslog van deze activiteit</h2>
+    {% if regels %}{{ logtabel(regels) }}{% else %}<p>Er zijn geen logregels.</p>{% endif %}
+  </section>
+  {% endif %}
+  <p><a href="{{ url_for('planning.kalender') }}">Terug naar de kalender</a></p>
+</section>
+{% endblock %}

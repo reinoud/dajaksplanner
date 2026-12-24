@@ -5,7 +5,7 @@ from alembic import command
 from alembic.script import ScriptDirectory
 from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.engine import make_url
-from sqlalchemy.exc import ProgrammingError
+from sqlalchemy.exc import IntegrityError, ProgrammingError
 
 EIGENAAR = "planner_eigenaar_test"
 
@@ -264,4 +264,49 @@ def test_vaste_activiteiten_rechten_en_de_downgrade_naar_0008(alembic_config):
             ("planner_web", "wekelijkse_tocht", "DELETE"),
         ):
             assert c.scalar(text(tabel), {"rol": rol, "tabel": naam, "recht": recht}), (rol, naam)
+    engine.dispose()
+
+
+def test_actor_rol_rechten_beperking_en_de_downgrade_naar_0009(alembic_config):
+    url = alembic_config.get_main_option("sqlalchemy.url")
+    kolom = "SELECT has_column_privilege(:rol, 'logregel', 'actor_rol', :recht)"
+    tabel = "SELECT has_table_privilege(:rol, 'logregel', :recht)"
+    command.upgrade(alembic_config, "0010")
+    engine = create_engine(url)
+    with engine.connect() as c:
+        assert "actor_rol" in {k["name"] for k in inspect(c).get_columns("logregel")}
+        # Web schrijft en leest het log en wijzigt het nooit; de taken ruimen het op (ADR-006).
+        for rol, recht, verwacht in (
+            ("planner_web", "INSERT", True),
+            ("planner_web", "SELECT", True),
+            ("planner_web", "UPDATE", False),
+            ("planner_taken", "INSERT", True),
+        ):
+            assert c.scalar(text(kolom), {"rol": rol, "recht": recht}) is verwacht, (rol, recht)
+        assert c.scalar(text(tabel), {"rol": "planner_taken", "recht": "DELETE"})
+        # Alleen de drie rollen en een lege waarde: de beperking houdt de kolom schoon.
+        with pytest.raises(IntegrityError, match="actor_rol"):
+            c.execute(
+                text(
+                    "INSERT INTO logregel (actor_soort, actor_naam, actor_rol, actie) "
+                    "VALUES ('account', 'Wies', 'admin', 'x')"
+                )
+            )
+        c.rollback()
+        c.execute(
+            text(
+                "INSERT INTO logregel (actor_soort, actor_naam, actor_rol, actie) "
+                "VALUES ('account', 'Wies', 'bewerker', 'x'), ('cli', 'cli', NULL, 'x')"
+            )
+        )
+        c.commit()
+
+    command.downgrade(alembic_config, "0009")
+
+    with engine.connect() as c:
+        assert "actor_rol" not in {k["name"] for k in inspect(c).get_columns("logregel")}
+        assert c.scalar(text("SELECT count(*) FROM logregel")) == 2  # de regels blijven
+        for rol, recht in (("planner_web", "INSERT"), ("planner_web", "SELECT")):
+            assert c.scalar(text(tabel), {"rol": rol, "recht": recht}), (rol, recht)
+        assert not c.scalar(text(tabel), {"rol": "planner_web", "recht": "UPDATE"})
     engine.dispose()

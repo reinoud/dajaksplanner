@@ -7,7 +7,7 @@ in rijen van `activiteit` en voegt ze toe. Twee aanroepers:
 - opslaan of verwijderen in web (`herreken`) rekent de vaste activiteit en alles wat er via `relatief`
   van afhangt opnieuw uit, alleen voor ideeën vanaf vandaag met status idee en zonder eigen datum.
 
-Een idee dat een bewerker een eigen datum gaf, een activiteit vanaf klaar en een idee uit het verleden
+Een idee dat een bewerker met de hand wijzigde (`eigen_datum`, ook als de datum gelijk bleef), een activiteit vanaf klaar en een idee uit het verleden
 blijven staan. Hun sleutel (vaste activiteit, jaar, volgnummer) bezet de plaats: de planner maakt er
 geen tweede idee naast.
 """

@@ -84,6 +84,18 @@ def test_route_buiten_de_lijsten_geeft_403_voor_kijker_en_bewerker(web, maak_acc
     assert paden <= regels_per_rol["kijker"]
     assert not paden & regels_per_rol["bewerker"]
     assert {"/wekelijkse-tochten", "/wekelijkse-tochten/<int:rij_id>"} <= regels_per_rol["bewerker"]
+    # De kalender (M2-08): lezen mag de kijker ook; wijzigen en het planningslog niet.
+    wijzigen = {
+        "/activiteiten/nieuw",
+        "/activiteiten/toevoegen",
+        "/activiteiten/<int:activiteit_id>/opslaan",
+        "/activiteiten/<int:activiteit_id>/status",
+        "/activiteiten/<int:activiteit_id>/verwijderen",
+        "/planningslog",
+    }
+    assert wijzigen <= regels_per_rol["kijker"]
+    assert not wijzigen & regels_per_rol["bewerker"]
+    assert not {"/kalender", "/activiteiten/<int:activiteit_id>"} & regels_per_rol["kijker"]
     for rol, client in clients.items():
         for regel in buiten_per_rol[rol]:
             for methode in sorted(regel.methods):  # ook HEAD en OPTIONS

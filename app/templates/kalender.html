@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block titel %}Kalender · Dajaks jaarplanner{% endblock %}
+{% block inhoud %}
+{% set soorten = {'feestdag': 'Feestdag', 'lang_weekend': 'Lang weekend', 'vakantie': 'Vakantie', 'tocht': 'Wekelijkse tocht'} %}
+<section class="dj-section">
+  <div class="dj-section__head">
+    <h1 class="dj-section__title">Kalender</h1>
+    {% if gebruiker.rol in ('beheerder', 'bewerker') %}
+    <a class="ds-btn ds-btn--primary" href="{{ url_for('planning.nieuw') }}">Activiteit toevoegen</a>
+    {% endif %}
+  </div>
+  {% for melding in meldingen %}
+  <div class="ds-notice ds-notice--success">
+    <span class="ds-notice__mark" aria-hidden="true">&#10003;</span>
+    <p class="ds-notice__body" role="status">{{ melding }}</p>
+  </div>
+  {% endfor %}
+  <nav aria-label="Maanden">
+    <ul class="dj-kal__maanden">
+      {% for m in maanden %}
+      <li><a href="#maand-{{ m.strftime('%Y-%m') }}">{{ m | maand }}</a></li>
+      {% endfor %}
+    </ul>
+  </nav>
+  {% for week in weken %}
+  {% if week.maand %}
+  <h2 class="dj-kal__maand" id="maand-{{ week.maand.strftime('%Y-%m') }}">{{ week.maand | maand }}</h2>
+  {% endif %}
+  {% if week.regels %}
+  <section class="dj-kal__week" aria-labelledby="week-{{ week.maandag.isoformat() }}">
+    <h3 class="dj-kal__weekkop" id="week-{{ week.maandag.isoformat() }}">Week {{ week.nummer }}, vanaf {{ week.maandag | dag }}</h3>
+    <ul class="dj-kal__lijst">
+      {% for r in week.regels %}
+      <li class="dj-kal__regel dj-kal__regel--{{ r.soort }}">
+        <span class="dj-kal__dag">{{ r.van | dag }}{% if r.tot > r.van %} t/m {{ r.tot | dag }}{% endif %}</span>
+        {% if r.soort == 'activiteit' %}
+        <a class="dj-kal__naam" href="{{ url_for('planning.activiteit', activiteit_id=r.activiteit_id) }}">{{ r.tekst }}{% if r.les %}, les {{ r.les }} van 4{% endif %}</a>
+        <span class="dj-status dj-status--{{ r.status }}">{{ statussen[r.status] }}</span>
+        {% else %}
+        <span class="dj-kal__soort">{{ soorten[r.soort] }}:</span> <span class="dj-kal__naam">{{ r.tekst }}</span>
+        {% endif %}
+        {% if r.tijd %}<span class="dj-kal__tijd">{{ r.tijd }}</span>{% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+  {% endfor %}
+</section>
+{% endblock %}

@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% from "_va_formulier.html" import formulier %}
+{% block titel %}Activiteit toevoegen · Dajaks jaarplanner{% endblock %}
+{% block inhoud %}
+<section class="dj-section">
+  <h1 class="dj-section__title">Activiteit toevoegen</h1>
+  <section class="dj-panel">
+    <p>Een nieuwe activiteit begint als idee. Een cursus of training is vier lessen: kies de variant en de datum van de eerste les.</p>
+    <form class="ds-stack" method="post" action="{{ url_for('planning.toevoegen') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {{ formulier(velden, invoer, fouten, 'nieuw', {}) }}
+      <button type="submit" class="ds-btn ds-btn--primary">Toevoegen</button>
+      <a href="{{ url_for('planning.kalender') }}">Terug naar de kalender</a>
+    </form>
+  </section>
+</section>
+{% endblock %}

@@ -4,11 +4,19 @@ Alleen een beheerder ziet het technische log en de statuspagina. Bewerkers en ki
 
 ## Technisch log (`/log`)
 
-Het technische log toont wat er met accounts en de worker gebeurt: uitnodigingen, inlogs, blokkades, rolwijzigingen en de dagelijkse opschoning. Wijzigingen aan vakanties, evenementen, feestdagen, tochten en vaste activiteiten (`vaste_activiteit.*`, en `idee.aangevuld` met aantallen) staan wel in het log, maar het planningslog als scherm volgt met M2-08.
+Het technische log toont wat er met accounts en de worker gebeurt: uitnodigingen, inlogs, blokkades, rolwijzigingen en de dagelijkse opschoning. Wijzigingen aan activiteiten, vakanties, evenementen, feestdagen, tochten en vaste activiteiten staan in het planningslog (`/planningslog`, hieronder), niet hier.
 
 - De nieuwste regel staat bovenaan. Elke pagina heeft 50 regels; **Ouder** en **Nieuwer** bladeren.
 - Een regel toont tijdstip (in de tijdzone van de installatie), wie het deed, de actie, de verwijzingen (zoals `gebruiker:4`) en de gegevens met oud en nieuw. Een wachtwoord, TOTP-geheim, token of organisator staat nooit in het log, alleen "gewijzigd".
 - Logregels gaan na 5 jaar weg, bij de dagelijkse opschoning.
+
+## Planningslog (`/planningslog`)
+
+Bewerkers en beheerders lezen het planningslog: de acties `activiteit.*`, `vaste_activiteit.*`, `vakantie.*`, `evenement.*`, `feestdag.*`, `tocht.*` en `idee.aangevuld` (aantallen). De kijker krijgt de melding dat ze hier geen rechten voor hebben. Het scherm werkt als het technische log: nieuwste regel bovenaan, 50 regels per pagina, **Ouder** en **Nieuwer**.
+
+- Het filter **Vaste gegevens door bewerkers** toont regels met de rol bewerker bij het schrijven (`logregel.actor_rol`) en een actie op vaste activiteiten, vakanties, evenementen of feestdagen. Wijzigt later de rol van een account, dan blijft de rol op de oude regels staan. Regels van voor migratie 0010 en regels van een taak, token of cli hebben geen rol en vallen buiten het filter.
+- Onder een activiteit staat haar eigen log, op de verwijzing `activiteit:<id>`, voor bewerker en beheerder.
+- Logregels gaan na 5 jaar weg, ook deze.
 
 ## Status (`/status` en `/status.json`)
 

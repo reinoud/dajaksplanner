@@ -11,6 +11,7 @@ class Actor(NamedTuple):
     soort: str  # account, token, taak of cli
     id: int | None
     naam: str
+    rol: str | None = None  # de rol van een account; de aanroeper vult haar (`accounts.actor_van`)
 
 
 CLI = Actor("cli", None, "cli")
@@ -39,7 +40,18 @@ PLANNING = frozenset(
         "vaste_activiteit.gewijzigd",
         "vaste_activiteit.verwijderd",
         "idee.aangevuld",
+        "activiteit.toegevoegd",
+        "activiteit.gewijzigd",
+        "activiteit.status_gewijzigd",
+        "activiteit.verwijderd",
     }
+)
+# Het filter "Vaste gegevens door bewerkers" van het planningslog (ADR-006): acties op vaste
+# activiteiten, vakanties, evenementen en feestdagen.
+VASTE_GEGEVENS = frozenset(
+    a
+    for a in PLANNING
+    if a.split(".")[0] in {"vaste_activiteit", "vakantie", "evenement", "feestdag"}
 )
 TECHNISCH = frozenset(
     {
@@ -85,6 +97,7 @@ def schrijf(actor, actie, verwijzingen, gegevens=None):
             actor_soort=actor.soort,
             actor_id=actor.id,
             actor_naam=actor.naam,
+            actor_rol=actor.rol if actor.soort == "account" else None,
             actie=actie,
             verwijzingen=list(verwijzingen),
             gegevens=gegevens,
