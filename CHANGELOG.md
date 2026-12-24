@@ -2,10 +2,17 @@
 
 Per versie de wijzigingen, gelijk aan de releasenotes op GitHub (https://github.com/reinoud/dajaksplanner/releases). De nieuwste versie staat bovenaan.
 
-Er is nog geen release.
-
 ## Onuitgebracht
 
+## 0.1.0 (2026-12-24)
+
+Eerste versie (milestone 1, basis): inloggen met wachtwoord en code of met een passkey, accounts en rollen, het technische log en de statuspagina. De versie is nog niet uitgerold en er zijn nog geen images; de uitrol volgt met #11. Er zijn nog geen activiteiten te plannen.
+
+**Bekende beperkingen**
+- Passkeys zijn getest met de virtuele authenticator van Chromium. Een echte passkey (Touch ID of telefoon) en Safari of Firefox zijn nog niet getest.
+- Nog geen Dependabot en geen audit van afhankelijkheden in CI (#27). De migraties draaien als superuser (#28).
+
+**Nieuw**
 - Projectskelet: Flask met Gunicorn, SQLAlchemy en Alembic op Python 3.14, met een uv-lockbestand.
 - `compose.dev.yml` met de containers `db`, `migrate`, `web` en `worker` en een eigen Traefik op `127.0.0.1:8080`.
 - Configuratie uit de omgeving (`app/config.py`, `.env.example`). Een ontbrekende of ongeldige waarde stopt de start met een melding die de variabele noemt.
@@ -26,7 +33,7 @@ Er is nog geen release.
 - Tabellen `gebruiker` (met rol beheerder, bewerker of kijker) en `uitnodiging`, migratie `0004`. `planner_web` mag accounts lezen, toevoegen en wijzigen; `planner_taken` heeft geen toegang.
 - Nieuwe logcode `gebruiker.vergrendeld`; `gebruiker.uitgenodigd` en `gebruiker.ingelogd` worden nu geschreven.
 - Browsertests met Playwright voor uitnodiging, inloggen, foute code, blokkade en uitloggen.
-- Rollen en standaard geweigerd (`app/rollen.py`): na het laden van het account volgt één controle. De beheerder mag alles; bewerker en kijker alleen de endpoints in `BEWERKER_TOEGESTAAN` en `KIJKER_TOEGESTAAN`, nu de startpagina en uitloggen. Een andere route, of een onbekende rol, geeft 403; een onbekend pad blijft 404. De rol komt bij elk verzoek uit de database, dus een rolwijziging geldt zonder nieuwe inlog.
+- Rollen en standaard geweigerd (`app/rollen.py`): na het laden van het account volgt één controle. De beheerder mag alles; bewerker en kijker alleen de endpoints in `BEWERKER_TOEGESTAAN` en `KIJKER_TOEGESTAAN`: de startpagina, uitloggen en Profiel. Een andere route, of een onbekende rol, geeft 403; een onbekend pad blijft 404. De rol komt bij elk verzoek uit de database, dus een rolwijziging geldt zonder nieuwe inlog.
 - `flask gebruiker seed` maakt de verzonnen accounts Bram (beheerder), Wies (bewerker) en Kees (kijker) met elk een uitnodigingslink, om lokaal rollen te proberen. In productie weigert het commando.
 - Accounts beheren (`/gebruikers`, alleen voor beheerders): uitnodigen met een rol (zonder voorkeur, de link staat één keer op het scherm), een rol wijzigen, blokkeren, deblokkeren, verwijderen en herstellen. Een herstel wist het wachtwoord en het TOTP-geheim, beëindigt de sessies en maakt een link die werkt als een uitnodiging. Elke handeling krijgt precies één logregel: `gebruiker.uitgenodigd`, `.rol_gewijzigd` (met oud en nieuw), `.geblokkeerd`, `.gedeblokkeerd`, `.verwijderd` en `.hersteld`.
 - Een geblokkeerd account kan niet inloggen en zijn lopende sessie eindigt bij het volgende verzoek; inloggen geeft de gewone foutmelding.

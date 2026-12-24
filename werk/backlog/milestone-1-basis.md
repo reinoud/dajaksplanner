@@ -1,7 +1,7 @@
 # Backlog milestone 1: basis
 
 **Project:** Dajaks jaarplanner
-**Versie:** v0.4.0
+**Versie:** v0.4.1
 **Datum:** 2026-12-23
 **Opgesteld door:** apex
 **Status:** afgestemd met de stakeholder op 2026-12-23; issues in GitHub-milestone 1
@@ -17,7 +17,7 @@ De milestone is af als:
 - [x] de test op `app.url_map` voor elke route 403 geeft als kijker en bewerker, behalve voor de bewust geopende routes (ADR-015);
 - [x] aegis de statische analyse na de milestone heeft gedaan en de bevindingen in issues staan (overlay §7; `werk/review/2026-12-24-aegis-milestone-1.md`, #27 en #28);
 - [x] `README.md`, `documentatie/gebruikers/handleiding.md` (inloggen, Profiel, accounts) en `documentatie/beheer/` (installeren, eerste beheerder) bijgewerkt zijn (overlay §4); bijwerken en back-ups op de server volgen met M1-09 (#11), dat naar een latere milestone ging;
-- [ ] (wacht op akkoord stakeholder voor de release) `CHANGELOG.md` een paragraaf `## 0.1.0 (<datum>)` heeft die gelijk is aan de releasenotes;
+- [x] (akkoord stakeholder 2026-12-24) `CHANGELOG.md` een paragraaf `## 0.1.0 (<datum>)` heeft die gelijk is aan de releasenotes;
 - [ ] (stakeholder) een mens inloggen en rechten heeft beoordeeld, als dat vóór gebruik door anderen moet (ADR-001, overlay §7).
 
 ## 2. Stories in bouwvolgorde
@@ -252,3 +252,4 @@ Alle vragen zijn op 2026-12-23 beslist. 1, 2 en 9: besluit van de stakeholder. 3
 | v0.2.0 | 2026-12-23 | Besluiten stakeholder verwerkt: ADR's vastgesteld, M1-09 buiten de milestone, CI in M1-01, open vragen beslist |
 | v0.3.0 | 2026-12-23 | M1-05: bevestiging na nieuwe inlog, logcode `gebruiker.gedeblokkeerd`, CLI `herstellen` |
 | v0.4.0 | 2026-12-24 | Definition of done bijgewerkt na de merge van M1-05, M1-06 en M1-08; bijwerken en back-ups naar M1-09 |
+| v0.4.1 | 2026-12-24 | Release 0.1.0 na akkoord van de stakeholder |
