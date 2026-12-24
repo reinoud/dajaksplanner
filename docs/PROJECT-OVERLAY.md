@@ -2,7 +2,7 @@
 
 **Project:** Dajaks jaarplanner
 **Geldt voor:** alle agents in dit project
-**Versie overlay:** v0.6.2
+**Versie overlay:** v0.6.3
 **Beheer:** regie (hoofdsessie), na akkoord van de stakeholder
 **Status:** concept
 **Bijgewerkt:** 2026-12-24
@@ -31,7 +31,7 @@ Bronnen: de ADR's in `docs/architecture/adr/` (leidend), daarna het functionele 
 | Gevoeligheid | Accountgegevens en namen van organisatoren. De naam van een organisator gaat er 5 jaar na de einddatum af (ADR-006). |
 | Externe systemen | WordPress op dajaks.nl (ADR-012), schoolvakanties van de rijksoverheid en evenementen van Uit Dordrecht (ADR-017), elk via een eigen integratiecontainer die alleen via de API werkt. Uit Dordrecht hooguit één keer per week (besluit stakeholder 2026-12-23). Geen mail en geen e-boekhouden in de eerste versie. |
 | Uitrol | `INSTALLATIE=dajaks_planner` op de server van botenloodsbeheer, sleutelbeheer en Nextcloud. |
-| Stand | ADR-001, 002, 006, 007, 009, 010, 011, 013, 015, 016 en 017 vastgesteld, de rest in voorstel (2026-12-24). Milestone 1 (basis): M1-01 tot en met M1-08 gemerged, release 0.1.0 op 2026-12-24; backlog in `werk/backlog/milestone-1-basis.md`. Milestone 2 (plannen en livegang) afgestemd op 2026-12-24; backlog in `werk/backlog/milestone-2-plannen.md`. |
+| Stand | ADR-001, 002, 006, 007, 009, 010, 011, 013, 015, 016 en 017 vastgesteld, de rest in voorstel (2026-12-24). Milestone 1 (basis): M1-01 tot en met M1-08 gemerged, release 0.1.0 op 2026-12-24; backlog in `werk/backlog/milestone-1-basis.md`. Milestone 2 (plannen en livegang) afgestemd op 2026-12-24; backlog in `werk/backlog/milestone-2-plannen.md`; M2-01, M2-03 en M2-05 gemerged op 2026-12-24. |
 
 ## 4. Werkwijze
 
@@ -120,6 +120,14 @@ De regie loopt deze lijst na bij elke agentopdracht. Nieuwe lessen uit terugblik
 - Wacht na een push op de CI-run van die commit (`gh run list --branch`), niet op de vorige; merge pas als die groen is.
 - Lees bij een releaseparagraaf elke regel als eindstand van de release; een regel die een latere story heeft ingehaald, wordt bijgewerkt.
 - Noem per issue in een opdracht welke onderdelen al gebouwd zijn en welke nog niet (zoals robottokens of een imageworkflow), zodat er geen story komt op iets wat niet bestaat.
+- Zeg bij een foutmelding of ze bij het veld moet staan of dat de bestaande melding bovenaan het formulier volstaat.
+- Laat bij werk aan Dependabot of vastgepinde versies nagaan welke pins buiten de ecosystemen vallen (zoals `image:` en `pipx install` in workflows) en wat de documentatie zegt over een nieuwe hoofdversie; kijk in botenloodsbeheer welke pull requests Dependabot echt opende (`gh pr list --author app/dependabot`).
+- Noem bij een herreview welke bestanden buiten de diff wel of niet getoetst worden.
+- Een mutatietest vervangt in een scratchpadplugin alleen de gewijzigde functie (`accounts.<functie> = mutant.<functie>`), niet de hele module in `sys.modules`.
+- Noem bij een reproductie op het log de kolom `Logregel.actie` of de helper `regels()` in `tests/test_gebruikers.py`.
+- Leg vóór de bouw van een rekenregel vast wat de ADR open laat (zoals welke feestdagen en wat een lang weekend omvat), en geef de vorm van de aanroep mee die latere stories gebruiken.
+- Een test die een verbod controleert (imports, rechten, invoer) krijgt een mutant voor elke vorm waarin het verbod kan opduiken, ook relatieve imports en omwegen; noem die vormen aan de bouwer.
+- Raakt een besluit een acceptatiecriterium, werk dan ook de story in de backlog bij en laat de reviewer daar op oude termen zoeken.
 
 ## 5. Projectcontracten
 
@@ -166,6 +174,7 @@ Elke overdracht noemt de geraakte bestanden, de uitgevoerde tests met het aantal
 
 | Versie | Datum | Wijziging | Reden |
 |--------|-------|-----------|-------|
+| v0.6.3 | 2026-12-24 | Briefingchecklist: lessen uit M2-01 en M2-03 (melding bij het veld, pins buiten Dependabot, herreview buiten de diff, mutatietests, logkolom) en M2-05 (open punten van een rekenregel vooraf, mutanten per vorm van een verbod, backlog bij een besluit); stand | Terugblikken |
 | v0.6.2 | 2026-12-24 | Stand: ADR-016 en 017 vastgesteld, milestone 2 afgestemd; briefingchecklist: per issue noemen wat al gebouwd is | Terugblik apex milestone 2 |
 | v0.6.1 | 2026-12-24 | Stand: release 0.1.0; briefingchecklist: releaseparagraaf als eindstand | Akkoord stakeholder |
 | v0.6.0 | 2026-12-24 | Briefingchecklist: lessen uit M1-06 (migratieversie in tests, geen geheimen in de sessie, passkeys op localhost, mutatietests zonder volledige kopie) | Terugblikken |

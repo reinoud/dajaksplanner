@@ -102,7 +102,7 @@ Kandidaat, aanbevolen om mee te nemen: na de uitrol raakt een verkeerde sleutel 
 
 | # | Gegeven | Wanneer | Dan |
 |---|---------|---------|-----|
-| 1 | Een jaar uit de kalender | Feestdagen berekenen | Pasen, de afgeleide dagen, Koningsdag, Bevrijdingsdag en Kerst kloppen; lange weekenden volgen eruit |
+| 1 | Een jaar uit de kalender | Feestdagen berekenen | Nieuwjaarsdag, Pasen, de afgeleide dagen, Koningsdag, Bevrijdingsdag en Kerst kloppen (ADR-016 v1.5.0); lange weekenden volgen eruit |
 | 2 | Vorm `maanddag`, "laatste zondag van januari" | Datum per jaar | Juiste datum voor elk jaar in de kalender |
 | 3 | Vorm `relatief`, "woensdag na de open dag" | Datum | Eerstvolgende woensdag na de berekende open dag |
 | 4 | Vorm `reeks` met overslaan en een datum in een vakantie | Datums | Die datum schuift per week op tot een vrije dag |
