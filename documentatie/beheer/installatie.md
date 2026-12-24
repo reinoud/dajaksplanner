@@ -91,7 +91,7 @@ Vul de waarden in de tabel in. Wachtwoorden en sleutels bevatten alleen letters 
 | `SECRET_KEY` | ondertekent sessiecookies, minstens 32 tekens |
 | `TOTP_SLEUTEL` | Fernet-sleutel voor de TOTP-geheimen, zie `.env.example` |
 | `DB_SUPERUSER_WACHTWOORD`, `POSTGRES_PASSWORD`, `DB_WEB_WACHTWOORD`, `DB_TAKEN_WACHTWOORD` | de databaserollen, zie [Databaserollen](#databaserollen) |
-| `PROXY_HOPS` | `1`: het aantal vertrouwde proxy's vóór `web`, hier alleen Traefik; bepaalt het clientadres in het log en het schema (https) |
+| `PROXY_HOPS` | `1`: het aantal vertrouwde proxy's vóór `web`, hier alleen Traefik; bepaalt het clientadres in het log en het schema (https); `0` vertrouwt geen kop van een proxy |
 | `VERSIE` | de versie van de release, bijvoorbeeld `1.2.3` |
 | `CONCEPTEN_INGESCHAKELD` | laat op `uit`; concepten naar WordPress volgen met milestone 3 |
 | `OPSCHOON_TIJDSTIP`, `TZ`, `LOG_NIVEAU` | dagelijkse opschoning (standaard `04:00`), tijdzone (`Europe/Amsterdam`) en logniveau (`INFO`) |
@@ -103,7 +103,7 @@ Een verkeerde of ontbrekende waarde stopt het starten. Compose weigert bij een o
 ```sh
 docker compose pull   # alleen met compose.images.yml; zelf bouwen: docker compose build
 docker compose up -d
-docker compose ps
+docker compose ps -a
 ```
 
 Compose start `db`, voert de migraties uit met `migrate` en start dan `web` en `worker`. `migrate` hoort na afloop op `Exited (0)` te staan; de andere drie op `healthy`. Traefik stuurt pas verkeer naar `web` als zijn healthcheck slaagt. Tot dan geeft het domein 404.

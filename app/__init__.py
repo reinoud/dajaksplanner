@@ -16,6 +16,7 @@ from app.models import db
 from app.planning import bp as planning
 from app.profiel import bp as profiel
 from app.taken import groep
+from app.toegangslog import _MASKER
 from app.vaste_activiteiten import bp as vaste_activiteiten
 from app.vaste_gegevens import bp as vaste_gegevens
 from app.web import web
@@ -33,18 +34,22 @@ def create_app():
     db.init_app(app)
     app.cli.add_command(groep)
     if instellingen["DIENST"] == "web":
-        # Traefik is de enige vertrouwde proxy en overschrijft X-Forwarded-For (ADR-013); zonder
-        # x_proto is het schema http en weigert Flask-WTF een https-Referer.
-        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=instellingen["PROXY_HOPS"], x_proto=1)
+        # Traefik is de enige vertrouwde proxy en overschrijft X-Forwarded-For (ADR-013). Met het schema
+        # https uit X-Forwarded-Proto controleert Flask-WTF ook de Referer; PROXY_HOPS=0 vertrouwt geen kop.
+        hops = instellingen["PROXY_HOPS"]
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=hops, x_proto=min(hops, 1))
         CSRFProtect(app)
+        # Flask logt bij een 500 het pad; ook daar geen code of querystring (ADR-013).
+        app.logger.addFilter(_MASKER)
 
         @app.before_request
         def gecodeerd_pad_weigeren():
             # Traefik kiest de router op het gecodeerde pad (%2F blijft staan), Werkzeug decodeert het.
-            # Geen route heeft procentcodering nodig; zo omzeilt niemand de rem op inloggen (ADR-013).
+            # Geen route heeft procentcodering of `//` nodig; zo omzeilt niemand de rem op inloggen (ADR-013).
             # shortcut: RAW_URI zet alleen Gunicorn (en de tests); een andere server laat alles door,
             # de applicatie draait alleen achter Gunicorn.
-            if "%" in request.environ.get("RAW_URI", "").split("?", 1)[0]:
+            pad = request.environ.get("RAW_URI", "").split("?", 1)[0]
+            if "%" in pad or "//" in pad:
                 abort(400)
 
         app.register_blueprint(inloggen)
