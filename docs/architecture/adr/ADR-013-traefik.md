@@ -2,7 +2,7 @@
 
 **Status:** Vastgesteld, 2026-12-23
 **Datum:** 2026-12-23
-**Versie:** v1.2.0
+**Versie:** v1.3.0
 **Bron:** afgeleid van botenloodsbeheer ADR-013 v1.7.3; besluiten van de stakeholder van 2026-12-23
 
 ## Context
@@ -37,7 +37,7 @@ Op de server is op 2026-12-23 vastgesteld dat `10.207.0.0/24` vrij is.
 | Alleen Traefik bereikt `api` | Middleware `proxykop` zet `X-Planner-Proxy=${API_PROXY_GEHEIM}`; `api` vergelijkt met `hmac.compare_digest` en geeft anders 404, behalve op `/health/` | `http://api:8000/api/v1/ik` vanaf `web` geeft 404 |
 | Geen vervalst clientadres | Geen `forwardedHeaders.trustedIPs` | Met `X-Forwarded-For` toont het log het eigen adres |
 | Toegangslog zonder querystring en codes | Gunicorn met eigen logklasse, `/uitnodiging/` en `/herstel/` gemaskeerd; `accesslogs=false` per router | Code en querystring staan nergens |
-| Gecodeerd pad | Applicatie: `abort(400)` als het pad een `%` bevat | `/%2Finloggen` geeft 400 |
+| Gecodeerd pad | Applicatie: `abort(400)` als het pad een `%` of `//` bevat; de querystring telt niet | `/%2Finloggen` en `//inloggen` geven 400 |
 | Health zonder rem | `/health/*` via de router van `web` | 100 keer zonder 429 |
 
 **TLS-optie.** Alle routers op `websecure` verwijzen naar `modern@file`. Die optie moet in de file provider van de gedeelde Traefik bestaan; een verwijzing naar een ontbrekende optie sluit elke verbinding op de host. Ze moet ook gelijk zijn aan de optie `default`. Een browser kan een HTTP/2-verbinding naar een andere dajaks-site op dezelfde server hergebruiken voor de planner. Verschillen de TLS-opties van beide hosts, dan antwoordt Traefik met 421. Op 2026-12-23 is vastgesteld dat `modern@file` bestaat en gelijk is aan `default`.
@@ -71,3 +71,4 @@ Op de server is op 2026-12-23 vastgesteld dat `10.207.0.0/24` vrij is.
 | v1.0.0 | 2026-12-23 | Eerste versie |
 | v1.1.0 | 2026-12-23 | Subnet en `modern@file` vastgesteld (2026-12-23), open vragen vervallen; containers van ADR-017 op `koppeling` en `buiten` |
 | v1.2.0 | 2026-12-23 | Vastgesteld door de stakeholder |
+| v1.3.0 | 2026-12-24 | Gecodeerd pad: ook `//` geeft 400, zodat de rem niet afhangt van de padnormalisatie van Traefik (review #11) |

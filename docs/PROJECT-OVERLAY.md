@@ -2,7 +2,7 @@
 
 **Project:** Dajaks jaarplanner
 **Geldt voor:** alle agents in dit project
-**Versie overlay:** v0.6.10
+**Versie overlay:** v0.6.11
 **Beheer:** regie (hoofdsessie), na akkoord van de stakeholder
 **Status:** concept
 **Bijgewerkt:** 2026-12-24
@@ -31,7 +31,7 @@ Bronnen: de ADR's in `docs/architecture/adr/` (leidend), daarna het functionele 
 | Gevoeligheid | Accountgegevens en namen van organisatoren. De naam van een organisator gaat er 5 jaar na de einddatum af (ADR-006). |
 | Externe systemen | WordPress op dajaks.nl (ADR-012), schoolvakanties van de rijksoverheid en evenementen van Uit Dordrecht (ADR-017), elk via een eigen integratiecontainer die alleen via de API werkt. Uit Dordrecht hooguit één keer per week (besluit stakeholder 2026-12-23). Geen mail en geen e-boekhouden in de eerste versie. |
 | Uitrol | `INSTALLATIE=dajaks_planner` op de server van botenloodsbeheer, sleutelbeheer en Nextcloud. |
-| Stand | ADR-001, 002, 006, 007, 009, 010, 011, 013, 015, 016 en 017 vastgesteld, de rest in voorstel (2026-12-24). Milestone 1 (basis): M1-01 tot en met M1-08 gemerged, release 0.1.0 op 2026-12-24; backlog in `werk/backlog/milestone-1-basis.md`. Milestone 2 (plannen en livegang) afgestemd op 2026-12-24; backlog in `werk/backlog/milestone-2-plannen.md`; M2-01 tot en met M2-09 gemerged op 2026-12-24; statische analyse na M2 door aegis: geen hoog of middel (`werk/review/2026-12-24-aegis-milestone-2.md`). |
+| Stand | ADR-001, 002, 006, 007, 009, 010, 011, 013, 015, 016 en 017 vastgesteld, de rest in voorstel (2026-12-24). Milestone 1 (basis): M1-01 tot en met M1-08 gemerged, release 0.1.0 op 2026-12-24; backlog in `werk/backlog/milestone-1-basis.md`. Milestone 2 (plannen en livegang) afgestemd op 2026-12-24; backlog in `werk/backlog/milestone-2-plannen.md`; M2-01 tot en met M2-09 gemerged op 2026-12-24; statische analyse na M2 door aegis: geen hoog of middel (`werk/review/2026-12-24-aegis-milestone-2.md`); route van #31 klaar voor de stakeholder; repositorydeel van M2-11 gemerged (#64, #68), installatie op de server wacht op #31 en akkoord. |
 
 ## 4. Werkwijze
 
@@ -166,6 +166,15 @@ De regie loopt deze lijst na bij elke agentopdracht. Nieuwe lessen uit terugblik
 - Zeg bij een route voor de stakeholder of ze `.env` van de dev-stack mag wijzigen en hoeveel wachttijd ze mag vragen.
 - Laat een agent dat naar bestaande tests verwijst die testbestanden zelf draaien; zeg welke bestanden en dat E2E-tests niet meetellen.
 - Toets grote getallen op de grens van het kolomtype (`integer`: 2^31, `bigint`: 2^63), en zoek elke `db.session.get` met een id uit verzoek of sessie, ook buiten de nieuwe stories.
+- Een proef die een compose-stack met `migrate` start, draait de regie zelf of hoort in `tests/proxy/draai.sh`; de commandocontrole houdt zo'n script van een agent vast. Een reviewer levert extra proefgevallen aan als regels voor `draai.sh`.
+- Scripts van een agent bevatten geen `rm` met een variabele; ruim een wegwerpstack op met `docker compose down -v` in het script zelf. Kopieer voor mutanten alleen het gemuteerde bestand; een `rm -rf` op een volle kopie wordt tegengehouden.
+- Noem bij een proef uit een ADR of de code ervoor al bestaat (zoals `ProxyFix` of een pad); wat ontbreekt, vraagt een besluit of krijgt "volgt met <story>".
+- Kies een bewaartermijn voor back-ups vooraf, of zeg dat het agent hem open laat.
+- Toets elke `docker compose ps` in de documentatie: een gestopte container verschijnt alleen met `-a`.
+- Een proef met een bind mount op macOS zegt niets over bestandsrechten op de Linux-server.
+- Noem bij de rem op inloggen welke instellingen van de gedeelde Traefik de padnormalisatie bepalen (`sanitizePath`) en of ze op de server zijn vastgesteld.
+- Werkt een herstel een controle uit de tabel Controles van ADR-013 bij, pas dan in dezelfde ronde de rij in de ADR aan.
+- Maak de scratchpadmap van een agent aan vóór de start, of laat het agent als eerste stap `mkdir -p` draaien.
 
 ## 5. Projectcontracten
 
@@ -212,6 +221,7 @@ Elke overdracht noemt de geraakte bestanden, de uitgevoerde tests met het aantal
 
 | Versie | Datum | Wijziging | Reden |
 |--------|-------|-----------|-------|
+| v0.6.11 | 2026-12-24 | Briefingchecklist: lessen uit de bouw en reviews van M2-11 (stacks met `migrate`, opruimen, proeven op bestaande code, bewaartermijn, `ps -a`, bind mounts, `sanitizePath`, ADR-013 bij een herstel, scratchpadmap); stand | Terugblikken |
 | v0.6.10 | 2026-12-24 | Briefingchecklist: lessen uit de route van M2-10 (tabeltekens in de telling, `.env` en wachttijd in een route, bestaande tests zelf draaien) en de analyse van aegis (grens van het kolomtype); stand: statische analyse na M2 gedaan | Terugblikken |
 | v0.6.9 | 2026-12-24 | Briefingchecklist: lessen uit M2-09 (voorwaarden buiten `planregels`, verwachte faalregel van een mutant, bytecode, testdatums, timeout, W7 zonder vakanties); stand | Terugblikken |
 | v0.6.8 | 2026-12-24 | Briefingchecklist: lessen uit M2-08 (opslag zonder verschil, endpoints per rol, flashmelding, taak van de worker in tests, verschuiven van een unieke sleutel, mutanten als tekst); stand | Terugblikken |
