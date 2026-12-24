@@ -117,3 +117,45 @@ def test_conceptenschakelaar_accepteert_aan_en_weigert_de_rest(omgeving):
     with pytest.raises(ConfigFout, match="CONCEPTEN_INGESCHAKELD") as fout:
         laad()
     assert "misschien" not in str(fout.value)
+
+
+# WEBAUTHN_RP_ID (ADR-001, ADR-009)
+
+
+def test_de_rp_id_is_standaard_de_host_uit_basis_url(omgeving):
+    assert laad()["WEBAUTHN_RP_ID"] == "localhost"
+
+
+def test_een_lege_rp_id_geeft_de_host(omgeving):
+    omgeving.setenv("WEBAUTHN_RP_ID", "")
+
+    assert laad()["WEBAUTHN_RP_ID"] == "localhost"
+
+
+def test_een_rp_id_mag_een_domein_boven_de_host_zijn(omgeving):
+    omgeving.setenv("BASIS_URL", "https://planner.dajaks.example")
+    omgeving.setenv("DOMEIN", "planner.dajaks.example")
+    omgeving.setenv("WEBAUTHN_RP_ID", "dajaks.example")
+
+    assert laad()["WEBAUTHN_RP_ID"] == "dajaks.example"
+
+
+def test_een_losse_topdomeinnaam_als_rp_id_wordt_geweigerd(omgeving):
+    omgeving.setenv("BASIS_URL", "https://planner.dajaks.example")
+    omgeving.setenv("DOMEIN", "planner.dajaks.example")
+    omgeving.setenv("WEBAUTHN_RP_ID", "example")
+
+    with pytest.raises(ConfigFout, match="WEBAUTHN_RP_ID"):
+        laad()
+
+
+@pytest.mark.parametrize("rp_id", ["anders.example", "ocalhost", "localhost.example"])
+def test_een_rp_id_die_niet_bij_de_host_hoort_noemt_de_variabele_maar_niet_de_waarde(
+    omgeving, rp_id
+):
+    omgeving.setenv("WEBAUTHN_RP_ID", rp_id)
+
+    with pytest.raises(ConfigFout, match="WEBAUTHN_RP_ID") as fout:
+        laad()
+
+    assert rp_id not in str(fout.value)

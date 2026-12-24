@@ -33,4 +33,16 @@ def log_in(page, base, naam, geheim, code=None):
     page.get_by_label("Naam", exact=True).fill(naam)
     page.get_by_label("Wachtwoord", exact=True).fill(WACHTWOORD)
     page.get_by_label("Code van zes cijfers").fill(code or pyotp.TOTP(geheim).at(time.time() + 30))
-    page.get_by_role("button", name="Inloggen").click()
+    page.get_by_role("button", name="Inloggen", exact=True).click()
+
+
+def voeg_authenticator_toe(cdp):
+    """Een virtuele authenticator met user verification; geeft zijn id."""
+    opties = {
+        "protocol": "ctap2",
+        "transport": "internal",
+        "hasResidentKey": True,
+        "hasUserVerification": True,
+        "isUserVerified": True,
+    }
+    return cdp.send("WebAuthn.addVirtualAuthenticator", {"options": opties})["authenticatorId"]

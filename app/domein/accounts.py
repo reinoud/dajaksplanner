@@ -16,11 +16,12 @@ from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError
 from cryptography.fernet import Fernet, InvalidToken
 from flask import current_app
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import selectinload
 
 from app.domein import log
-from app.models import Gebruiker, Uitnodiging, db
+from app.models import Gebruiker, Passkey, Uitnodiging, db
 
 ROLLEN = ("beheerder", "bewerker", "kijker")
 UITNODIGING_GELDIG = timedelta(hours=24)
@@ -62,6 +63,11 @@ def _met_naam(naam):
     return func.lower(Gebruiker.naam) == naam.strip().lower()
 
 
+def heeft_methode(gebruiker):
+    """Of het account kan inloggen: een wachtwoord met TOTP of minstens één passkey."""
+    return gebruiker.wachtwoordhash is not None or bool(gebruiker.passkeys)
+
+
 def actor_van(gebruiker):
     """Het account als actor voor het log."""
     return log.Actor("account", gebruiker.id, gebruiker.naam)
@@ -94,7 +100,7 @@ def uitnodigen(naam, rol, actor):
     if not 2 <= len(naam) <= 100 or not naam.isprintable():
         raise AccountFout("De naam is 2 tot 100 tekens lang en bevat geen stuurtekens.")
     gebruiker = db.session.scalar(select(Gebruiker).where(_met_naam(naam)).with_for_update())
-    if gebruiker and gebruiker.wachtwoordhash:
+    if gebruiker and heeft_methode(gebruiker):
         raise AccountFout(
             "Deze naam heeft al een account met een inlogmethode. Gebruik Herstellen."
         )
@@ -282,10 +288,8 @@ def gebruiker_voor_sessie(gebruiker_id, sessieversie):
 
 
 def _kan_beheren(gebruiker):
-    """Een actieve beheerder die kan inloggen. Passkeys tellen mee zodra M1-06 ze toevoegt."""
-    return (
-        gebruiker.actief and gebruiker.rol == "beheerder" and gebruiker.wachtwoordhash is not None
-    )
+    """Een actieve beheerder die kan inloggen, met een wachtwoord of een passkey."""
+    return gebruiker.actief and gebruiker.rol == "beheerder" and heeft_methode(gebruiker)
 
 
 def _weiger(tekst):
@@ -299,7 +303,12 @@ def _vergrendel(actor, doel_id):
     Dezelfde volgorde voor elke aanroeper voorkomt een deadlock. Een tweede beheerder wacht tot de
     eerste klaar is en ziet dan de nieuwe stand (populate_existing ververst al geladen objecten).
     """
-    vraag = select(Gebruiker).order_by(Gebruiker.id).with_for_update()
+    vraag = (
+        select(Gebruiker)
+        .options(selectinload(Gebruiker.passkeys))  # één extra query voor alle accounts
+        .order_by(Gebruiker.id)
+        .with_for_update()
+    )
     alle = {g.id: g for g in db.session.scalars(vraag.execution_options(populate_existing=True))}
     # De CLI (iemand met servertoegang) is geen account en hoeft geen beheerder te zijn.
     if actor.soort == "account" and not (actor.id in alle and _kan_beheren(alle[actor.id])):
@@ -368,21 +377,107 @@ def verwijderen(gebruiker_id, actor):
 
 
 def herstellen(gebruiker_id, actor):
-    """Trekt de inlogmethodes en sessies in en geeft een eenmalige link, zoals een uitnodiging.
-
-    M1-06 voegt hier het intrekken van de passkeys van het account aan toe.
-    """
+    """Trekt de inlogmethodes (wachtwoord, TOTP en passkeys) en sessies in en geeft een eenmalige
+    link, zoals een uitnodiging."""
     _, doel = _vergrendel(actor, gebruiker_id)
     _niet_zelf(doel, actor, "herstellen")
     if not doel.actief:
         _weiger(f"{doel.naam} is geblokkeerd. Deblokkeer het eerst.")
-    doel.wachtwoordhash = None
-    doel.totp_geheim = None
-    doel.laatste_totp_stap = None
-    doel.mislukte_pogingen = 0
-    doel.geblokkeerd_tot = None
+    _wachtwoord_weg(doel)
+    db.session.execute(delete(Passkey).where(Passkey.gebruiker_id == doel.id))
     doel.sessieversie += 1
     code = _nieuwe_code(doel)
     log.schrijf(actor, "gebruiker.hersteld", [f"gebruiker:{doel.id}"])
     db.session.commit()
     return code
+
+
+def _wachtwoord_weg(gebruiker):
+    gebruiker.wachtwoordhash = None
+    gebruiker.totp_geheim = None
+    gebruiker.laatste_totp_stap = None
+    gebruiker.mislukte_pogingen = 0
+    gebruiker.geblokkeerd_tot = None
+
+
+# Eigen inlogmethodes in Profiel (ADR-001). Elke functie vergrendelt eerst het eigen account en
+# controleert onder dat slot dat de sessie nog geldt.
+
+
+def eigen_account(gebruiker_id, sessieversie):
+    """Het eigen account onder FOR UPDATE, vers uit de database; AccountFout als de sessie niet meer
+    geldt (geblokkeerd, hersteld of ingetrokken terwijl dit verzoek wachtte)."""
+    vraag = select(Gebruiker).where(Gebruiker.id == gebruiker_id).with_for_update()
+    gebruiker = db.session.scalar(vraag.execution_options(populate_existing=True))
+    if gebruiker is None or not gebruiker.actief or gebruiker.sessieversie != sessieversie:
+        _weiger("Je sessie is niet meer geldig. Log opnieuw in.")
+    return gebruiker
+
+
+def _passkeys_van(gebruiker):
+    return list(
+        db.session.scalars(
+            select(Passkey).where(Passkey.gebruiker_id == gebruiker.id).order_by(Passkey.id)
+        )
+    )
+
+
+def wachtwoord_toevoegen(gebruiker_id, sessieversie, wachtwoord, herhaling, totp_code, geheim):
+    """Voegt wachtwoord met TOTP toe naast de passkey. `geheim` is het TOTP-geheim dat de pagina toonde.
+
+    Pas na een juiste code uit de authenticator-app slaat het op. Gooit AccountFout met de tekst
+    per veld.
+    """
+    gebruiker = eigen_account(gebruiker_id, sessieversie)
+    if gebruiker.wachtwoordhash is not None:
+        _weiger("Je hebt al een wachtwoord met authenticator-app.")
+    velden = controleer_wachtwoord(gebruiker, wachtwoord, herhaling)
+    stap = totp_stap(geheim, totp_code, None)
+    if not velden and stap is None:
+        velden = {"code": "Deze code klopt niet. Probeer de volgende code uit de app."}
+    if velden:
+        db.session.rollback()
+        raise AccountFout("Controleer de gemarkeerde velden.", velden)
+    gebruiker.wachtwoordhash = _hasher.hash(wachtwoord)
+    gebruiker.totp_geheim = _fernet().encrypt(geheim.encode())
+    gebruiker.laatste_totp_stap = stap
+    log.schrijf(
+        actor_van(gebruiker),
+        "gebruiker.methode_toegevoegd",
+        [f"gebruiker:{gebruiker.id}"],
+        {"methode": "wachtwoord"},
+    )
+    db.session.commit()
+
+
+def methode_intrekken(gebruiker_id, sessieversie, passkey_id):
+    """Trekt een passkey in, of (passkey_id None) het wachtwoord met TOTP.
+
+    Er blijft minstens één volledige methode. Alle sessies van het account eindigen: de sessieversie
+    gaat omhoog; de aanroeper zet de nieuwe versie in de eigen sessie. Geeft de nieuwe versie.
+    """
+    gebruiker = eigen_account(gebruiker_id, sessieversie)
+    passkeys = _passkeys_van(gebruiker)
+    if len(passkeys) + (gebruiker.wachtwoordhash is not None) < 2:
+        _weiger("Dit is je enige inlogmethode. Voeg eerst een andere toe.")
+    if passkey_id is None:
+        if gebruiker.wachtwoordhash is None:
+            _weiger("Je hebt geen wachtwoord met authenticator-app.")
+        _wachtwoord_weg(gebruiker)
+        soort = "wachtwoord"
+    else:
+        passkey = next((p for p in passkeys if p.id == passkey_id), None)
+        if passkey is None:
+            _weiger("Deze passkey bestaat niet.")
+        db.session.delete(passkey)
+        soort = "passkey"
+    gebruiker.sessieversie += 1
+    nieuw = gebruiker.sessieversie
+    log.schrijf(
+        actor_van(gebruiker),
+        "gebruiker.methode_ingetrokken",
+        [f"gebruiker:{gebruiker.id}"],
+        {"methode": soort},
+    )
+    db.session.commit()
+    return nieuw

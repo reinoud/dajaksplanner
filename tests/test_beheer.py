@@ -9,31 +9,18 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 from alembic import command
-from sqlalchemy import create_engine, event, select, text
+from sqlalchemy import create_engine, select, text
 
 from app import beheer, create_app, rollen, taken
 from app.domein import log
 from app.domein.status import lees_status
 from app.models import Logregel, Taakrun, db
+from app.web import HEAD
 from tests.hulp import log_in
 from tests.test_web import zonder_inline
 
 NU = datetime(2026, 12, 23, 12, 0, tzinfo=UTC)
 NEPGEHEIM = "nepgeheim-9f3k2-niet-tonen"
-
-
-@pytest.fixture
-def web_rol(web):
-    """De webapp met een databaseverbinding als planner_web, zoals in productie."""
-    with web.app_context():
-
-        @event.listens_for(db.engine, "connect")
-        def _als_web(dbapi, _record):
-            dbapi.execute("SET ROLE planner_web")
-            dbapi.commit()  # anders draait de pool de rol terug
-
-        db.engine.dispose()  # verbindingen van voor de listener hebben de rol niet
-    return web
 
 
 @pytest.fixture
@@ -173,7 +160,7 @@ def test_status_werkt_als_planner_web(web_rol, worker_app, maak_account, klok):
     gegevens = client.get("/status.json").get_json()
 
     assert gegevens["waarschuwingen"] == []
-    assert gegevens["migratieversie"] == "0006"
+    assert gegevens["migratieversie"] == HEAD
     assert gegevens["laatste_opschoning"]["aantallen"] == {"logregels": 2}
     assert gegevens["hartslag"] is not None
     assert "Geen waarschuwingen" in client.get("/status").text
@@ -206,7 +193,7 @@ def test_planner_web_leest_taakrun_na_upgrade_en_niet_na_downgrade(alembic_confi
     command.upgrade(alembic_config, "head")
     with engine.connect() as c:
         assert c.scalar(recht) is True
-    command.downgrade(alembic_config, "-1")  # de migratie van deze story is de laatste
+    command.downgrade(alembic_config, "0005")  # de migratie 0006 geeft het recht
     with engine.connect() as c:
         assert c.scalar(recht) is False
     engine.dispose()

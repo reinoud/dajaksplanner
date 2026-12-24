@@ -13,7 +13,7 @@ Deze pagina beschrijft hoe je de planner op je eigen machine draait, voor ontwik
 2. Vul `SECRET_KEY`, `TOTP_SLEUTEL`, `POSTGRES_PASSWORD`, `DB_WEB_WACHTWOORD` en `DB_TAKEN_WACHTWOORD` in. De uitleg per variabele staat in `.env.example`.
    - `SECRET_KEY` en de drie databasewachtwoorden: `openssl rand -hex 32`, elk een eigen waarde. Gebruik alleen letters en cijfers, want het wachtwoord komt in een database-URL.
    - `TOTP_SLEUTEL`: een Fernet-sleutel. Maak hem met `uv run python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`.
-3. De overige waarden in `.env.example` werken lokaal ongewijzigd.
+3. De overige waarden in `.env.example` werken lokaal ongewijzigd. Een passkey probeer je op `http://localhost:8080`, niet op `127.0.0.1`: een passkey vraagt een domeinnaam, en `localhost` telt als veilig zonder https. Laat `WEBAUTHN_RP_ID` leeg.
 
 Zet nooit een echte `.env` in git. De planner start niet als een verplichte waarde ontbreekt: de container stopt dan met een regel die de variabele noemt, zonder de waarde.
 

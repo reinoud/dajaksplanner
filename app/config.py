@@ -88,6 +88,13 @@ def laad():
     if omgeving == "productie" and not _lees("TRAEFIK_CERTRESOLVER"):
         raise ConfigFout("TRAEFIK_CERTRESOLVER ontbreekt in de omgeving (verplicht in productie)")
 
+    host = urlsplit(basis_url).hostname
+    rp_id = _lees("WEBAUTHN_RP_ID") or host
+    # Een passkey hoort bij de host of een domein daarboven (WebAuthn); een ander domein werkt niet.
+    # Een domein erboven heeft minstens één punt; een losse topdomeinnaam weigert de browser.
+    if rp_id != host and ("." not in rp_id or not host.endswith(f".{rp_id}")):
+        raise ConfigFout("WEBAUTHN_RP_ID moet de host uit BASIS_URL zijn of een domein daarvan")
+
     totp_sleutel = _verplicht("TOTP_SLEUTEL")
     try:
         Fernet(totp_sleutel)
@@ -104,6 +111,7 @@ def laad():
     instellingen.update(
         CONCEPTEN_INGESCHAKELD=conceptenschakelaar,
         BASIS_URL=basis_url,
+        WEBAUTHN_RP_ID=rp_id,
         SECRET_KEY=secret_key,
         TOTP_SLEUTEL=totp_sleutel,
         SESSION_COOKIE_SECURE=basis_url.startswith("https://"),

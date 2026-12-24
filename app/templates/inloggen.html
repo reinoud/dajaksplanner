@@ -1,5 +1,7 @@
 {% extends "base.html" %}
 {% block titel %}Inloggen · Dajaks jaarplanner{% endblock %}
+{% block kop %}<meta name="csrf-token" content="{{ csrf_token() }}">{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/passkey.js') }}"></script>{% endblock %}
 {% block inhoud %}
 <section class="dj-section">
   <h1 class="dj-section__title">Inloggen</h1>
@@ -15,6 +17,17 @@
     <p class="ds-notice__body" role="alert">{{ fout }}</p>
   </div>
   {% endif %}
+  <div id="passkey-melding" hidden>
+    <div class="ds-notice ds-notice--danger">
+      <span class="ds-notice__mark" aria-hidden="true">!</span>
+      <p class="ds-notice__body" id="passkey-fout"></p>
+    </div>
+  </div>
+  <section class="dj-panel" data-passkey hidden aria-labelledby="passkey-kop">
+    <h2 class="dj-panel__title" id="passkey-kop">Met een passkey</h2>
+    <p>Kies je passkey op dit apparaat of op je telefoon. Je hoeft geen naam in te vullen.</p>
+    <button type="button" class="ds-btn ds-btn--primary" id="passkey-inloggen" data-passkey-actie="inloggen" data-opties="{{ url_for('inloggen.passkey_inloggen_opties') }}" data-verifieer="{{ url_for('inloggen.passkey_inloggen') }}">Inloggen met passkey</button>
+  </section>
   <section class="dj-panel" aria-labelledby="wachtwoord-kop">
     <h2 class="dj-panel__title" id="wachtwoord-kop">Met wachtwoord en code</h2>
     <form class="ds-stack" method="post" action="{{ url_for('inloggen.inloggen') }}">

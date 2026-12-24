@@ -18,7 +18,7 @@ from sqlalchemy import (
     text,
 )
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 db = SQLAlchemy()
 
@@ -101,6 +101,27 @@ class Gebruiker(db.Model):
     sessieversie: Mapped[int] = mapped_column(server_default="0")
     # Een geblokkeerd account (False) kan niet inloggen en zijn sessies eindigen.
     actief: Mapped[bool] = mapped_column(Boolean, server_default=text("true"))
+    # De passkeys gaan mee met het account: de database verwijdert ze (ON DELETE CASCADE).
+    passkeys: Mapped[list[Passkey]] = relationship(
+        cascade="all, delete-orphan", passive_deletes=True, order_by="Passkey.id"
+    )
+
+
+class Passkey(db.Model):
+    """Een passkey van een account (ADR-001). Alleen voor de inlog; verdwijnt met het account."""
+
+    __tablename__ = "passkey"
+
+    id: Mapped[int] = mapped_column(Identity(), primary_key=True)
+    gebruiker_id: Mapped[int] = mapped_column(
+        ForeignKey("gebruiker.id", ondelete="CASCADE"), index=True
+    )
+    credential_id: Mapped[bytes] = mapped_column(LargeBinary, unique=True)
+    publieke_sleutel: Mapped[bytes] = mapped_column(LargeBinary)
+    teller: Mapped[int] = mapped_column(BigInteger)
+    naam: Mapped[str] = mapped_column(String(100))
+    aangemaakt_op: Mapped[datetime] = mapped_column(Tijdstip, server_default=func.now())
+    laatst_gebruikt_op: Mapped[datetime | None] = mapped_column(Tijdstip)
 
 
 class Uitnodiging(db.Model):
