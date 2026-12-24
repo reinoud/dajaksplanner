@@ -75,6 +75,14 @@ def test_route_buiten_de_lijsten_geeft_403_voor_kijker_en_bewerker(web, maak_acc
         "kijker"
     ]
     assert "/vakanties" not in regels_per_rol["bewerker"]
+    # De vaste activiteiten (M2-07): voor de bewerker open, voor de kijker dicht.
+    paden = {
+        "/vaste-activiteiten",
+        "/vaste-activiteiten/<int:va_id>",
+        "/vaste-activiteiten/<int:va_id>/verwijderen",
+    }
+    assert paden <= regels_per_rol["kijker"]
+    assert not paden & regels_per_rol["bewerker"]
     assert {"/wekelijkse-tochten", "/wekelijkse-tochten/<int:rij_id>"} <= regels_per_rol["bewerker"]
     for rol, client in clients.items():
         for regel in buiten_per_rol[rol]:
@@ -218,3 +226,17 @@ def test_seed_weigert_in_productie(web):
     assert "productie" in uitvoer.output
     with web.app_context():
         assert db.session.scalars(select(Gebruiker)).all() == []
+
+
+def test_de_bewerker_mag_de_vaste_activiteiten_en_de_kijker_niet(omgeving):
+    endpoints = {r.endpoint for r in create_app().url_map.iter_rules()}
+
+    assert rollen.VASTE_ACTIVITEITEN == {
+        e for e in endpoints if e.startswith("vaste_activiteiten.")
+    }
+    assert len(rollen.VASTE_ACTIVITEITEN) == 4
+    assert rollen.VASTE_ACTIVITEITEN <= rollen.BEWERKER_TOEGESTAAN
+    assert not rollen.VASTE_ACTIVITEITEN & rollen.KIJKER_TOEGESTAAN
+    assert all(
+        rollen.mag("bewerker", e) and not rollen.mag("kijker", e) for e in rollen.VASTE_ACTIVITEITEN
+    )

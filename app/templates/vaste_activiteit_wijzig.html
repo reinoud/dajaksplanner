@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% from "_va_formulier.html" import formulier %}
+{% block titel %}Vaste activiteit wijzigen · Dajaks jaarplanner{% endblock %}
+{% block inhoud %}
+<section class="dj-section">
+  <h1 class="dj-section__title">Vaste activiteit wijzigen</h1>
+  {% for melding in meldingen %}
+  <div class="ds-notice ds-notice--success">
+    <span class="ds-notice__mark" aria-hidden="true">&#10003;</span>
+    <p class="ds-notice__body" role="status">{{ melding }}</p>
+  </div>
+  {% endfor %}
+  <section class="dj-panel">
+    <p>Na het opslaan rekent de planner de ideeën vanaf vandaag opnieuw uit: ideeën met een eigen datum, activiteiten vanaf klaar en eerdere ideeën blijven zoals ze zijn.</p>
+    <form class="ds-stack" method="post" action="{{ url_for('vaste_activiteiten.wijzigen', va_id=va.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {{ formulier(velden, invoer, fouten, 'wijzig', basis_opties) }}
+      <button type="submit" class="ds-btn ds-btn--primary">Opslaan</button>
+      <a href="{{ url_for('vaste_activiteiten.lijst') }}">Terug naar de lijst</a>
+    </form>
+  </section>
+
+  <section class="dj-panel" aria-labelledby="ideeen-kop">
+    <h2 class="dj-panel__title" id="ideeen-kop">Komende ideeën</h2>
+    {% if ideeen %}
+    <div class="ds-table-wrap">
+      <table class="ds-table dj-table--stack">
+        <thead>
+          <tr>
+            <th scope="col">Datum</th>
+            <th scope="col">Tot en met</th>
+            <th scope="col">Status</th>
+            <th scope="col">Eigen datum</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for idee in ideeen %}
+          <tr>
+            <td data-label="Datum">{{ idee.datum.strftime('%d-%m-%Y') }}</td>
+            <td data-label="Tot en met">{{ idee.einddatum.strftime('%d-%m-%Y') }}</td>
+            <td data-label="Status">{{ idee.status|replace('_', ' ')|capitalize }}</td>
+            <td data-label="Eigen datum">{{ 'Ja' if idee.eigen_datum else 'Nee' }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p>Er zijn geen ideeën vanaf vandaag: de vorm geeft in de komende 18 maanden geen datum.</p>
+    {% endif %}
+  </section>
+</section>
+{% endblock %}

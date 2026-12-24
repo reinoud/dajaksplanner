@@ -22,6 +22,11 @@
         {% if gebruiker.rol == 'beheerder' %}<a href="{{ url_for('gegevens.tocht_lijst') }}">Tochten</a>{% endif %}
       </nav>
       {% endif %}
+      {% if gebruiker and gebruiker.rol in ('beheerder', 'bewerker') %}
+      <nav aria-label="Planning">
+        <a href="{{ url_for('vaste_activiteiten.lijst') }}">Vaste activiteiten</a>
+      </nav>
+      {% endif %}
       {% if gebruiker and gebruiker.rol == 'beheerder' %}
       <nav aria-label="Beheer">
         <a href="{{ url_for('gebruikers.lijst') }}">Accounts</a>

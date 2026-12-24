@@ -27,7 +27,13 @@ VASTE_GEGEVENS = frozenset(
     }
     | {f"gegevens.feestdag_{actie}" for actie in ("lijst", "wijzigen", "verwijderen")}
 )
-BEWERKER_TOEGESTAAN = KIJKER_TOEGESTAAN | VASTE_GEGEVENS  # meer volgt met M2-07 en M2-08
+# Vaste activiteiten (M2-07): bewerker en beheerder; de kijker niets.
+VASTE_ACTIVITEITEN = frozenset(
+    f"vaste_activiteiten.{actie}" for actie in ("lijst", "toevoegen", "wijzigen", "verwijderen")
+)
+BEWERKER_TOEGESTAAN = (
+    KIJKER_TOEGESTAAN | VASTE_GEGEVENS | VASTE_ACTIVITEITEN
+)  # meer volgt met M2-08
 
 
 def mag(rol, endpoint):

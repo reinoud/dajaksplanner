@@ -1,0 +1,29 @@
+{% macro formulier(velden, invoer, fouten, voorvoegsel, basis_opties) %}
+{% for v in velden %}
+{% set id = voorvoegsel ~ '-' ~ v.naam %}
+{% set opties = basis_opties if v.naam == 'basis_id' else v.opties %}
+{% set beschrijving = ((id ~ '-hulp ') if v.hulp else '') ~ ((id ~ '-fout') if fouten[v.naam] else '') %}
+<div class="ds-field">
+  {% if v.type == 'checkbox' %}
+  <label class="ds-check" for="{{ id }}">
+    <input type="checkbox" id="{{ id }}" name="{{ v.naam }}" value="ja"{% if invoer.get(v.naam) == 'ja' %} checked{% endif %}{% if beschrijving %} aria-describedby="{{ beschrijving }}"{% endif %}>
+    <span>{{ v.label }}</span>
+  </label>
+  {% else %}
+  <label class="ds-field__label" for="{{ id }}">{{ v.label }}</label>
+  {% endif %}
+  {% if v.type == 'select' %}
+  <select class="dj-select" id="{{ id }}" name="{{ v.naam }}"{% if v.verplicht %} required{% endif %}{% if fouten[v.naam] %} aria-invalid="true"{% endif %}{% if beschrijving %} aria-describedby="{{ beschrijving }}"{% endif %}>
+    <option value=""{% if not invoer.get(v.naam) %} selected{% endif %}>Kies</option>
+    {% for waarde, label in opties.items() %}<option value="{{ waarde }}"{% if invoer.get(v.naam) == waarde %} selected{% endif %}>{{ label }}</option>{% endfor %}
+  </select>
+  {% elif v.type == 'textarea' %}
+  <textarea class="dj-textarea" id="{{ id }}" name="{{ v.naam }}" rows="4"{% if fouten[v.naam] %} aria-invalid="true"{% endif %}{% if beschrijving %} aria-describedby="{{ beschrijving }}"{% endif %}>{{ invoer.get(v.naam, '') }}</textarea>
+  {% elif v.type != 'checkbox' %}
+  <input class="ds-input" id="{{ id }}" name="{{ v.naam }}" type="{{ v.type }}" value="{{ invoer.get(v.naam, '') }}"{% if v.verplicht %} required{% endif %}{% if v.type == 'text' %} maxlength="100"{% endif %}{% if fouten[v.naam] %} aria-invalid="true"{% endif %}{% if beschrijving %} aria-describedby="{{ beschrijving }}"{% endif %}>
+  {% endif %}
+  {% if v.hulp %}<p class="ds-field__hint" id="{{ id }}-hulp">{{ v.hulp }}</p>{% endif %}
+  {% if fouten[v.naam] %}<p class="ds-field__error" id="{{ id }}-fout">{{ fouten[v.naam] }}</p>{% endif %}
+</div>
+{% endfor %}
+{% endmacro %}

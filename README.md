@@ -12,7 +12,8 @@ Deze README beschrijft verder wat de eerste versie gaat doen.
 - **Vaste activiteiten als idee.** Terugkerende activiteiten komen elk jaar vanzelf als idee in de kalender, op een vaste plek in de maand, relatief aan een andere activiteit, als reeks of met een eigen datum.
 - **Van idee naar de site.** Een activiteit gaat van idee (oranje) via klaar en concept (groen) naar op de site (blauw). Wie een idee niet wil, kiest een andere datum uit drie voorstellen of "dit jaar niet".
 - **Cursussen en trainingen.** Een cursus is vier lessen op vier opvolgende zaterdagochtenden of woensdagavonden; de zwembadtraining vier opvolgende zaterdagen. In de planner is het één activiteit, op de site vier evenementen.
-- **Planregels.** De datumregels (feestdagen, lange weekenden, vormen, overslaan) staan als zuivere laag in `app/planregels/`; de schermen volgen met M2-07.
+- **Planregels.** De datumregels (feestdagen, lange weekenden, vormen, overslaan) staan als zuivere laag in `app/planregels/`; `app/domein/ideeen.py` gebruikt ze voor de vaste activiteiten.
+- **Vaste activiteiten.** Bewerkers en beheerders leggen terugkerende activiteiten vast onder `/vaste-activiteiten`: vorm, soort, aantal dagen, tijden en overslaan. De taak `ideeen` van de worker maakt er elke nacht de ontbrekende ideeën bij tot 18 maanden vooruit; opslaan rekent ze direct opnieuw uit, alleen vanaf vandaag en zonder ideeën met een eigen datum of een status vanaf klaar. De kalender, statuswissels en het verzetten van een idee volgen met M2-08.
 - **Wekelijkse tochten.** Vaste tochten, zoals op zondagochtend of op dinsdagavond in de zomertijd, staan als achtergrondregel in de kalender.
 - **Waarschuwingen.** De planner waarschuwt bij botsingen, zoals een open dag tijdens een vakantie of een activiteit in de week van Kerst. Een waarschuwing houdt niemand tegen.
 - **Dashboard.** Aantal activiteiten per maand en per soort, en wat er ontbreekt.

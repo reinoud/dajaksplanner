@@ -220,3 +220,48 @@ def test_vaste_gegevens_rechten_en_de_downgrade_naar_0007(alembic_config):
     with engine.connect() as c:  # de rechten van de eerdere migratie blijven
         assert c.scalar(text(tabel), {"rol": "planner_web", "tabel": "passkey", "recht": "INSERT"})
     engine.dispose()
+
+
+def test_vaste_activiteiten_rechten_en_de_downgrade_naar_0008(alembic_config):
+    url = alembic_config.get_main_option("sqlalchemy.url")
+    tabel = "SELECT has_table_privilege(:rol, :tabel, :recht)"
+    alles = {"SELECT", "INSERT", "UPDATE", "DELETE"}
+    rechten = {  # (rol, tabel) -> de rechten op de hele tabel
+        ("planner_web", "vaste_activiteit"): alles,
+        ("planner_web", "vaste_activiteit_datum"): alles,
+        ("planner_web", "activiteit"): alles,
+        ("planner_taken", "vaste_activiteit"): {"SELECT"},
+        ("planner_taken", "vaste_activiteit_datum"): {"SELECT"},
+        ("planner_taken", "activiteit"): {"SELECT", "INSERT"},
+    }
+    command.upgrade(alembic_config, "0009")
+    engine = create_engine(url)
+    with engine.connect() as c:
+        for (rol, naam), toegestaan in rechten.items():
+            for recht in sorted(alles):
+                gevraagd = c.scalar(text(tabel), {"rol": rol, "tabel": naam, "recht": recht})
+                assert gevraagd is (recht in toegestaan), (rol, naam, recht)
+        # De worker leest de vakanties sinds 0008 en houdt dat recht na deze migratie.
+        assert c.scalar(
+            text(tabel), {"rol": "planner_taken", "tabel": "vakantie", "recht": "SELECT"}
+        )
+
+    command.downgrade(alembic_config, "0008")
+
+    with engine.connect() as c:
+        assert not {"vaste_activiteit", "vaste_activiteit_datum", "activiteit"} & set(
+            inspect(c).get_table_names()
+        )
+        # Zonder tabel bestaat er geen recht meer: PostgreSQL meldt dat de relatie ontbreekt.
+        for rol, naam in rechten:
+            with pytest.raises(ProgrammingError, match=f'relation "{naam}" does not exist'):
+                c.scalar(text(tabel), {"rol": rol, "tabel": naam, "recht": "SELECT"})
+            c.rollback()
+    with engine.connect() as c:  # de rechten van 0008 blijven
+        for rol, naam, recht in (
+            ("planner_taken", "vakantie", "SELECT"),
+            ("planner_taken", "feestdag", "INSERT"),
+            ("planner_web", "wekelijkse_tocht", "DELETE"),
+        ):
+            assert c.scalar(text(tabel), {"rol": rol, "tabel": naam, "recht": recht}), (rol, naam)
+    engine.dispose()

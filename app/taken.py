@@ -1,5 +1,4 @@
-"""De worker (ADR-007): `flask taken draai`. De taak `ideeen` vult nu alleen feestdagen aan; M2-07
-voegt de ideeën toe."""
+"""De worker (ADR-007): `flask taken draai`. De taak `ideeen` vult feestdagen en ideeën aan."""
 
 import logging
 import signal
@@ -12,7 +11,7 @@ from flask.cli import AppGroup
 from sqlalchemy import func, select, text
 from sqlalchemy.dialects.postgresql import insert
 
-from app.domein.feestdagen import vul_aan
+from app.domein.ideeen import vul_aan
 from app.domein.opschoning import schoon_op
 from app.models import Taakrun, db
 

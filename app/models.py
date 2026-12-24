@@ -219,3 +219,120 @@ class WekelijkseTocht(db.Model):
     begin: Mapped[time] = mapped_column(Time)
     eind: Mapped[time] = mapped_column(Time)
     periode: Mapped[str] = mapped_column(String(10))
+
+
+class VasteActiviteit(db.Model):
+    """Een activiteit die elk jaar terugkomt; de planner stelt haar als idee voor (ADR-016).
+
+    De parameters horen bij de vorm: `maanddag` maand, weekdag en n; `reeks` die drie plus aantal en
+    stap (in weken); `relatief` basis_id, verschil (dagen, ook negatief) en een weekdag die mag
+    ontbreken; `datum` heeft de datums in `vaste_activiteit_datum`. Geen persoonsgegevens (ADR-006).
+    """
+
+    __tablename__ = "vaste_activiteit"
+    __table_args__ = (
+        CheckConstraint(
+            "soort IN ('open_dag', 'cursus_beginners', 'cursus_gevorderden', 'training', "
+            "'techniektraining', 'thema_avond', 'overig')",
+            name="soort",
+        ),
+        CheckConstraint("vorm IN ('maanddag', 'relatief', 'reeks', 'datum')", name="vorm"),
+        CheckConstraint("dagen >= 1", name="dagen"),
+        CheckConstraint("(begin IS NULL) = (eind IS NULL)", name="tijden"),
+        CheckConstraint("variant IS NULL OR variant IN ('zaterdag', 'woensdag')", name="variant"),
+        CheckConstraint("maand BETWEEN 1 AND 12", name="maand"),
+        CheckConstraint("weekdag BETWEEN 0 AND 6", name="weekdag"),
+        CheckConstraint("n IN (1, 2, 3, 4, -1)", name="n"),
+        CheckConstraint("aantal >= 1 AND stap >= 1", name="reeks"),
+        CheckConstraint("basis_id IS NULL OR basis_id <> id", name="basis"),
+        # De worker rekent elke rij; een rij zonder haar parameters zou de hele taak laten mislukken.
+        CheckConstraint(
+            "CASE vorm WHEN 'maanddag' THEN maand IS NOT NULL AND weekdag IS NOT NULL "
+            "AND n IS NOT NULL WHEN 'reeks' THEN maand IS NOT NULL AND weekdag IS NOT NULL "
+            "AND n IS NOT NULL AND aantal IS NOT NULL AND stap IS NOT NULL "
+            "WHEN 'relatief' THEN basis_id IS NOT NULL AND verschil IS NOT NULL ELSE true END",
+            name="parameters",
+        ),
+        CheckConstraint(
+            "soort NOT IN ('cursus_beginners', 'cursus_gevorderden', 'training') "
+            "OR variant IS NOT NULL",
+            name="les_variant",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(Identity(), primary_key=True)
+    naam: Mapped[str] = mapped_column(String(100))
+    commissie: Mapped[str] = mapped_column(String(100))
+    soort: Mapped[str] = mapped_column(String(30))
+    vorm: Mapped[str] = mapped_column(String(10))
+    dagen: Mapped[int] = mapped_column(SmallInteger, server_default="1")
+    begin: Mapped[time | None] = mapped_column(Time)  # beide leeg is een hele dag
+    eind: Mapped[time | None] = mapped_column(Time)
+    beschrijving: Mapped[str] = mapped_column(String(2000), server_default="")
+    niveau: Mapped[str] = mapped_column(String(100), server_default="")
+    overslaan: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
+    variant: Mapped[str | None] = mapped_column(String(10))
+    maand: Mapped[int | None] = mapped_column(SmallInteger)
+    weekdag: Mapped[int | None] = mapped_column(SmallInteger)
+    n: Mapped[int | None] = mapped_column(SmallInteger)
+    aantal: Mapped[int | None] = mapped_column(SmallInteger)
+    stap: Mapped[int | None] = mapped_column(SmallInteger)
+    basis_id: Mapped[int | None] = mapped_column(
+        ForeignKey("vaste_activiteit.id", ondelete="RESTRICT")
+    )
+    verschil: Mapped[int | None] = mapped_column(SmallInteger)
+
+
+class VasteActiviteitDatum(db.Model):
+    """De datum van een vaste activiteit met de vorm `datum`, hooguit één per jaar."""
+
+    __tablename__ = "vaste_activiteit_datum"
+    __table_args__ = (
+        UniqueConstraint("vaste_activiteit_id", "jaar", name="uq_vaste_activiteit_datum_jaar"),
+        CheckConstraint("jaar = EXTRACT(YEAR FROM datum)", name="jaar"),
+    )
+
+    id: Mapped[int] = mapped_column(Identity(), primary_key=True)
+    vaste_activiteit_id: Mapped[int] = mapped_column(
+        ForeignKey("vaste_activiteit.id", ondelete="CASCADE")
+    )
+    jaar: Mapped[int] = mapped_column(SmallInteger)
+    datum: Mapped[date] = mapped_column(Date)
+
+
+class Activiteit(db.Model):
+    """Een activiteit in de kalender; de taak `ideeen` maakt er als status `idee` (ADR-016).
+
+    `vaste_activiteit_id` wordt leeg als de vaste activiteit verdwijnt. `jaar` is het jaar van de regel
+    en `volgnummer` de plaats in de reeks; samen met de vaste activiteit zijn ze uniek, zodat een idee
+    nooit dubbel komt. `eigen_datum` zet M2-08 als een bewerker de datum zelf koos.
+    """
+
+    __tablename__ = "activiteit"
+    __table_args__ = (
+        UniqueConstraint("vaste_activiteit_id", "jaar", "volgnummer", name="uq_activiteit_sleutel"),
+        CheckConstraint("status IN ('idee', 'klaar', 'concept', 'op_de_site')", name="status"),
+        CheckConstraint("einddatum >= datum", name="periode"),
+        CheckConstraint("volgnummer >= 1", name="volgnummer"),
+        CheckConstraint("(begin IS NULL) = (eind IS NULL)", name="tijden"),
+        Index("ix_activiteit_datum", "datum"),
+    )
+
+    id: Mapped[int] = mapped_column(Identity(), primary_key=True)
+    vaste_activiteit_id: Mapped[int | None] = mapped_column(
+        ForeignKey("vaste_activiteit.id", ondelete="SET NULL")
+    )
+    jaar: Mapped[int] = mapped_column(SmallInteger)
+    volgnummer: Mapped[int] = mapped_column(SmallInteger, server_default="1")
+    status: Mapped[str] = mapped_column(String(10), server_default="idee")
+    naam: Mapped[str] = mapped_column(String(100))
+    commissie: Mapped[str] = mapped_column(String(100))
+    soort: Mapped[str] = mapped_column(String(30))
+    datum: Mapped[date] = mapped_column(Date)
+    einddatum: Mapped[date] = mapped_column(Date)  # inclusief; gelijk aan datum bij één dag
+    begin: Mapped[time | None] = mapped_column(Time)
+    eind: Mapped[time | None] = mapped_column(Time)
+    variant: Mapped[str | None] = mapped_column(String(10))
+    beschrijving: Mapped[str] = mapped_column(String(2000), server_default="")
+    niveau: Mapped[str] = mapped_column(String(100), server_default="")
+    eigen_datum: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
