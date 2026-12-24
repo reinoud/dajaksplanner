@@ -1,6 +1,10 @@
 # De worker
 
-De container `worker` voert dagelijks de opschoning uit. Hij verwijdert logregels en runs ouder dan 5 jaar en gebruikte inlog-challenges ouder dan 5 minuten, en legt de aantallen vast in een logregel `opschoning.uitgevoerd`.
+De container `worker` voert dagelijks de opschoning en de taak `ideeen` uit. Hij verwijdert logregels en runs ouder dan 5 jaar en gebruikte inlog-challenges ouder dan 5 minuten, en legt de aantallen vast in een logregel `opschoning.uitgevoerd`.
+
+## De taak `ideeen`
+
+Na de opschoning draait `ideeen`, op dezelfde dag en met dezelfde regels bij een mislukte run. Nu vult ze alleen `feestdag` aan: de feestdagen van dit jaar tot 18 maanden vooruit die nog ontbreken. Een feestdag die een bewerker wijzigde of verwijderde, blijft ongemoeid. `taakrun.aantallen` bevat `{"feestdagen": n}`; bij n boven 0 komt één logregel `feestdag.aangevuld`. Op een nieuwe installatie is de tabel leeg tot de eerste run na `OPSCHOON_TIJDSTIP`; er is geen commando om haar met de hand te starten.
 
 ## Instellingen
 

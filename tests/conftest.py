@@ -162,6 +162,16 @@ def web_rol(web):
 
 
 @pytest.fixture
+def worker_app(omgeving, gemigreerde_db):
+    """Een tweede app als worker, op de databaseverbinding van de eigenaar, om taakrun te vullen."""
+    omgeving.setenv("DIENST", "worker")
+    omgeving.setenv("DATABASE_URL", gemigreerde_db)
+    app = create_app()
+    omgeving.setenv("DIENST", "web")
+    return app
+
+
+@pytest.fixture
 def maak_account(web, klok):
     """Maakt een volledig ingesteld account; geeft naam, wachtwoord en het TOTP-geheim."""
 

@@ -17,7 +17,17 @@ PROFIEL = frozenset(
     }
 )
 KIJKER_TOEGESTAAN = frozenset({"web.start", "inloggen.uitloggen"}) | PROFIEL
-BEWERKER_TOEGESTAAN = KIJKER_TOEGESTAAN | frozenset()  # eigen endpoints volgen met de planning
+# Vakanties, evenementen en feestdagen (M2-06). De wekelijkse tochten (`gegevens.tocht_*`) staan hier
+# bewust niet: alleen de beheerder, ook voor de lijst. Een feestdag voegt alleen de worker toe.
+VASTE_GEGEVENS = frozenset(
+    {
+        f"gegevens.{soort}_{actie}"
+        for soort in ("vakantie", "evenement")
+        for actie in ("lijst", "toevoegen", "wijzigen", "verwijderen")
+    }
+    | {f"gegevens.feestdag_{actie}" for actie in ("lijst", "wijzigen", "verwijderen")}
+)
+BEWERKER_TOEGESTAAN = KIJKER_TOEGESTAAN | VASTE_GEGEVENS  # meer volgt met M2-07 en M2-08
 
 
 def mag(rol, endpoint):

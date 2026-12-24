@@ -1,4 +1,5 @@
-"""De worker (ADR-007): `flask taken draai`. De taak `ideeen` komt met de activiteiten."""
+"""De worker (ADR-007): `flask taken draai`. De taak `ideeen` vult nu alleen feestdagen aan; M2-07
+voegt de ideeën toe."""
 
 import logging
 import signal
@@ -11,6 +12,7 @@ from flask.cli import AppGroup
 from sqlalchemy import func, select, text
 from sqlalchemy.dialects.postgresql import insert
 
+from app.domein.feestdagen import vul_aan
 from app.domein.opschoning import schoon_op
 from app.models import Taakrun, db
 
@@ -20,6 +22,7 @@ logger = logging.getLogger(__name__)
 RONDE_SECONDEN = 15
 MAX_LEEFTIJD = timedelta(minutes=2)  # ADR-010: hartslag jonger dan 2 minuten
 SLEUTEL_OPSCHONING = 1  # advisory lock (ADR-007)
+SLEUTEL_IDEEEN = 2
 # Vaste omschrijving: nooit de tekst van de uitzondering (ADR-010).
 FOUT = "Taak mislukt, zie het containerlog"
 
@@ -72,27 +75,28 @@ def draai_taak(naam, sleutel, werk, klok, aan_de_beurt=lambda: True):
             slot.scalar(text("SELECT pg_advisory_unlock(:k)"), {"k": sleutel})
 
 
-def opschoning_aan_de_beurt(nu, tijdstip):
-    """Na het tijdstip, en vandaag nog geen run; een mislukte run telt mee (ADR-007)."""
+def taak_aan_de_beurt(taak, nu, tijdstip):
+    """Na het tijdstip, en vandaag nog geen run van deze taak; een mislukte run telt mee (ADR-007)."""
     if nu.time() < tijdstip:
         return False
     begin = datetime.combine(nu.date(), time.min, tzinfo=nu.tzinfo)
     return not db.session.scalar(
-        select(func.count()).where(Taakrun.taak == "opschoning", Taakrun.gestart_op >= begin)
+        select(func.count()).where(Taakrun.taak == taak, Taakrun.gestart_op >= begin)
     )
 
 
 def ronde(klok, tijdstip):
-    """Eén ronde: hartslag en, als het tijd is, de opschoning. Een fout houdt de lus niet tegen."""
+    """Eén ronde: hartslag en, als het tijd is, de opschoning en daarna `ideeen`. Een fout houdt de
+    lus niet tegen."""
     try:
         hartslag(klok())
-        draai_taak(
-            "opschoning",
-            SLEUTEL_OPSCHONING,
-            schoon_op,
-            klok,
-            lambda: opschoning_aan_de_beurt(klok(), tijdstip),
-        )
+        for naam, sleutel, werk in (
+            ("opschoning", SLEUTEL_OPSCHONING, schoon_op),
+            ("ideeen", SLEUTEL_IDEEEN, vul_aan),
+        ):
+            draai_taak(
+                naam, sleutel, werk, klok, lambda n=naam: taak_aan_de_beurt(n, klok(), tijdstip)
+            )
     except Exception as fout:  # noqa: BLE001 - de lus mag door geen enkele fout stoppen
         db.session.rollback()
         logger.error("Ronde van de worker mislukt (%s)", type(fout).__name__)

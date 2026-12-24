@@ -25,16 +25,6 @@ NU = datetime(2026, 12, 23, 12, 0, tzinfo=UTC)
 NEPGEHEIM = "nepgeheim-9f3k2-niet-tonen"
 
 
-@pytest.fixture
-def worker_app(omgeving, gemigreerde_db):
-    """Een tweede app als worker, op de databaseverbinding van de eigenaar, om taakrun te vullen."""
-    omgeving.setenv("DIENST", "worker")
-    omgeving.setenv("DATABASE_URL", gemigreerde_db)
-    app = create_app()
-    omgeving.setenv("DIENST", "web")
-    return app
-
-
 def inloggen_als(web, maak_account, klok, naam, rol):
     account = maak_account(naam, rol)
     klok.vooruit(seconds=60)  # de code van het instellen is gebruikt; een nieuwe tijdstap is nodig

@@ -6,6 +6,8 @@ Per versie de wijzigingen, gelijk aan de releasenotes op GitHub (https://github.
 
 **Nieuw**
 - Planregels (`app/planregels/`, #32): feestdagen en lange weekenden per jaar, de vormen `maanddag`, `relatief`, `reeks` en `datum`, overslaan van vakanties en lange weekenden, cursus- en trainingslessen en wekelijkse tochten in de zomertijd. Nog zonder scherm; dat volgt met M2-07.
+- Vaste gegevens (#33): bewerker en beheerder voegen vakanties en evenementen toe, wijzigen en verwijderen ze en passen feestdagen aan; alleen de beheerder stelt wekelijkse tochten in. Een rij uit de import die je wijzigt of verwijdert, blijft bij een volgende lezing zoals ze is (herkomst `aangepast` of `verwijderd`). Elke wijziging komt als `vakantie.*`, `evenement.*`, `feestdag.*` of `tocht.*` in het log. Migratie 0008 maakt de tabellen en geeft `planner_web` en `planner_taken` hun rechten.
+- De worker draait de taak `ideeen`, voorlopig alleen om feestdagen aan te vullen tot 18 maanden vooruit (`feestdag.aangevuld` in het log).
 
 **Gewijzigd**
 - `/status` waarschuwt als `TOTP_SLEUTEL` niet past bij opgeslagen TOTP-geheimen, met alleen het aantal accounts. Inloggen blijft ongewijzigd (#19).

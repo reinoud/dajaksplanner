@@ -4,7 +4,7 @@ Alleen een beheerder ziet het technische log en de statuspagina. Bewerkers en ki
 
 ## Technisch log (`/log`)
 
-Het technische log toont wat er met accounts en de worker gebeurt: uitnodigingen, inlogs, blokkades, rolwijzigingen en de dagelijkse opschoning. Wijzigingen aan de planning komen met de activiteiten in een eigen planningslog.
+Het technische log toont wat er met accounts en de worker gebeurt: uitnodigingen, inlogs, blokkades, rolwijzigingen en de dagelijkse opschoning. Wijzigingen aan vakanties, evenementen, feestdagen en tochten staan wel in het log, maar het planningslog als scherm volgt met M2-08.
 
 - De nieuwste regel staat bovenaan. Elke pagina heeft 50 regels; **Ouder** en **Nieuwer** bladeren.
 - Een regel toont tijdstip (in de tijdzone van de installatie), wie het deed, de actie, de verwijzingen (zoals `gebruiker:4`) en de gegevens met oud en nieuw. Een wachtwoord, TOTP-geheim, token of organisator staat nooit in het log, alleen "gewijzigd".

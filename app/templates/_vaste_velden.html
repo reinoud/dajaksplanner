@@ -1,0 +1,15 @@
+{% macro veld(v, invoer, fouten, voorvoegsel) %}
+{% set id = voorvoegsel ~ '-' ~ v.naam %}
+<div class="ds-field">
+  <label class="ds-field__label" for="{{ id }}">{{ v.label }}</label>
+  {% if v.type == 'select' %}
+  <select class="dj-select" id="{{ id }}" name="{{ v.naam }}" required{% if fouten[v.naam] %} aria-invalid="true" aria-describedby="{{ id }}-fout"{% endif %}>
+    <option value="" disabled{% if not invoer.get(v.naam) %} selected{% endif %}>Kies</option>
+    {% for waarde, label in v.opties.items() %}<option value="{{ waarde }}"{% if invoer.get(v.naam) == waarde %} selected{% endif %}>{{ label }}</option>{% endfor %}
+  </select>
+  {% else %}
+  <input class="ds-input" id="{{ id }}" name="{{ v.naam }}" type="{{ v.type }}" value="{{ invoer.get(v.naam, '') }}" required{% if v.type == 'text' %} maxlength="100"{% endif %}{% if fouten[v.naam] %} aria-invalid="true" aria-describedby="{{ id }}-fout"{% endif %}>
+  {% endif %}
+  {% if fouten[v.naam] %}<p class="ds-field__error" id="{{ id }}-fout">{{ fouten[v.naam] }}</p>{% endif %}
+</div>
+{% endmacro %}

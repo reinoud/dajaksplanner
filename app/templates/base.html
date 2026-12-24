@@ -14,6 +14,14 @@
   <header class="dj-header">
     <div class="dj-container dj-header__bar">
       <a class="dj-logo" href="{{ url_for('web.start') }}">Dajaks jaarplanner</a>
+      {% if gebruiker and gebruiker.rol in ('beheerder', 'bewerker') %}
+      <nav aria-label="Vaste gegevens">
+        <a href="{{ url_for('gegevens.vakantie_lijst') }}">Vakanties</a>
+        <a href="{{ url_for('gegevens.evenement_lijst') }}">Evenementen</a>
+        <a href="{{ url_for('gegevens.feestdag_lijst') }}">Feestdagen</a>
+        {% if gebruiker.rol == 'beheerder' %}<a href="{{ url_for('gegevens.tocht_lijst') }}">Tochten</a>{% endif %}
+      </nav>
+      {% endif %}
       {% if gebruiker and gebruiker.rol == 'beheerder' %}
       <nav aria-label="Beheer">
         <a href="{{ url_for('gebruikers.lijst') }}">Accounts</a>

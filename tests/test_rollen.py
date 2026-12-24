@@ -69,6 +69,13 @@ def test_route_buiten_de_lijsten_geeft_403_voor_kijker_en_bewerker(web, maak_acc
     assert {"/log", "/status", "/status.json"} <= {regel.rule for regel in buiten}
     # Profiel en de passkeyroutes zijn bewust open (M1-06) en staan dus niet in de gesloten lijst.
     assert not {r.rule for r in buiten} & {"/profiel", "/profiel/intrekken", "/inloggen/passkey"}
+    # De vaste gegevens (M2-06): voor de bewerker open behalve de tochten; de kijker mag niets.
+    regels_per_rol = {rol: {r.rule for r in lijst} for rol, lijst in buiten_per_rol.items()}
+    assert {"/vakanties", "/evenementen", "/feestdagen", "/wekelijkse-tochten"} <= regels_per_rol[
+        "kijker"
+    ]
+    assert "/vakanties" not in regels_per_rol["bewerker"]
+    assert {"/wekelijkse-tochten", "/wekelijkse-tochten/<int:rij_id>"} <= regels_per_rol["bewerker"]
     for rol, client in clients.items():
         for regel in buiten_per_rol[rol]:
             for methode in sorted(regel.methods):  # ook HEAD en OPTIONS
@@ -99,6 +106,22 @@ def test_elk_endpoint_in_de_lijsten_bestaat(omgeving):
     assert rollen.BEWERKER_TOEGESTAAN | rollen.KIJKER_TOEGESTAAN <= endpoints
     assert OPEN | ZONDER_SESSIE <= endpoints  # ook de open routes (inloggen, passkeys) bestaan
     assert rollen.KIJKER_TOEGESTAAN <= rollen.BEWERKER_TOEGESTAAN
+
+
+def test_de_bewerker_mag_de_vaste_gegevens_maar_geen_wekelijkse_tochten(omgeving):
+    endpoints = {r.endpoint for r in create_app().url_map.iter_rules()}
+    gegevens = {e for e in endpoints if e.startswith("gegevens.")}
+
+    assert {e for e in gegevens if "tocht" in e} == {
+        f"gegevens.tocht_{a}" for a in ("lijst", "toevoegen", "wijzigen", "verwijderen")
+    }
+    assert rollen.VASTE_GEGEVENS == {e for e in gegevens if "tocht" not in e}
+    assert rollen.VASTE_GEGEVENS <= rollen.BEWERKER_TOEGESTAAN
+    assert not rollen.VASTE_GEGEVENS & rollen.KIJKER_TOEGESTAAN
+    for e in gegevens:
+        assert rollen.mag("beheerder", e)
+        assert not rollen.mag("kijker", e)
+        assert rollen.mag("bewerker", e) == ("tocht" not in e)
 
 
 def test_mag_per_rol():

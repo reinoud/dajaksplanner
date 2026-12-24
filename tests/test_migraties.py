@@ -162,3 +162,61 @@ def test_een_account_verwijderen_neemt_de_passkeys_mee_op_databaseniveau(gemigre
         c.execute(text("DELETE FROM gebruiker"))
         assert c.scalar(text("SELECT count(*) FROM passkey")) == 0
     engine.dispose()
+
+
+def test_vaste_gegevens_rechten_en_de_downgrade_naar_0007(alembic_config):
+    url = alembic_config.get_main_option("sqlalchemy.url")
+    tabel = "SELECT has_table_privilege(:rol, :tabel, :recht)"
+    kolom = "SELECT has_column_privilege(:rol, :tabel, :kolom, :recht)"
+    rechten = {  # (rol, tabel) -> de rechten op de hele tabel
+        ("planner_web", "vakantie"): {"SELECT", "DELETE"},
+        ("planner_web", "evenement"): {"SELECT", "DELETE"},
+        ("planner_web", "wekelijkse_tocht"): {"SELECT", "INSERT", "UPDATE", "DELETE"},
+        ("planner_web", "feestdag"): {"SELECT"},
+        ("planner_taken", "vakantie"): {"SELECT"},
+        ("planner_taken", "evenement"): {"SELECT"},
+        ("planner_taken", "wekelijkse_tocht"): {"SELECT"},
+        ("planner_taken", "feestdag"): {"SELECT", "INSERT"},
+    }
+    command.upgrade(alembic_config, "0008")
+    engine = create_engine(url)
+    with engine.connect() as c:
+        for (rol, naam), toegestaan in rechten.items():
+            for recht in ("SELECT", "INSERT", "UPDATE", "DELETE"):
+                gevraagd = c.scalar(text(tabel), {"rol": rol, "tabel": naam, "recht": recht})
+                assert gevraagd is (recht in toegestaan), (rol, naam, recht)
+        for naam, kolommen, recht in (
+            ("vakantie", ("naam", "van", "tot", "herkomst"), "UPDATE"),
+            ("evenement", ("naam", "van", "tot", "zeker", "herkomst"), "UPDATE"),
+            ("feestdag", ("naam", "datum", "herkomst"), "UPDATE"),
+            ("vakantie", ("naam", "van", "tot", "herkomst"), "INSERT"),
+            ("evenement", ("naam", "van", "tot", "zeker", "herkomst"), "INSERT"),
+        ):
+            for kol in kolommen:
+                waarden = {"rol": "planner_web", "tabel": naam, "kolom": kol, "recht": recht}
+                assert c.scalar(text(kolom), waarden), waarden
+        for naam, kol, recht in (
+            ("vakantie", "bron_sleutel", "UPDATE"),
+            ("evenement", "bron_sleutel", "UPDATE"),
+            ("vakantie", "bron_sleutel", "INSERT"),
+            ("evenement", "bron_sleutel", "INSERT"),
+            ("feestdag", "jaar", "UPDATE"),
+            ("feestdag", "soort", "UPDATE"),
+        ):
+            waarden = {"rol": "planner_web", "tabel": naam, "kolom": kol, "recht": recht}
+            assert not c.scalar(text(kolom), waarden), waarden
+
+    command.downgrade(alembic_config, "0007")
+
+    with engine.connect() as c:
+        assert not {"vakantie", "evenement", "feestdag", "wekelijkse_tocht"} & set(
+            inspect(c).get_table_names()
+        )
+        # Zonder tabel bestaat er geen recht meer: PostgreSQL meldt dat de relatie ontbreekt.
+        for rol, naam in rechten:
+            with pytest.raises(ProgrammingError, match=f'relation "{naam}" does not exist'):
+                c.scalar(text(tabel), {"rol": rol, "tabel": naam, "recht": "SELECT"})
+            c.rollback()
+    with engine.connect() as c:  # de rechten van de eerdere migratie blijven
+        assert c.scalar(text(tabel), {"rol": "planner_web", "tabel": "passkey", "recht": "INSERT"})
+    engine.dispose()

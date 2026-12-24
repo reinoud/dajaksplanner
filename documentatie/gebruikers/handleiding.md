@@ -8,6 +8,20 @@ Wat de planner gaat doen, staat in de `README.md` in de root. Wat er nu werkt, s
 
 De planner rekent datums uit volgens vaste regels. Het scherm om ze te gebruiken volgt met M2-07.
 
+## Vakanties, evenementen, feestdagen en tochten
+
+Bewerkers en beheerders zien bovenaan **Vakanties**, **Evenementen** en **Feestdagen**; alleen de beheerder ziet **Tochten**. Kijkers zien deze gegevens straks in de kalender (volgt met M2-08).
+
+**Toevoegen.** Vul bij Vakanties of Evenementen het formulier in en kies **Toevoegen**. Je geeft een naam en een begin- en einddatum (beide dagen tellen mee); bij een evenement kies je ook zeker of geschat. Klopt een veld niet, bijvoorbeeld een einddatum voor de begindatum, dan staat de uitleg bij dat veld en bewaart de planner niets.
+
+**Wijzigen en verwijderen.** Kies **Wijzigen** in de rij en daarna **Opslaan**. Bij **Verwijderen** bevestig je met de knop met de naam erop. Een rij die je zelf toevoegde (herkomst Hand) verdwijnt echt. Een rij die uit de import komt (volgt met milestone 3) telt na een wijziging als Aangepast, en een verwijderde rij blijft weg: een volgende lezing overschrijft ze niet.
+
+**Feestdagen.** De worker voegt elke nacht de ontbrekende feestdagen toe, tot 18 maanden vooruit. Zelf toevoegen kan niet. Wijzig je naam of datum (binnen hetzelfde jaar), dan blijft dat zo. De lijsten tonen rijen vanaf 1 januari van dit jaar.
+
+**Tochten (beheerder).** Vul naam, weekdag, begin, eind en periode in: het hele jaar of alleen in de zomertijd. De kalender toont ze als achtergrond (volgt met M2-08).
+
+Elke wijziging staat met oud en nieuw in het log; het scherm voor het planningslog volgt met M2-08.
+
 ## Account instellen en inloggen
 
 Een beheerder maakt je account aan en geeft je een link. De link werkt één keer en 24 uur. Je kiest een passkey, of een wachtwoord met een authenticator-app op je telefoon, zoals Google Authenticator of Microsoft Authenticator. De andere methode voeg je later toe in Profiel (zie hieronder). Een passkey is de veiligste keuze: je gebruikt de vingerafdruk, het gezicht of de pincode van je apparaat en hoeft niets te onthouden.
@@ -55,12 +69,13 @@ Elk account heeft één rol. De beheerder wijst de rol toe (zie Accounts beheren
 | Inloggen, de startpagina openen en uitloggen | ja | ja | ja |
 | Kalender, lijst met mogelijkheden en dashboard bekijken | ja | ja | ja |
 | Eigen inlogmethodes beheren in Profiel | ja | ja | ja |
-| Activiteiten plannen en wijzigen, vaste activiteiten, evenementen en vakanties aanpassen | nee | ja | ja |
+| Activiteiten plannen en wijzigen, vaste activiteiten aanpassen | nee | ja | ja |
+| Vakanties, evenementen en feestdagen aanpassen | nee | ja | ja |
 | Planningslog bekijken | nee | ja | ja |
 | Wekelijkse tochten instellen, concepten naar WordPress zetten | nee | nee | ja |
 | Accounts, tokens, technisch log en status | nee | nee | ja |
 
-Nu werken de startpagina, Profiel en uitloggen voor iedereen, en Accounts, het technische log en de status voor de beheerder (`documentatie/beheer/log-en-status.md`). De kalender en de andere onderdelen volgen met latere stories; een onderdeel is voor bewerkers en kijkers pas open als het bewust voor hun rol is vrijgegeven.
+Nu werken de startpagina, Profiel en uitloggen voor iedereen, Vakanties, Evenementen en Feestdagen voor bewerker en beheerder, en Tochten, Accounts, het technische log en de status voor de beheerder (`documentatie/beheer/log-en-status.md`). De kalender en de andere onderdelen volgen met latere stories; een onderdeel is voor bewerkers en kijkers pas open als het bewust voor hun rol is vrijgegeven.
 
 ## Accounts beheren (beheerders)
 
