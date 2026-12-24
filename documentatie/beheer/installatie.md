@@ -13,10 +13,10 @@ De planner draait achter een gedeelde Traefik, naast andere applicaties op dezel
 
 ## Databaserollen
 
-De webapplicatie en de worker gebruiken elk een eigen databaserol met alleen de rechten die ze nodig hebben (ADR-006, ADR-007). `planner_web` mag het log lezen en aanvullen, `planner_taken` mag het ook opschonen. De eigenaar `planner` wordt alleen door `migrate` gebruikt.
+De webapplicatie en de worker gebruiken elk een eigen databaserol met alleen de rechten die ze nodig hebben (ADR-006, ADR-007). `planner_web` mag het log lezen en aanvullen, `planner_taken` mag het ook opschonen. De eigenaar `planner` is een gewone rol, geen superuser, en wordt alleen door `migrate` gebruikt. De superuser `postgres` is alleen voor `docker/db-init.sh`; alleen de dienst `db` krijgt zijn wachtwoord.
 
-- Zet in `.env` `DB_WEB_WACHTWOORD` en `DB_TAKEN_WACHTWOORD`, elk met `openssl rand -hex 32` (alleen letters en cijfers).
-- Bij een lege database maakt `docker/db-init.sh` de rollen. Heeft de server al een database, voer dan na het bijwerken van `.env` eenmalig uit: `docker compose exec db sh /docker-entrypoint-initdb.d/rollen.sh`. Het script maakt ontbrekende rollen aan en zet de wachtwoorden opnieuw.
+- Zet in `.env` `DB_SUPERUSER_WACHTWOORD`, `POSTGRES_PASSWORD` (de eigenaar `planner`), `DB_WEB_WACHTWOORD` en `DB_TAKEN_WACHTWOORD`, elk een eigen waarde met `openssl rand -hex 32` (alleen letters en cijfers).
+- Bij een lege database maakt `docker/db-init.sh` de rollen. Heeft de server al een database, voer dan na het bijwerken van `.env` eenmalig uit: `docker compose exec db sh /docker-entrypoint-initdb.d/rollen.sh`. Het script maakt ontbrekende rollen aan, zet de wachtwoorden opnieuw en maakt `planner` eigenaar van de database. Een bestaand volume waarin `planner` de superuser is, kun je niet omzetten: PostgreSQL staat niet toe dat de rol waarmee het volume is gemaakt zijn superuserrecht verliest. Maak dan een nieuw volume en zet de gegevens over met `pg_dump`.
 - Draai de rollen vóór de migratie. De migratie zet de rechten en stopt als een rol ontbreekt.
 
 ## Eerste beheerder en inloggen

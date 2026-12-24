@@ -10,6 +10,7 @@ Per versie de wijzigingen, gelijk aan de releasenotes op GitHub (https://github.
 **Gewijzigd**
 - `/status` waarschuwt als `TOTP_SLEUTEL` niet past bij opgeslagen TOTP-geheimen, met alleen het aantal accounts. Inloggen blijft ongewijzigd (#19).
 - Opnieuw uitnodigen houdt de rol van het account. Een uitnodiging met een andere rol wordt geweigerd; de rol wijzigt alleen via de rolkeuze bij Alle accounts, met een logregel `gebruiker.rol_gewijzigd` (#22).
+- `planner` is een gewone eigenaar zonder superuser, CREATEROLE en CREATEDB. Een aparte superuser `postgres`, met het nieuwe `DB_SUPERUSER_WACHTWOORD`, is alleen voor `docker/db-init.sh`. Een bestaand lokaal volume moet opnieuw worden gemaakt (zie `documentatie/beheer/lokaal-starten.md`). CI en tests loggen in als `postgres` (#28).
 
 **Onderhoud**
 - Dependabot stelt wekelijks, na een cooldown van 14 dagen, updates voor van Python-pakketten, GitHub-actions en de images op een digest (#27).

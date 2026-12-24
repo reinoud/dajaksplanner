@@ -4,11 +4,53 @@ import pytest
 from alembic import command
 from alembic.script import ScriptDirectory
 from sqlalchemy import create_engine, inspect, text
+from sqlalchemy.engine import make_url
 from sqlalchemy.exc import ProgrammingError
+
+EIGENAAR = "planner_eigenaar_test"
+
+
+@pytest.fixture
+def alembic_config_eigenaar(alembic_config):
+    """Alembic als gewone eigenaar van de testdatabase: een rol zonder superuser, zoals `planner`."""
+    url = make_url(alembic_config.get_main_option("sqlalchemy.url"))
+    beheer = create_engine(url, isolation_level="AUTOCOMMIT")  # de superuser van TEST_DATABASE_URL
+    with beheer.connect() as c:
+        if not c.scalar(text("SELECT 1 FROM pg_roles WHERE rolname = :n"), {"n": EIGENAAR}):
+            c.execute(text(f"CREATE ROLE {EIGENAAR}"))
+        c.execute(
+            text(
+                f"ALTER ROLE {EIGENAAR} LOGIN NOSUPERUSER NOCREATEROLE NOCREATEDB"
+                " PASSWORD 'alleen-voor-de-test'"
+            )
+        )
+        c.execute(text(f'ALTER DATABASE "{url.database}" OWNER TO {EIGENAAR}'))
+        c.execute(text(f"ALTER SCHEMA public OWNER TO {EIGENAAR}"))
+    eigenaar_url = url.set(username=EIGENAAR, password="alleen-voor-de-test")
+    alembic_config.set_main_option("sqlalchemy.url", eigenaar_url.render_as_string(False))
+    yield alembic_config
+    with beheer.connect() as c:
+        c.execute(text(f'REASSIGN OWNED BY {EIGENAAR} TO "{url.username}"'))
+        c.execute(text(f'ALTER DATABASE "{url.database}" OWNER TO "{url.username}"'))
+    beheer.dispose()
 
 
 def test_er_is_een_head(alembic_config):
     assert len(ScriptDirectory.from_config(alembic_config).get_heads()) == 1
+
+
+def test_elke_migratie_gaat_heen_en_terug_als_gewone_eigenaar(alembic_config_eigenaar):
+    url = alembic_config_eigenaar.get_main_option("sqlalchemy.url")
+    command.upgrade(alembic_config_eigenaar, "head")
+    command.downgrade(alembic_config_eigenaar, "base")
+    command.upgrade(alembic_config_eigenaar, "head")
+    engine = create_engine(url)
+    with engine.connect() as c:
+        rol = "SELECT rolsuper OR rolcreaterole OR rolcreatedb FROM pg_roles WHERE rolname = current_user"
+        assert c.scalar(text(rol)) is False  # de test draait echt zonder die rechten
+        vreemd = "SELECT count(*) FROM pg_tables WHERE schemaname = 'public' AND tableowner <> current_user"
+        assert c.scalar(text(vreemd)) == 0
+    engine.dispose()
 
 
 def test_downgrade_haalt_de_tabellen_weg(alembic_config):
