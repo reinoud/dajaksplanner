@@ -13,6 +13,9 @@
   <header class="dj-header">
     <div class="dj-container dj-header__bar">
       <a class="dj-logo" href="{{ url_for('web.start') }}">Dajaks jaarplanner</a>
+      {% if gebruiker and gebruiker.rol == 'beheerder' %}
+      <a href="{{ url_for('gebruikers.lijst') }}">Accounts</a>
+      {% endif %}
       {% if gebruiker %}
       <form class="dj-row" method="post" action="{{ url_for('inloggen.uitloggen') }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

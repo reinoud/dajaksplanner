@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block titel %}Handeling afronden · Dajaks jaarplanner{% endblock %}
+{% block inhoud %}
+<section class="dj-section">
+  <h1 class="dj-section__title">Handeling afronden</h1>
+  <p>Je bent opnieuw ingelogd. Je wilde: <strong>{{ wat }}</strong>, voor <strong>{{ doel }}</strong>{% if rol %}, met de rol <strong>{{ rol }}</strong>{% endif %}.</p>
+  <form class="ds-row" method="post" action="{{ url_for('gebruikers.hervat') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" class="ds-btn ds-btn--primary">Uitvoeren</button>
+    <a href="{{ url_for('gebruikers.lijst') }}">Annuleren</a>
+  </form>
+</section>
+{% endblock %}

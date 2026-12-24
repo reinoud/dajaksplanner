@@ -53,3 +53,21 @@ def test_downgrade_naar_0002_haalt_challenges_en_hartslag_weg(alembic_config):
         recht = "SELECT has_column_privilege('planner_taken', 'taakrun', 'status', 'UPDATE')"
         assert c.scalar(text(recht)) is False
     engine.dispose()
+
+
+def test_downgrade_naar_0004_haalt_actief_en_het_verwijderrecht_weg(alembic_config):
+    url = alembic_config.get_main_option("sqlalchemy.url")
+    recht = "SELECT has_table_privilege('planner_web', 'gebruiker', :recht)"
+    command.upgrade(alembic_config, "head")
+    engine = create_engine(url)
+    with engine.connect() as c:
+        assert c.scalar(text(recht), {"recht": "DELETE"}) is True
+        assert "actief" in {k["name"] for k in inspect(engine).get_columns("gebruiker")}
+
+    command.downgrade(alembic_config, "0004")
+
+    with engine.connect() as c:
+        assert c.scalar(text(recht), {"recht": "DELETE"}) is False
+        assert c.scalar(text(recht), {"recht": "UPDATE"}) is True  # het recht van 0004 blijft
+        assert "actief" not in {k["name"] for k in inspect(engine).get_columns("gebruiker")}
+    engine.dispose()

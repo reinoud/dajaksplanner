@@ -62,18 +62,31 @@ def _met_naam(naam):
     return func.lower(Gebruiker.naam) == naam.strip().lower()
 
 
-def _actor(gebruiker):
+def actor_van(gebruiker):
+    """Het account als actor voor het log."""
     return log.Actor("account", gebruiker.id, gebruiker.naam)
 
 
 # Uitnodigen
 
 
+def _nieuwe_code(gebruiker):
+    """Zet een nieuwe eenmalige code voor dit account (een oude vervalt) en geeft de code terug."""
+    code = secrets.token_urlsafe(32)
+    uitnodiging = db.session.get(Uitnodiging, gebruiker.id)
+    if uitnodiging is None:
+        uitnodiging = Uitnodiging(gebruiker_id=gebruiker.id)
+        db.session.add(uitnodiging)
+    uitnodiging.code_hash = hash_code(code)
+    uitnodiging.verloopt_op = nu() + UITNODIGING_GELDIG
+    return code
+
+
 def uitnodigen(naam, rol, actor):
     """Maakt een account zonder inlogmethode en geeft de eenmalige code terug.
 
     Bestaat de naam al zonder ingestelde methode, dan vervangt de nieuwe code de oude. Een account
-    met een methode weigert: herstel komt met M1-05.
+    met een methode weigert: daarvoor is herstellen. Een geblokkeerd account weigert ook.
     """
     naam = naam.strip()
     if rol not in ROLLEN:
@@ -82,20 +95,18 @@ def uitnodigen(naam, rol, actor):
         raise AccountFout("De naam is 2 tot 100 tekens lang en bevat geen stuurtekens.")
     gebruiker = db.session.scalar(select(Gebruiker).where(_met_naam(naam)).with_for_update())
     if gebruiker and gebruiker.wachtwoordhash:
-        raise AccountFout("Deze naam heeft al een account met een inlogmethode.")
+        raise AccountFout(
+            "Deze naam heeft al een account met een inlogmethode. Gebruik Herstellen."
+        )
+    if gebruiker and not gebruiker.actief:
+        raise AccountFout("Dit account is geblokkeerd. Deblokkeer het eerst.")
     if gebruiker:
         gebruiker.rol = rol
     else:
         gebruiker = Gebruiker(naam=naam, rol=rol)
         db.session.add(gebruiker)
         db.session.flush()
-    code = secrets.token_urlsafe(32)
-    uitnodiging = db.session.get(Uitnodiging, gebruiker.id)
-    if uitnodiging is None:
-        uitnodiging = Uitnodiging(gebruiker_id=gebruiker.id)
-        db.session.add(uitnodiging)
-    uitnodiging.code_hash = hash_code(code)
-    uitnodiging.verloopt_op = nu() + UITNODIGING_GELDIG
+    code = _nieuwe_code(gebruiker)
     log.schrijf(actor, "gebruiker.uitgenodigd", [f"gebruiker:{gebruiker.id}"], {"rol": rol})
     try:
         db.session.commit()
@@ -186,7 +197,7 @@ def instellen(code, wachtwoord, herhaling, totp_code):
     gebruiker.laatste_totp_stap = stap
     db.session.delete(db.session.get(Uitnodiging, gebruiker.id))
     log.schrijf(
-        _actor(gebruiker),
+        actor_van(gebruiker),
         "gebruiker.ingelogd",
         [f"gebruiker:{gebruiker.id}"],
         {"methode": "uitnodiging"},
@@ -217,7 +228,7 @@ def inloggen(naam, wachtwoord, code):
     if not bekend:
         db.session.rollback()
         return None
-    if gebruiker.geblokkeerd_tot is not None and gebruiker.geblokkeerd_tot > nu():
+    if not gebruiker.actief or (gebruiker.geblokkeerd_tot and gebruiker.geblokkeerd_tot > nu()):
         db.session.rollback()
         return None
     stap = None
@@ -235,7 +246,7 @@ def inloggen(naam, wachtwoord, code):
     gebruiker.laatste_totp_stap = stap
     gebruiker.mislukte_pogingen = 0
     log.schrijf(
-        _actor(gebruiker),
+        actor_van(gebruiker),
         "gebruiker.ingelogd",
         [f"gebruiker:{gebruiker.id}"],
         {"methode": "wachtwoord"},
@@ -250,7 +261,7 @@ def _mislukt(gebruiker):
         gebruiker.mislukte_pogingen = 0
         gebruiker.geblokkeerd_tot = nu() + VERGRENDELTIJD
         log.schrijf(
-            _actor(gebruiker),
+            actor_van(gebruiker),
             "gebruiker.vergrendeld",
             [f"gebruiker:{gebruiker.id}"],
             {"minuten": int(VERGRENDELTIJD.total_seconds() // 60)},
@@ -259,8 +270,119 @@ def _mislukt(gebruiker):
 
 
 def gebruiker_voor_sessie(gebruiker_id, sessieversie):
-    """Het account bij een sessie, of None als het weg is of de sessieversie niet meer klopt."""
+    """Het account bij een sessie, of None als het weg of geblokkeerd is of de sessieversie niet klopt."""
     gebruiker = db.session.get(Gebruiker, gebruiker_id)
-    if gebruiker is None or gebruiker.sessieversie != sessieversie:
+    if gebruiker is None or not gebruiker.actief or gebruiker.sessieversie != sessieversie:
         return None
     return gebruiker
+
+
+# Accounts beheren (ADR-001, ADR-015). Elke functie hieronder vergrendelt eerst alle accounts en
+# controleert onder dat slot dat de actor nog een actieve beheerder is.
+
+
+def _kan_beheren(gebruiker):
+    """Een actieve beheerder die kan inloggen. Passkeys tellen mee zodra M1-06 ze toevoegt."""
+    return (
+        gebruiker.actief and gebruiker.rol == "beheerder" and gebruiker.wachtwoordhash is not None
+    )
+
+
+def _weiger(tekst):
+    db.session.rollback()
+    raise AccountFout(tekst)
+
+
+def _vergrendel(actor, doel_id):
+    """Alle accounts op volgorde van id onder FOR UPDATE; geeft ze en het doelaccount.
+
+    Dezelfde volgorde voor elke aanroeper voorkomt een deadlock. Een tweede beheerder wacht tot de
+    eerste klaar is en ziet dan de nieuwe stand (populate_existing ververst al geladen objecten).
+    """
+    vraag = select(Gebruiker).order_by(Gebruiker.id).with_for_update()
+    alle = {g.id: g for g in db.session.scalars(vraag.execution_options(populate_existing=True))}
+    # De CLI (iemand met servertoegang) is geen account en hoeft geen beheerder te zijn.
+    if actor.soort == "account" and not (actor.id in alle and _kan_beheren(alle[actor.id])):
+        _weiger("Je bent geen actieve beheerder meer.")
+    if doel_id not in alle:
+        _weiger("Dit account bestaat niet meer.")
+    return alle, alle[doel_id]
+
+
+def rol_wijzigen(gebruiker_id, rol, actor):
+    """Zet de rol. Er blijft minstens één actieve beheerder die kan inloggen."""
+    if rol not in ROLLEN:
+        raise AccountFout("Kies een rol: beheerder, bewerker of kijker.")
+    alle, doel = _vergrendel(actor, gebruiker_id)
+    if doel.rol == rol:
+        _weiger(f"{doel.naam} heeft al deze rol.")
+    oud, doel.rol = doel.rol, rol
+    if not any(_kan_beheren(g) for g in alle.values()):
+        _weiger("Er moet minstens één actieve beheerder blijven. Maak eerst een andere beheerder.")
+    log.schrijf(actor, "gebruiker.rol_gewijzigd", [f"gebruiker:{doel.id}"], {"rol": [oud, rol]})
+    db.session.commit()
+
+
+def _niet_zelf(doel, actor, wat):
+    if doel.id == actor.id:
+        _weiger(f"Je kunt je eigen account niet {wat}. Vraag een andere beheerder.")
+
+
+def blokkeren(gebruiker_id, actor):
+    """Blokkeert het account: geen inlog, sessies eindigen, een open uitnodiging vervalt."""
+    _, doel = _vergrendel(actor, gebruiker_id)
+    _niet_zelf(doel, actor, "blokkeren")
+    if not doel.actief:
+        _weiger(f"{doel.naam} is al geblokkeerd.")
+    doel.actief = False
+    doel.sessieversie += 1
+    uitnodiging = db.session.get(Uitnodiging, doel.id)
+    if uitnodiging:
+        db.session.delete(uitnodiging)
+    log.schrijf(actor, "gebruiker.geblokkeerd", [f"gebruiker:{doel.id}"])
+    db.session.commit()
+
+
+def deblokkeren(gebruiker_id, actor):
+    """Heft een blokkade op; het account heeft zijn inlogmethode nog."""
+    _, doel = _vergrendel(actor, gebruiker_id)
+    if doel.actief:
+        _weiger(f"{doel.naam} is niet geblokkeerd.")
+    doel.actief = True
+    log.schrijf(actor, "gebruiker.gedeblokkeerd", [f"gebruiker:{doel.id}"])
+    db.session.commit()
+
+
+def verwijderen(gebruiker_id, actor):
+    """Verwijdert het account echt. Zijn naam blijft in het log via `actor_naam` en `gegevens`."""
+    _, doel = _vergrendel(actor, gebruiker_id)
+    _niet_zelf(doel, actor, "verwijderen")
+    log.schrijf(
+        actor,
+        "gebruiker.verwijderd",
+        [f"gebruiker:{doel.id}"],
+        {"naam": doel.naam, "rol": doel.rol},
+    )
+    db.session.delete(doel)  # een open uitnodiging gaat mee (ON DELETE CASCADE)
+    db.session.commit()
+
+
+def herstellen(gebruiker_id, actor):
+    """Trekt de inlogmethodes en sessies in en geeft een eenmalige link, zoals een uitnodiging.
+
+    M1-06 voegt hier het intrekken van de passkeys van het account aan toe.
+    """
+    _, doel = _vergrendel(actor, gebruiker_id)
+    _niet_zelf(doel, actor, "herstellen")
+    if not doel.actief:
+        _weiger(f"{doel.naam} is geblokkeerd. Deblokkeer het eerst.")
+    doel.wachtwoordhash = None
+    doel.totp_geheim = None
+    doel.laatste_totp_stap = None
+    doel.mislukte_pogingen = 0
+    doel.geblokkeerd_tot = None
+    doel.sessieversie += 1
+    code = _nieuwe_code(doel)
+    log.schrijf(actor, "gebruiker.hersteld", [f"gebruiker:{doel.id}"])
+    db.session.commit()
+    return code

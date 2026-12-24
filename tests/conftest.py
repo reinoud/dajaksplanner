@@ -105,6 +105,17 @@ def als_rol(gemigreerde_db):
     engine.dispose()
 
 
+@pytest.fixture(autouse=True)
+def sluit_verbindingen():
+    """Na elke test sluit de pool van elke app die de test maakte; anders loopt de testdatabase
+    vol (in CI na zo'n 200 tests: too many clients)."""
+    yield
+    # shortcut: private lijst van Flask-SQLAlchemy 3.1; bij een update nagaan of hij er nog is.
+    for engines in list(db._app_engines.values()):
+        for engine in engines.values():
+            engine.dispose()
+
+
 @pytest.fixture
 def app(omgeving, lege_db):
     omgeving.setenv("DATABASE_URL", lege_db)

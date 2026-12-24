@@ -56,13 +56,17 @@ def test_route_buiten_de_lijsten_geeft_403_voor_kijker_en_bewerker(web, maak_acc
         if regel.endpoint not in ZONDER_SESSIE | OPEN | rollen.BEWERKER_TOEGESTAAN
     ]
 
-    assert [regel.rule for regel in buiten] == [TESTPAD]  # niet leeg, en geen vergeten route
+    # Niet leeg: het testpad en de accountroutes (M1-05) staan erin. Een vaste lijst zou bij elke
+    # nieuwe beheerdersroute breken; de dichtheid van elke route in `buiten` wordt hieronder bewezen.
+    assert TESTPAD in [regel.rule for regel in buiten]
+    assert any(regel.endpoint.startswith("gebruikers.") for regel in buiten)
     for rol, client in clients.items():
         for regel in buiten:
             for methode in sorted(regel.methods):  # ook HEAD en OPTIONS
-                antwoord = client.open(
-                    regel.rule, method=methode, headers={"X-CSRFToken": tokens[rol]}
-                )
+                pad = re.sub(
+                    r"<[^>]+>", "1", regel.rule
+                )  # een route met een id, zoals /gebruikers/1/rol
+                antwoord = client.open(pad, method=methode, headers={"X-CSRFToken": tokens[rol]})
                 assert antwoord.status_code == 403, (rol, methode, regel.rule)
 
 

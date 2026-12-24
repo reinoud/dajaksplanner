@@ -5,6 +5,7 @@ from datetime import datetime
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy import (
     BigInteger,
+    Boolean,
     CheckConstraint,
     DateTime,
     ForeignKey,
@@ -98,6 +99,8 @@ class Gebruiker(db.Model):
     geblokkeerd_tot: Mapped[datetime | None] = mapped_column(Tijdstip)
     # Hoger zetten beëindigt alle sessies van het account (ADR-001).
     sessieversie: Mapped[int] = mapped_column(server_default="0")
+    # Een geblokkeerd account (False) kan niet inloggen en zijn sessies eindigen.
+    actief: Mapped[bool] = mapped_column(Boolean, server_default=text("true"))
 
 
 class Uitnodiging(db.Model):

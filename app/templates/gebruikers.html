@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block titel %}Accounts · Dajaks jaarplanner{% endblock %}
+{% block inhoud %}
+<section class="dj-section">
+  <h1 class="dj-section__title">Accounts</h1>
+  {% for melding in meldingen %}
+  <div class="ds-notice ds-notice--success">
+    <span class="ds-notice__mark" aria-hidden="true">&#10003;</span>
+    <p class="ds-notice__body" role="status">{{ melding }}</p>
+  </div>
+  {% endfor %}
+  {% if fout %}
+  <div class="ds-notice ds-notice--danger">
+    <span class="ds-notice__mark" aria-hidden="true">!</span>
+    <p class="ds-notice__body" role="alert">{{ fout }}</p>
+  </div>
+  {% endif %}
+
+  <section class="dj-panel" aria-labelledby="uitnodigen-kop">
+    <h2 class="dj-panel__title" id="uitnodigen-kop">Account uitnodigen</h2>
+    <form class="ds-stack" method="post" action="{{ url_for('gebruikers.uitnodigen') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="ds-field">
+        <label class="ds-field__label" for="uitnodig-naam">Naam</label>
+        <input class="ds-input" id="uitnodig-naam" name="naam" type="text" value="{{ naam or '' }}" minlength="2" maxlength="100" required>
+      </div>
+      <div class="ds-field">
+        <label class="ds-field__label" for="uitnodig-rol">Rol</label>
+        <select class="dj-select" id="uitnodig-rol" name="rol" required>
+          <option value="" disabled{% if not rol %} selected{% endif %}>Kies een rol</option>
+          {% for r in rollen %}<option value="{{ r }}"{% if rol == r %} selected{% endif %}>{{ r|capitalize }}</option>{% endfor %}
+        </select>
+      </div>
+      <button type="submit" class="ds-btn ds-btn--primary">Uitnodigen</button>
+    </form>
+  </section>
+
+  <section class="dj-panel" aria-labelledby="accounts-kop">
+    <h2 class="dj-panel__title" id="accounts-kop">Alle accounts</h2>
+    <div class="ds-table-wrap">
+      <table class="ds-table">
+        <thead>
+          <tr><th scope="col">Naam</th><th scope="col">Rol</th><th scope="col">Status</th><th scope="col">Handelingen</th></tr>
+        </thead>
+        <tbody>
+          {% for a in rijen %}
+          <tr>
+            <th scope="row">{{ a.naam }}{% if a.id == eigen_id %} (jij){% endif %}</th>
+            <td>{{ a.rol|capitalize }}</td>
+            <td>{{ a.status }}</td>
+            <td>
+              <form class="ds-row" method="post" action="{{ url_for('gebruikers.rol', gid=a.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <label class="dj-sr-only" for="rol-{{ a.id }}">Rol van {{ a.naam }}</label>
+                <select class="dj-select" id="rol-{{ a.id }}" name="rol">
+                  {% for r in rollen %}<option value="{{ r }}"{% if a.rol == r %} selected{% endif %}>{{ r|capitalize }}</option>{% endfor %}
+                </select>
+                <button type="submit" class="ds-btn">Rol wijzigen</button>
+              </form>
+              {% if a.id != eigen_id %}
+              <div class="ds-row">
+                {% if a.actief %}
+                <form method="post" action="{{ url_for('gebruikers.blokkeren', gid=a.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="ds-btn">Blokkeren</button>
+                </form>
+                {% else %}
+                <form method="post" action="{{ url_for('gebruikers.deblokkeren', gid=a.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="ds-btn">Deblokkeren</button>
+                </form>
+                {% endif %}
+              </div>
+              {% if a.actief %}
+              <details class="dj-disclosure">
+                <summary>Herstellen</summary>
+                <p>Het wachtwoord en de authenticator-app van {{ a.naam }} werken daarna niet meer, en lopende sessies eindigen. {{ a.naam }} krijgt een link om opnieuw in te stellen.</p>
+                <form method="post" action="{{ url_for('gebruikers.herstellen', gid=a.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="ds-btn ds-btn--danger">Herstellink maken voor {{ a.naam }}</button>
+                </form>
+              </details>
+              {% endif %}
+              <details class="dj-disclosure">
+                <summary>Verwijderen</summary>
+                <p>Het account van {{ a.naam }} verdwijnt definitief. De naam blijft in het log.</p>
+                <form method="post" action="{{ url_for('gebruikers.verwijderen', gid=a.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="ds-btn ds-btn--danger">{{ a.naam }} verwijderen</button>
+                </form>
+              </details>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</section>
+{% endblock %}

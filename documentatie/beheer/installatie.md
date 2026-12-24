@@ -27,11 +27,23 @@ Er is geen standaardwachtwoord. Maak de eerste beheerder met de naam van de pers
 docker compose exec web flask gebruiker uitnodigen Bram
 ```
 
-De opdracht toont één link, 24 uur geldig en eenmalig te gebruiken. De database bewaart alleen de hash. Stuur de link alleen aan die persoon. Bestaat de naam al zonder ingestelde methode, dan vervangt de nieuwe link de oude. Een account dat al is ingesteld, weigert de opdracht.
+De opdracht toont één link, 24 uur geldig en eenmalig te gebruiken. De database bewaart alleen de hash. Stuur de link alleen aan die persoon. Bestaat de naam al zonder ingestelde methode, dan vervangt de nieuwe link de oude. Een account dat al is ingesteld, weigert de opdracht: een beheerder herstelt het op het scherm Accounts, of u gebruikt `flask gebruiker herstellen` (zie hieronder).
 
 Er zijn geen nieuwe instellingen, maar twee bestaande doen nu iets:
 
 - `SECRET_KEY` ondertekent de sessiecookie. Wijzigen beëindigt alle sessies.
-- `TOTP_SLEUTEL` versleutelt de TOTP-geheimen en bepaalt het geheim in een open uitnodiging. Kwijt of gewijzigd: niemand kan dan nog inloggen met wachtwoord en TOTP, en iedereen moet een herstellink krijgen. Herstellen komt met het accountbeheer (M1-05).
+- `TOTP_SLEUTEL` versleutelt de TOTP-geheimen en bepaalt het geheim in een open uitnodiging. Kwijt of gewijzigd: niemand kan dan nog inloggen met wachtwoord en TOTP, en iedereen moet een herstellink krijgen. Herstel eerst een beheerder met de opdracht hieronder; die herstelt daarna de andere accounts op het scherm Accounts.
 
 De cookie is `Secure` zodra `BASIS_URL` met `https://` begint. Inlogpogingen beperkt Traefik per IP-adres; de applicatie blokkeert een account 15 minuten na vijf mislukte pogingen. Alleen geslaagde inlogs en blokkades staan in het technische log.
+
+### Een beheerder herstellen vanaf de server
+
+Kan geen beheerder meer inloggen, dan herstelt iemand met servertoegang een beheerdersaccount:
+
+```
+docker compose exec web flask gebruiker herstellen Bram
+```
+
+De opdracht wist het wachtwoord en het TOTP-geheim van dat account, beëindigt zijn sessies en toont één link, 24 uur geldig en eenmalig, die werkt als een uitnodiging. De opdracht weigert een onbekende naam en een geblokkeerd account. Een beheerder heft een blokkade op het scherm Accounts op; is er geen beheerder meer die dat kan, maak dan met `flask gebruiker uitnodigen <nieuwe naam>` een nieuwe beheerder aan. De opdracht staat in het technische log als `gebruiker.hersteld` met de actor `cli`.
+
+Accounts beheren gaat verder op het scherm Accounts (`/gebruikers`), alleen voor beheerders: uitnodigen, rol wijzigen, blokkeren, deblokkeren, verwijderen en herstellen. Elke handeling komt in het technische log. Een beheerder kan zijn eigen account niet blokkeren, verwijderen of herstellen, en de laatste actieve beheerder blijft altijd bestaan. Een handeling vraagt een inlog van maximaal 10 minuten oud.

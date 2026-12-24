@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block titel %}Link voor {{ naam }} · Dajaks jaarplanner{% endblock %}
+{% block inhoud %}
+<section class="dj-section">
+  <h1 class="dj-section__title">{% if actie == 'herstellen' %}Herstellink{% else %}Uitnodiging{% endif %} voor {{ naam }}</h1>
+  <div class="ds-notice ds-notice--warning">
+    <span class="ds-notice__mark" aria-hidden="true">!</span>
+    <p class="ds-notice__body" role="status">Deze link staat maar één keer op het scherm. Kopieer hem nu en geef hem persoonlijk door. Hij werkt één keer en 24 uur; een nieuwe link vervangt deze.</p>
+  </div>
+  <p><code id="link">{{ link }}</code></p>
+  <p>{{ naam }} opent de link, kiest een wachtwoord en koppelt een authenticator-app.</p>
+  <p><a href="{{ url_for('gebruikers.lijst') }}">Terug naar de accounts</a></p>
+</section>
+{% endblock %}
