@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% from "_vaste_velden.html" import veld %}
+{% block titel %}{{ soort.titel }} · Dajaks jaarplanner{% endblock %}
+{% block inhoud %}
+<section class="dj-section">
+  <h1 class="dj-section__title">{{ soort.titel }}</h1>
+  {% for melding in meldingen %}
+  <div class="ds-notice ds-notice--success">
+    <span class="ds-notice__mark" aria-hidden="true">&#10003;</span>
+    <p class="ds-notice__body" role="status">{{ melding }}</p>
+  </div>
+  {% endfor %}
+
+  {% if kan_toevoegen %}
+  <section class="dj-panel" aria-labelledby="nieuw-kop">
+    <h2 class="dj-panel__title" id="nieuw-kop">{{ soort.enkel|capitalize }} toevoegen</h2>
+    <form class="ds-stack" method="post" action="{{ url_for('gegevens.' ~ soort.sleutel ~ '_toevoegen') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {% for v in soort.velden %}{{ veld(v, invoer, fouten, 'nieuw') }}{% endfor %}
+      <button type="submit" class="ds-btn ds-btn--primary">Toevoegen</button>
+    </form>
+  </section>
+  {% endif %}
+
+  <section class="dj-panel" aria-labelledby="lijst-kop">
+    <h2 class="dj-panel__title" id="lijst-kop">{{ soort.titel }}{% if soort.vanaf %} vanaf dit jaar{% endif %}</h2>
+    {% if rijen %}
+    <div class="ds-table-wrap">
+      <table class="ds-table dj-table--stack">
+        <thead>
+          <tr>
+            {% for v in soort.velden %}<th scope="col">{{ v.label }}</th>{% endfor %}
+            {% if soort.herkomst %}<th scope="col">Herkomst</th>{% endif %}
+            <th scope="col">Handelingen</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for rij in rijen %}
+          <tr>
+            {% for v in soort.velden %}<td data-label="{{ v.label }}">{{ v.toon(rij|attr(v.naam)) }}</td>{% endfor %}
+            {% if soort.herkomst %}<td data-label="Herkomst">{{ rij.herkomst|capitalize }}</td>{% endif %}
+            <td data-label="Handelingen">
+              <a href="{{ url_for('gegevens.' ~ soort.sleutel ~ '_wijzigen', rij_id=rij.id) }}">Wijzigen<span class="dj-sr-only"> {{ rij.naam }}</span></a>
+              <details class="dj-disclosure">
+                <summary>Verwijderen<span class="dj-sr-only"> {{ rij.naam }}</span></summary>
+                <p>{% if soort.herkomst and rij.herkomst != 'hand' %}{{ rij.naam }} verdwijnt uit de lijst en komt niet terug, ook niet bij een volgende lezing of berekening.{% else %}{{ rij.naam }} verdwijnt definitief.{% endif %} De wijziging staat in het log.</p>
+                <form method="post" action="{{ url_for('gegevens.' ~ soort.sleutel ~ '_verwijderen', rij_id=rij.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="ds-btn ds-btn--danger">{{ rij.naam }} verwijderen</button>
+                </form>
+              </details>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p>Er zijn nog geen {{ soort.titel|lower }}{% if soort.sleutel == 'feestdag' %}; de worker vult ze elke nacht aan{% endif %}.</p>
+    {% endif %}
+  </section>
+</section>
+{% endblock %}

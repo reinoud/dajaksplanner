@@ -19,7 +19,23 @@ CLI = Actor("cli", None, "cli")
 VERBODEN = frozenset({"wachtwoord", "totp_geheim", "tokenwaarde", "organisator"})
 
 # Elke actiecode staat in precies één log; tests/test_log.py bewaakt dat.
-PLANNING = frozenset()  # komt met de planning, na milestone 1
+# Een feestdag voegt alleen de worker toe (`feestdag.aangevuld`: één regel per run met aantallen).
+PLANNING = frozenset(
+    {
+        "vakantie.toegevoegd",
+        "vakantie.gewijzigd",
+        "vakantie.verwijderd",
+        "evenement.toegevoegd",
+        "evenement.gewijzigd",
+        "evenement.verwijderd",
+        "feestdag.aangevuld",
+        "feestdag.gewijzigd",
+        "feestdag.verwijderd",
+        "tocht.toegevoegd",
+        "tocht.gewijzigd",
+        "tocht.verwijderd",
+    }
+)
 TECHNISCH = frozenset(
     {
         "gebruiker.uitgenodigd",

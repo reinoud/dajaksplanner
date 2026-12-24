@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% from "_vaste_velden.html" import veld %}
+{% block titel %}{{ soort.enkel|capitalize }} wijzigen · Dajaks jaarplanner{% endblock %}
+{% block inhoud %}
+<section class="dj-section">
+  <h1 class="dj-section__title">{{ soort.enkel|capitalize }} wijzigen</h1>
+  {% if soort.sleutel == 'feestdag' %}<p>Feestdag van {{ rij.jaar }}.</p>{% endif %}
+  {% if soort.herkomst and rij.herkomst in ('import', 'berekend') %}
+  <p>Na het opslaan telt deze {{ soort.enkel }} als aangepast: een volgende lezing of berekening overschrijft hem niet.</p>
+  {% endif %}
+  <section class="dj-panel">
+    <form class="ds-stack" method="post" action="{{ url_for('gegevens.' ~ soort.sleutel ~ '_wijzigen', rij_id=rij.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {% for v in soort.velden %}{{ veld(v, invoer, fouten, 'wijzig') }}{% endfor %}
+      <button type="submit" class="ds-btn ds-btn--primary">Opslaan</button>
+      <a href="{{ url_for('gegevens.' ~ soort.sleutel ~ '_lijst') }}">Terug naar de lijst</a>
+    </form>
+  </section>
+</section>
+{% endblock %}

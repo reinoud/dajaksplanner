@@ -4,16 +4,16 @@ De tests draaien als de databaserol planner_taken, zodat ontbrekende rechten opv
 """
 
 import logging
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 import pytest
 from sqlalchemy import create_engine, event, insert, select, text
 
-from app import create_app, taken
-from app.domein import log
+from app import create_app, planregels, taken
+from app.domein import feestdagen, log
 from app.domein.opschoning import grens
-from app.models import GebruikteChallenge, Logregel, Taakrun, db
+from app.models import Feestdag, GebruikteChallenge, Logregel, Taakrun, db
 
 AMSTERDAM = ZoneInfo("Europe/Amsterdam")
 NU = datetime(2026, 12, 23, 12, 0, tzinfo=AMSTERDAM)
@@ -179,7 +179,7 @@ def test_wie_de_lock_na_een_andere_run_krijgt_draait_niet_nog_eens(worker):
         taken.SLEUTEL_OPSCHONING,
         taken.schoon_op,
         lambda: NU,
-        lambda: taken.opschoning_aan_de_beurt(NU, TIJDSTIP),
+        lambda: taken.taak_aan_de_beurt("opschoning", NU, TIJDSTIP),
     )
     assert later is None
     assert len(runs("opschoning")) == 1
@@ -272,3 +272,109 @@ def test_database_onbereikbaar_is_ongezond(omgeving):
     omgeving.setenv("DIENST", "worker")
     omgeving.setenv("DATABASE_URL", "postgresql+psycopg://niemand:geen@127.0.0.1:1/geen")
     assert _gezond(create_app()) == 1
+
+
+# De taak ideeen: feestdagen aanvullen (M2-06)
+
+SOORTEN_FEESTDAGEN = {
+    "nieuwjaarsdag", "goede_vrijdag", "eerste_paasdag", "tweede_paasdag", "koningsdag",
+    "bevrijdingsdag", "hemelvaartsdag", "eerste_pinksterdag", "tweede_pinksterdag",
+    "eerste_kerstdag", "tweede_kerstdag",
+}  # fmt: skip
+
+
+def feestdagen_in_db():
+    return db.session.scalars(select(Feestdag).order_by(Feestdag.datum)).all()
+
+
+@pytest.mark.parametrize(
+    ("nu", "jaren"),
+    [
+        (dag(2026, 12, 23), [2026, 2027, 2028]),  # 18 maanden vooruit is 23 juni 2028
+        (dag(2026, 1, 1), [2026, 2027]),  # tot 1 juli 2027
+        (dag(2026, 6, 30), [2026, 2027]),  # tot 30 december 2027
+        (dag(2026, 7, 1), [2026, 2027, 2028]),  # 1 januari 2028 telt mee
+    ],
+)
+def test_de_feestdagen_lopen_van_dit_jaar_tot_18_maanden_vooruit(nu, jaren):
+    assert list(feestdagen.jaren(nu)) == jaren
+
+
+def test_elke_feestdag_heeft_een_eigen_sleutel_per_jaar():
+    for jaar in (2026, 2027, 2028):
+        assert {feestdagen.soort(f.naam) for f in planregels.feestdagen(jaar)} == SOORTEN_FEESTDAGEN
+
+
+def test_de_taak_ideeen_vult_feestdagen_aan_en_een_tweede_run_voegt_niets_toe(worker):
+    taken.ronde(lambda: NU, TIJDSTIP)
+    (run,) = runs("ideeen")
+    assert (run.status, run.aantallen) == ("geslaagd", {"feestdagen": 33})  # 3 jaar van 11 dagen
+    assert run.beeindigd_op == NU
+    rijen = feestdagen_in_db()
+    assert len(rijen) == 33
+    assert {r.soort for r in rijen} == SOORTEN_FEESTDAGEN
+    assert {r.herkomst for r in rijen} == {"berekend"}
+    assert {r.jaar for r in rijen} == {2026, 2027, 2028}
+    assert (d := next(r for r in rijen if (r.jaar, r.soort) == (2027, "koningsdag")))
+    assert (d.naam, d.datum) == ("Koningsdag", date(2027, 4, 27))
+
+    # Dezelfde dag nog een ronde: geen tweede run. Een eigen run later: geen dubbele rijen.
+    taken.ronde(lambda: NU + timedelta(minutes=1), TIJDSTIP)
+    assert len(runs("ideeen")) == 1
+    tweede = taken.draai_taak("ideeen", taken.SLEUTEL_IDEEEN, taken.vul_aan, lambda: NU)
+    assert (tweede.status, tweede.aantallen) == ("geslaagd", {"feestdagen": 0})
+    assert len(feestdagen_in_db()) == 33
+    # Eén logregel met aantallen voor de eerste run; de tweede had niets te melden.
+    (regel,) = logregels("feestdag.aangevuld")
+    assert (regel.actor_soort, regel.actor_naam, regel.gegevens) == (
+        "taak", "ideeen", {"feestdagen": 33},
+    )  # fmt: skip
+
+
+def test_de_taak_ideeen_draait_na_de_opschoning_en_pas_na_het_tijdstip(worker):
+    taken.ronde(lambda: dag(2026, 12, 23, 3), TIJDSTIP)
+    assert runs("ideeen") == []
+    taken.ronde(lambda: NU, TIJDSTIP)
+    opschoning, ideeen = runs("opschoning")[0], runs("ideeen")[0]
+    assert opschoning.gestart_op <= ideeen.gestart_op
+
+
+def test_de_worker_laat_een_aangepaste_en_een_verwijderde_feestdag_staan(worker, gemigreerde_db):
+    taken.draai_taak("ideeen", taken.SLEUTEL_IDEEEN, taken.vul_aan, lambda: NU)
+    eigenaar = create_engine(gemigreerde_db)  # de worker mag zelf niet wijzigen
+    with eigenaar.begin() as c:
+        c.execute(text(
+            "UPDATE feestdag SET naam = 'Eigen naam', herkomst = 'aangepast'"
+            " WHERE jaar = 2027 AND soort = 'koningsdag'"
+        ))  # fmt: skip
+        c.execute(text(
+            "UPDATE feestdag SET herkomst = 'verwijderd' WHERE jaar = 2027 AND soort = 'nieuwjaarsdag'"
+        ))  # fmt: skip
+    eigenaar.dispose()
+
+    run = taken.draai_taak("ideeen", taken.SLEUTEL_IDEEEN, taken.vul_aan, lambda: NU)
+
+    assert run.aantallen == {"feestdagen": 0}
+    rijen = {(r.jaar, r.soort): r for r in feestdagen_in_db()}
+    assert (rijen[2027, "koningsdag"].naam, rijen[2027, "koningsdag"].herkomst) == (
+        "Eigen naam",
+        "aangepast",
+    )
+    assert rijen[2027, "nieuwjaarsdag"].herkomst == "verwijderd"
+    assert len(rijen) == 33
+
+
+def test_een_mislukte_opschoning_houdt_de_taak_ideeen_niet_tegen_en_andersom(worker, monkeypatch):
+    def kapot(_nu):
+        raise RuntimeError
+
+    monkeypatch.setattr(taken, "schoon_op", kapot)
+    taken.ronde(lambda: NU, TIJDSTIP)
+    assert (runs("opschoning")[0].status, runs("ideeen")[0].status) == ("mislukt", "geslaagd")
+
+    monkeypatch.undo()
+    monkeypatch.setattr(taken, "vul_aan", kapot)
+    taken.ronde(lambda: NU + timedelta(days=1), TIJDSTIP)
+    mislukt = runs("ideeen")[-1]
+    assert (mislukt.status, mislukt.foutmelding, mislukt.aantallen) == ("mislukt", taken.FOUT, {})
+    assert runs("opschoning")[-1].status == "geslaagd"
