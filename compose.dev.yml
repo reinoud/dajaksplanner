@@ -27,9 +27,11 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_DB: planner
-      POSTGRES_USER: planner
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD ontbreekt in .env}
-      # Voor docker/db-init.sh, dat de rollen van web en worker maakt (ADR-009).
+      # De superuser postgres is alleen voor docker/db-init.sh; geen enkele dienst logt ermee in (ADR-009).
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${DB_SUPERUSER_WACHTWOORD:?DB_SUPERUSER_WACHTWOORD ontbreekt in .env}
+      # Voor docker/db-init.sh, dat de rollen van eigenaar, web en worker maakt (ADR-009).
+      DB_PLANNER_WACHTWOORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD ontbreekt in .env}
       DB_WEB_WACHTWOORD: ${DB_WEB_WACHTWOORD:?DB_WEB_WACHTWOORD ontbreekt in .env}
       DB_TAKEN_WACHTWOORD: ${DB_TAKEN_WACHTWOORD:?DB_TAKEN_WACHTWOORD ontbreekt in .env}
     ports: ["127.0.0.1:5432:5432"]
@@ -43,7 +45,7 @@ services:
         read_only: true
         bind: {create_host_path: false}
     healthcheck:
-      test: ["CMD", "pg_isready", "-U", "planner", "-d", "planner"]
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "planner"]
       interval: 5s
       timeout: 3s
       retries: 10

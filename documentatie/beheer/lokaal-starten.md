@@ -10,8 +10,8 @@ Deze pagina beschrijft hoe je de planner op je eigen machine draait, voor ontwik
 ## `.env` invullen
 
 1. Kopieer het voorbeeld en beperk de rechten: `cp .env.example .env && chmod 600 .env`.
-2. Vul `SECRET_KEY`, `TOTP_SLEUTEL`, `POSTGRES_PASSWORD`, `DB_WEB_WACHTWOORD` en `DB_TAKEN_WACHTWOORD` in. De uitleg per variabele staat in `.env.example`.
-   - `SECRET_KEY` en de drie databasewachtwoorden: `openssl rand -hex 32`, elk een eigen waarde. Gebruik alleen letters en cijfers, want het wachtwoord komt in een database-URL.
+2. Vul `SECRET_KEY`, `TOTP_SLEUTEL`, `DB_SUPERUSER_WACHTWOORD`, `POSTGRES_PASSWORD`, `DB_WEB_WACHTWOORD` en `DB_TAKEN_WACHTWOORD` in. De uitleg per variabele staat in `.env.example`.
+   - `SECRET_KEY` en de vier databasewachtwoorden: `openssl rand -hex 32`, elk een eigen waarde. Gebruik alleen letters en cijfers, want het wachtwoord komt in een database-URL.
    - `TOTP_SLEUTEL`: een Fernet-sleutel. Maak hem met `uv run python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`.
 3. De overige waarden in `.env.example` werken lokaal ongewijzigd. Een passkey probeer je op `http://localhost:8080`, niet op `127.0.0.1`: een passkey vraagt een domeinnaam, en `localhost` telt als veilig zonder https. Laat `WEBAUTHN_RP_ID` leeg.
 
@@ -23,7 +23,7 @@ Zet nooit een echte `.env` in git. De planner start niet als een verplichte waar
 docker compose -f compose.dev.yml up --build
 ```
 
-Bij een lege database maakt `db` de rollen `planner_web` (voor `web`) en `planner_taken` (voor `worker`) met `docker/db-init.sh`. De rechten van die rollen zet de migratie. `migrate` gebruikt de eigenaar `planner`. Compose start `db`, voert de migraties uit met `migrate`, en start dan `web` en `worker`. Een eigen Traefik maakt de planner bereikbaar op `http://127.0.0.1:8080`, zonder TLS.
+Bij een lege database maakt `db` de rollen `planner` (eigenaar van de database, voor `migrate`), `planner_web` (voor `web`) en `planner_taken` (voor `worker`) met `docker/db-init.sh`. Dat script draait als superuser `postgres`; alleen `db` krijgt zijn wachtwoord. `planner` is een gewone rol zonder superuser. De rechten van de andere rollen zet de migratie. Compose start `db`, voert de migraties uit met `migrate`, en start dan `web` en `worker`. Een eigen Traefik maakt de planner bereikbaar op `http://127.0.0.1:8080`, zonder TLS.
 
 | Adres | Antwoord |
 |-------|----------|
@@ -45,7 +45,7 @@ Een naam met een ingesteld account wordt overgeslagen met een melding; de andere
 
 ## Rollen in een bestaand volume
 
-Het init-script draait alleen bij een lege database. Heb je al een dev-volume van voor M1-02, of wijzig je een van de twee wachtwoorden, zet dan de nieuwe sleutels in `.env` en draai:
+Het init-script draait alleen bij een lege database. Wijzig je een wachtwoord, zet dan de nieuwe waarde in `.env` en draai:
 
 ```
 docker compose -f compose.dev.yml up -d db
@@ -55,15 +55,30 @@ docker compose -f compose.dev.yml up -d
 
 Het script maakt ontbrekende rollen aan en zet de wachtwoorden opnieuw. Daarna voert `migrate` de rechten door.
 
+### Volume van voor M2-02
+
+In een oud volume is `planner` de superuser waarmee het volume is gemaakt. PostgreSQL laat die rol zijn superuserrecht niet verliezen, dus omzetten kan niet. Zet `DB_SUPERUSER_WACHTWOORD` in `.env` en maak het volume opnieuw. De dump bevat accounts en wachtwoordhashes: zet hem buiten de repository en verwijder hem daarna. `db` start eerst alleen, zodat `migrate` niet botst met de dump.
+
+```
+docker compose -f compose.dev.yml exec -T db pg_dump -U planner planner > ~/planner-dump.sql
+docker compose -f compose.dev.yml down -v
+docker compose -f compose.dev.yml up -d db
+docker compose -f compose.dev.yml exec -T db psql -U planner -d planner -v ON_ERROR_STOP=1 < ~/planner-dump.sql
+docker compose -f compose.dev.yml up -d
+rm ~/planner-dump.sql
+```
+
+Zet `TEST_DATABASE_URL` op gebruiker `postgres` met `DB_SUPERUSER_WACHTWOORD`.
+
 Controleer de afscherming van het log met `docker compose -f compose.dev.yml exec db psql -U planner_web -d planner -c "DELETE FROM logregel"`. Binnen de container is geen wachtwoord nodig. Het antwoord is `permission denied for table logregel`.
 
 ## Tests en lint
 
-De tests gebruiken een eigen database `planner_test` op de `db` uit de dev-compose. De testrun maakt die database aan, maakt de rollen `planner_web` en `planner_taken` aan als ze ontbreken (zonder wachtwoord; de tests gebruiken `SET ROLE`) en maakt de database bij elke test leeg. De gebruiker in `TEST_DATABASE_URL` moet daarvoor superuser zijn, zoals `planner` in de dev-compose. De databasenaam moet op `_test` eindigen, anders weigert de testrun.
+De tests gebruiken een eigen database `planner_test` op de `db` uit de dev-compose. De testrun maakt die database aan, maakt de rollen `planner_web` en `planner_taken` aan als ze ontbreken (zonder wachtwoord; de tests gebruiken `SET ROLE`) en maakt de database bij elke test leeg. De gebruiker in `TEST_DATABASE_URL` moet daarvoor superuser zijn: dat is `postgres` in de dev-compose. De migratietests maken daarnaast een gewone rol `planner_eigenaar_test` die de testdatabase tijdelijk bezit, om te bewijzen dat elke migratie werkt zonder superuser. De databasenaam moet op `_test` eindigen, anders weigert de testrun.
 
 ```
 set -a; . ./.env; set +a
-export TEST_DATABASE_URL="postgresql+psycopg://planner:${POSTGRES_PASSWORD}@127.0.0.1:5432/planner_test"
+export TEST_DATABASE_URL="postgresql+psycopg://postgres:${DB_SUPERUSER_WACHTWOORD}@127.0.0.1:5432/planner_test"
 uv run ruff check . && uv run ruff format --check .
 uv run playwright install chromium   # eenmalig, voor de browsertests in tests/e2e
 uv run pytest

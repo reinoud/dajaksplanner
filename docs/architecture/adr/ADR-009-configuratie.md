@@ -2,7 +2,7 @@
 
 **Status:** Vastgesteld, 2026-12-23
 **Datum:** 2026-12-23
-**Versie:** v1.5.1
+**Versie:** v1.6.0
 **Bron:** afgeleid van botenloodsbeheer ADR-009 v1.6.0; besluiten van de stakeholder van 2026-12-23
 
 ## Context
@@ -15,8 +15,9 @@ De planner draait als één installatie op de server, naast andere diensten acht
 |-----------|--------|-----------|------|
 | `SECRET_KEY` | web | geen, start niet zonder | Sessies (ADR-001) |
 | `TOTP_SLEUTEL` | web | geen, start niet zonder | Versleuteling TOTP-geheimen |
-| `DATABASE_URL` | web, api, worker, migrate | geen | Per dienst een eigen rol: `planner_web`, `planner_api`, `planner_taken`, eigenaar voor `migrate` |
-| `POSTGRES_PASSWORD` | db, migrate | geen | Wachtwoord van de database-eigenaar `planner`; alleen `migrate` gebruikt die rol |
+| `DATABASE_URL` | web, api, worker, migrate | geen | Per dienst een eigen rol: `planner_web`, `planner_api`, `planner_taken`, eigenaar `planner` voor `migrate` |
+| `DB_SUPERUSER_WACHTWOORD` | db | geen | Wachtwoord van de superuser `postgres`; alleen `docker/db-init.sh` gebruikt die rol. Geen applicatiedienst krijgt het |
+| `POSTGRES_PASSWORD` | db, migrate | geen | Wachtwoord van de database-eigenaar `planner`, een gewone rol zonder SUPERUSER, CREATEROLE en CREATEDB; alleen `migrate` gebruikt die rol |
 | `DB_WEB_WACHTWOORD` | db, web | geen | Wachtwoord van `planner_web` |
 | `DB_TAKEN_WACHTWOORD` | db, worker | geen | Wachtwoord van `planner_taken` |
 | `DB_API_WACHTWOORD` | db, api | geen | Wachtwoord van `planner_api` |
@@ -66,3 +67,4 @@ Vaste waarden in code, niet instelbaar: bewaartermijn 5 jaar, maximale tokenduur
 | v1.4.0 | 2026-12-23 | `POSTGRES_PASSWORD`, `DB_WEB_WACHTWOORD` en `DB_TAKEN_WACHTWOORD` toegevoegd; `docker/db-init.sh` maakt de rollen (M1-02) |
 | v1.5.0 | 2026-12-23 | `OPSCHOON_TIJDSTIP` als `HH:MM` en `TZ` gecontroleerd bij het starten van de worker; `.env.example` en `compose.dev.yml` nemen `OPSCHOON_TIJDSTIP` over (M1-07) |
 | v1.5.1 | 2026-12-23 | `TZ` geldt ook voor de tijden in het technische log; een ongeldige waarde stopt ook web (M1-08) |
+| v1.6.0 | 2026-12-24 | `DB_SUPERUSER_WACHTWOORD` toegevoegd: de superuser `postgres` is alleen voor `docker/db-init.sh`. `planner` is een gewone eigenaar zonder SUPERUSER, CREATEROLE en CREATEDB en eigenaar van de database; `POSTGRES_PASSWORD` blijft zijn wachtwoord (M2-02, #28) |
