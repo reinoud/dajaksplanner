@@ -2,7 +2,7 @@
 
 **Project:** Dajaks jaarplanner
 **Geldt voor:** alle agents in dit project
-**Versie overlay:** v0.6.4
+**Versie overlay:** v0.6.5
 **Beheer:** regie (hoofdsessie), na akkoord van de stakeholder
 **Status:** concept
 **Bijgewerkt:** 2026-12-24
@@ -31,7 +31,7 @@ Bronnen: de ADR's in `docs/architecture/adr/` (leidend), daarna het functionele 
 | Gevoeligheid | Accountgegevens en namen van organisatoren. De naam van een organisator gaat er 5 jaar na de einddatum af (ADR-006). |
 | Externe systemen | WordPress op dajaks.nl (ADR-012), schoolvakanties van de rijksoverheid en evenementen van Uit Dordrecht (ADR-017), elk via een eigen integratiecontainer die alleen via de API werkt. Uit Dordrecht hooguit één keer per week (besluit stakeholder 2026-12-23). Geen mail en geen e-boekhouden in de eerste versie. |
 | Uitrol | `INSTALLATIE=dajaks_planner` op de server van botenloodsbeheer, sleutelbeheer en Nextcloud. |
-| Stand | ADR-001, 002, 006, 007, 009, 010, 011, 013, 015, 016 en 017 vastgesteld, de rest in voorstel (2026-12-24). Milestone 1 (basis): M1-01 tot en met M1-08 gemerged, release 0.1.0 op 2026-12-24; backlog in `werk/backlog/milestone-1-basis.md`. Milestone 2 (plannen en livegang) afgestemd op 2026-12-24; backlog in `werk/backlog/milestone-2-plannen.md`; M2-01 tot en met M2-05 gemerged op 2026-12-24. |
+| Stand | ADR-001, 002, 006, 007, 009, 010, 011, 013, 015, 016 en 017 vastgesteld, de rest in voorstel (2026-12-24). Milestone 1 (basis): M1-01 tot en met M1-08 gemerged, release 0.1.0 op 2026-12-24; backlog in `werk/backlog/milestone-1-basis.md`. Milestone 2 (plannen en livegang) afgestemd op 2026-12-24; backlog in `werk/backlog/milestone-2-plannen.md`; M2-01 tot en met M2-06 gemerged op 2026-12-24. |
 
 ## 4. Werkwijze
 
@@ -133,6 +133,13 @@ De regie loopt deze lijst na bij elke agentopdracht. Nieuwe lessen uit terugblik
 - Controleer vóór de brief of een voorgeschreven omzetting kan; de bootstrap-rol van een PostgreSQL-volume kan zijn superuserrecht niet verliezen.
 - Een wegwerpstack start alleen `db`, met `--no-build` of een eigen imagetag (`--build` overschrijft `dajaks-planner-app` van de dev-stack). De dienst `migrate` en `alembic` tegen zo'n stack worden door de commandocontrole vastgehouden: draai alembic uit de venv van de worktree, of boots de stand na met `CREATE DATABASE ... TEMPLATE planner`.
 - Een mutant laat geen clusterbrede objecten (rollen) achter.
+- Gebruik bij `rm` volledige paden zonder variabelen; de commandocontrole houdt een `rm` met variabelen vast.
+- Een actiecode van `log.schrijf` is een letterlijke tekst, en elke publieke domeinfunctie die `db.session` wijzigt roept `log.schrijf` aan (`tests/test_log.py`); zeg of de worker een logregel mag schrijven.
+- Tel bij een insert met meerdere rijen niet op `rowcount`; gebruik `RETURNING`.
+- Gegevens klaarzetten voor een route als `planner_web` gaat met de fixture `worker_app` (eigenaar) of `als_rol`, niet met de webrol zelf.
+- Vraag een proef vooraf als eerste stap met een eigen rapport; zonder rapport telt hij als overgeslagen.
+- Kolomrechten gelden voor INSERT en UPDATE; een kolom die web niet mag zetten (zoals `bron_sleutel`) krijgt INSERT per kolom, getoetst met `has_column_privilege(rol, tabel, kolom, 'INSERT')` en `'UPDATE'`. De ORM zet ongezette kolommen als NULL in de INSERT; gebruik dan een core-`insert().values()`.
+- Mutaties draaien alleen op de testbestanden die de gemuteerde code raken, met `pytest -x`; de volledige suite draait één keer zonder mutant.
 - Raakt een besluit een acceptatiecriterium, werk dan ook de story in de backlog bij en laat de reviewer daar op oude termen zoeken.
 
 ## 5. Projectcontracten
@@ -180,6 +187,7 @@ Elke overdracht noemt de geraakte bestanden, de uitgevoerde tests met het aantal
 
 | Versie | Datum | Wijziging | Reden |
 |--------|-------|-----------|-------|
+| v0.6.5 | 2026-12-24 | Briefingchecklist: lessen uit M2-06 (logacties letterlijk, `RETURNING` bij tellen, testgegevens als eigenaar, proef vooraf met rapport, INSERT per kolom, mutaties gericht, `rm` met volledige paden); stand | Terugblikken |
 | v0.6.4 | 2026-12-24 | Briefingchecklist: lessen uit M2-02 en M2-04 (fixture `web_rol`, hartslag in statustests, bestaande toegangstests noemen, herstelinstructies toetsen, omzetting van een volume, wegwerpstacks, mutanten zonder rollen); `TEST_DATABASE_URL` met `postgres`; stand | Terugblikken, M2-02 |
 | v0.6.3 | 2026-12-24 | Briefingchecklist: lessen uit M2-01 en M2-03 (melding bij het veld, pins buiten Dependabot, herreview buiten de diff, mutatietests, logkolom) en M2-05 (open punten van een rekenregel vooraf, mutanten per vorm van een verbod, backlog bij een besluit); stand | Terugblikken |
 | v0.6.2 | 2026-12-24 | Stand: ADR-016 en 017 vastgesteld, milestone 2 afgestemd; briefingchecklist: per issue noemen wat al gebouwd is | Terugblik apex milestone 2 |
