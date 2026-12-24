@@ -1,7 +1,7 @@
 # Backlog milestone 2: plannen en livegang
 
 **Project:** Dajaks jaarplanner
-**Versie:** v0.4.0
+**Versie:** v0.5.0
 **Datum:** 2026-12-24
 **Opgesteld door:** apex
 **Status:** afgestemd met de stakeholder op 2026-12-24; issues in GitHub-milestone M2
@@ -184,6 +184,7 @@ Kandidaat, aanbevolen om mee te nemen: na de uitrol raakt een verkeerde sleutel 
 | 5 | Elke waarschuwing W1 tot en met W8 | Unittest in `planregels` | Een geval dat hem geeft en een geval dat hem niet geeft |
 | 6 | Kalender | Openen | Activiteiten met een waarschuwing zijn herkenbaar met tekst, niet alleen met kleur |
 
+**Besluiten (2026-12-24):** ADR-016 v1.9.0 (W4 van 24 december tot en met 1 januari, W6 ook voor een eigen activiteit).
 **Tabellen en rollen:** leest `activiteit`, `vakantie`, `evenement`, `feestdag`, `wekelijkse_tocht`; schrijft niets. Bewerker en beheerder zien de waarschuwing in het formulier, iedereen in de kalender.
 **Verschil met ADR-002:** `waarschuwing.js` en `GET /activiteiten/waarschuwingen` horen bij ADR-002. Zonder script werkt alles; daarom komen ze in milestone 3 (§6, besluit 5).
 
@@ -275,3 +276,4 @@ Alle vragen zijn op 2026-12-24 beantwoord volgens de aanbeveling van apex.
 | v0.2.0 | 2026-12-24 | Besluiten van de stakeholder verwerkt (§6); afgestemd |
 | v0.3.0 | 2026-12-24 | M2-07: duur in dagen, `relatief` vanaf de berekende datum, verwijderen, herrekenen vanaf vandaag (besluiten stakeholder, ADR-016 v1.6.0) |
 | v0.4.0 | 2026-12-24 | M2-08: kalender als lijst per week, elke wijziging met de hand beschermt, klaar alleen te lezen, eigen activiteit verwijderen, `actor_rol` (besluiten stakeholder) |
+| v0.5.0 | 2026-12-24 | M2-09: W4 en W6 (besluiten stakeholder, ADR-016 v1.9.0) |
