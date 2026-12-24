@@ -2,7 +2,7 @@
 
 **Project:** Dajaks jaarplanner
 **Geldt voor:** alle agents in dit project
-**Versie overlay:** v0.6.5
+**Versie overlay:** v0.6.6
 **Beheer:** regie (hoofdsessie), na akkoord van de stakeholder
 **Status:** concept
 **Bijgewerkt:** 2026-12-24
@@ -31,7 +31,7 @@ Bronnen: de ADR's in `docs/architecture/adr/` (leidend), daarna het functionele 
 | Gevoeligheid | Accountgegevens en namen van organisatoren. De naam van een organisator gaat er 5 jaar na de einddatum af (ADR-006). |
 | Externe systemen | WordPress op dajaks.nl (ADR-012), schoolvakanties van de rijksoverheid en evenementen van Uit Dordrecht (ADR-017), elk via een eigen integratiecontainer die alleen via de API werkt. Uit Dordrecht hooguit één keer per week (besluit stakeholder 2026-12-23). Geen mail en geen e-boekhouden in de eerste versie. |
 | Uitrol | `INSTALLATIE=dajaks_planner` op de server van botenloodsbeheer, sleutelbeheer en Nextcloud. |
-| Stand | ADR-001, 002, 006, 007, 009, 010, 011, 013, 015, 016 en 017 vastgesteld, de rest in voorstel (2026-12-24). Milestone 1 (basis): M1-01 tot en met M1-08 gemerged, release 0.1.0 op 2026-12-24; backlog in `werk/backlog/milestone-1-basis.md`. Milestone 2 (plannen en livegang) afgestemd op 2026-12-24; backlog in `werk/backlog/milestone-2-plannen.md`; M2-01 tot en met M2-06 gemerged op 2026-12-24. |
+| Stand | ADR-001, 002, 006, 007, 009, 010, 011, 013, 015, 016 en 017 vastgesteld, de rest in voorstel (2026-12-24). Milestone 1 (basis): M1-01 tot en met M1-08 gemerged, release 0.1.0 op 2026-12-24; backlog in `werk/backlog/milestone-1-basis.md`. Milestone 2 (plannen en livegang) afgestemd op 2026-12-24; backlog in `werk/backlog/milestone-2-plannen.md`; M2-01 tot en met M2-07 gemerged op 2026-12-24. |
 
 ## 4. Werkwijze
 
@@ -142,6 +142,13 @@ De regie loopt deze lijst na bij elke agentopdracht. Nieuwe lessen uit terugblik
 - Mutaties draaien alleen op de testbestanden die de gemuteerde code raken, met `pytest -x`; de volledige suite draait één keer zonder mutant.
 - Formuleer verwacht gedrag in een reviewopdracht als vraag ("gaat X naar 422 of naar 500, zoals vóór de wijziging?"), niet als stelling.
 - Raakt een besluit een acceptatiecriterium, werk dan ook de story in de backlog bij en laat de reviewer daar op oude termen zoeken.
+- Noem bij elke nieuwe tabel welke rechten de worker nodig heeft, ook SELECT voor `ON CONFLICT` en `RETURNING`.
+- Geef bij een rekenregel met een venster de datum van de testklok en de datums die in het venster vallen.
+- Zeg bij een unieke sleutel wat een beschermde rij doet als de regel verschuift (een tweede rij naast de oude, of niet).
+- Een fixture uit een ander testbestand komt erin met `usefixtures`, niet als parameter (ruff F811).
+- Staat een afwijking van de bouwer niet in de ADR, leg dan vóór de review vast of de stakeholder haar overneemt; anders toetst de reviewer tegen de ADR-tekst.
+- Een reproductie van een foutpad eist de precieze status (422, 404, 409), niet alleen de afwezigheid van een 500.
+- Geef bij een herstel van één functie de regels van het mutatiepunt mee en noem welke bestaande test het gedrag eromheen dekt.
 
 ## 5. Projectcontracten
 
@@ -188,6 +195,7 @@ Elke overdracht noemt de geraakte bestanden, de uitgevoerde tests met het aantal
 
 | Versie | Datum | Wijziging | Reden |
 |--------|-------|-----------|-------|
+| v0.6.6 | 2026-12-24 | Briefingchecklist: lessen uit M2-07 (rechten van de worker, testvenster, beschermde sleutels, `usefixtures`, afwijkingen vóór de review vastleggen, precieze status bij foutpaden, mutatiepunt bij een herstel); stand | Terugblikken |
 | v0.6.5 | 2026-12-24 | Briefingchecklist: lessen uit M2-06 (logacties letterlijk, `RETURNING` bij tellen, testgegevens als eigenaar, proef vooraf met rapport, INSERT per kolom, mutaties gericht, `rm` met volledige paden); stand | Terugblikken |
 | v0.6.4 | 2026-12-24 | Briefingchecklist: lessen uit M2-02 en M2-04 (fixture `web_rol`, hartslag in statustests, bestaande toegangstests noemen, herstelinstructies toetsen, omzetting van een volume, wegwerpstacks, mutanten zonder rollen); `TEST_DATABASE_URL` met `postgres`; stand | Terugblikken, M2-02 |
 | v0.6.3 | 2026-12-24 | Briefingchecklist: lessen uit M2-01 en M2-03 (melding bij het veld, pins buiten Dependabot, herreview buiten de diff, mutatietests, logkolom) en M2-05 (open punten van een rekenregel vooraf, mutanten per vorm van een verbod, backlog bij een besluit); stand | Terugblikken |
