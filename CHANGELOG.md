@@ -4,6 +4,9 @@ Per versie de wijzigingen, gelijk aan de releasenotes op GitHub (https://github.
 
 ## Onuitgebracht
 
+**Gewijzigd**
+- Opnieuw uitnodigen houdt de rol van het account. Een uitnodiging met een andere rol wordt geweigerd; de rol wijzigt alleen via de rolkeuze bij Alle accounts, met een logregel `gebruiker.rol_gewijzigd` (#22).
+
 ## 0.1.0 (2026-12-24)
 
 Eerste versie (milestone 1, basis): inloggen met wachtwoord en code of met een passkey, accounts en rollen, het technische log en de statuspagina. De versie is nog niet uitgerold en er zijn nog geen images; de uitrol volgt met #11. Er zijn nog geen activiteiten te plannen.

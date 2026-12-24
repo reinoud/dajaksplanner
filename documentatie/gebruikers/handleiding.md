@@ -64,7 +64,7 @@ Alleen een beheerder ziet de link **Accounts** bovenaan en kan het scherm openen
 
 **Een handeling vraagt een recente inlog.** Uitnodigen, een rol wijzigen, blokkeren, deblokkeren, verwijderen en herstellen werken alleen als je inlog niet ouder is dan 10 minuten. Is hij ouder, dan stuurt de planner je naar het inlogscherm. Na het inloggen toont de planner de handeling die je wilde doen. Kies **Uitvoeren** om haar af te ronden, of **Annuleren**. Open je het scherm Accounts opnieuw, of wacht je langer dan 10 minuten, dan vervalt de handeling.
 
-**Uitnodigen.** Vul de naam in, kies een rol (er is geen voorkeur) en kies **Uitnodigen**. De planner toont één link. Die staat maar één keer op het scherm: kopieer hem en geef hem persoonlijk door. De link werkt één keer en 24 uur. Een nieuwe link voor dezelfde persoon vervangt de vorige. Heeft een naam al een account met inlogmethode, dan weigert de planner en gebruik je **Herstellen**.
+**Uitnodigen.** Vul de naam in, kies een rol (er is geen voorkeur) en kies **Uitnodigen**. De planner toont één link. Die staat maar één keer op het scherm: kopieer hem en geef hem persoonlijk door. De link werkt één keer en 24 uur. Een nieuwe link voor dezelfde persoon vervangt de vorige. Nodig dan opnieuw uit met de rol die het account al heeft: een andere rol weigert de planner. Wijzig de rol in de lijst **Alle accounts**. Heeft een naam al een account met inlogmethode, dan weigert de planner en gebruik je **Herstellen**.
 
 **Rol wijzigen.** Kies in de rij van het account een rol en kies **Rol wijzigen**. De wijziging geldt bij de volgende klik van dat account, zonder nieuwe inlog.
 

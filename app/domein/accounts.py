@@ -92,7 +92,8 @@ def uitnodigen(naam, rol, actor):
     """Maakt een account zonder inlogmethode en geeft de eenmalige code terug.
 
     Bestaat de naam al zonder ingestelde methode, dan vervangt de nieuwe code de oude. Een account
-    met een methode weigert: daarvoor is herstellen. Een geblokkeerd account weigert ook.
+    met een methode weigert: daarvoor is herstellen. Een geblokkeerd account weigert ook, en een
+    andere rol dan die van het account ook: de rol wijzigt alleen via `rol_wijzigen` (ADR-015).
     """
     naam = naam.strip()
     if rol not in ROLLEN:
@@ -106,9 +107,12 @@ def uitnodigen(naam, rol, actor):
         )
     if gebruiker and not gebruiker.actief:
         raise AccountFout("Dit account is geblokkeerd. Deblokkeer het eerst.")
-    if gebruiker:
-        gebruiker.rol = rol
-    else:
+    if gebruiker and gebruiker.rol != rol:
+        raise AccountFout(
+            f"Dit account heeft al de rol {gebruiker.rol}. Nodig opnieuw uit met die rol en "
+            "wijzig de rol daarna bij Alle accounts."
+        )
+    if not gebruiker:
         gebruiker = Gebruiker(naam=naam, rol=rol)
         db.session.add(gebruiker)
         db.session.flush()

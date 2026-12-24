@@ -127,6 +127,33 @@ def test_uitnodigen_van_een_naam_met_methode_wijst_naar_herstellen(web, bram, ma
     assert rij(web, "Wies").rol == "kijker"
 
 
+def test_opnieuw_uitnodigen_met_een_andere_rol_wordt_geweigerd(web, bram):
+    doe(bram.client, "/gebruikers/uitnodigen", {"naam": "Wies", "rol": "kijker"})
+    aantal = len(regels(web, "gebruiker.uitgenodigd"))
+
+    antwoord = doe(bram.client, "/gebruikers/uitnodigen", {"naam": "Wies", "rol": "beheerder"})
+
+    assert antwoord.status_code == 422
+    assert "heeft al de rol kijker" in antwoord.text
+    assert rij(web, "Wies").rol == "kijker"
+    assert len(regels(web, "gebruiker.uitgenodigd")) == aantal  # geen logregel bij weigering
+    assert regels(web, "gebruiker.rol_gewijzigd") == []
+
+
+def test_opnieuw_uitnodigen_met_dezelfde_rol_geeft_een_nieuwe_link_en_logregel(web, bram):
+    eerste = code_uit(doe(bram.client, "/gebruikers/uitnodigen", {"naam": "Wies", "rol": "kijker"}))
+
+    antwoord = doe(bram.client, "/gebruikers/uitnodigen", {"naam": "Wies", "rol": "kijker"})
+
+    assert antwoord.status_code == 200
+    assert code_uit(antwoord) != eerste
+    assert [r.gegevens for r in regels(web, "gebruiker.uitgenodigd")][-2:] == [
+        {"rol": "kijker"},
+        {"rol": "kijker"},
+    ]
+    assert rij(web, "Wies").rol == "kijker"
+
+
 # 2. Recente inlog
 
 
