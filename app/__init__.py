@@ -6,6 +6,7 @@ import sys
 from flask import Flask
 from flask_wtf.csrf import CSRFProtect
 
+from app.beheer import bp as beheer_bp
 from app.cli import gebruiker
 from app.config import ConfigFout, laad
 from app.gebruikers import bp as gebruikers
@@ -31,5 +32,6 @@ def create_app():
         app.register_blueprint(inloggen)
         app.register_blueprint(gebruikers)
         app.register_blueprint(web)
+        app.register_blueprint(beheer_bp)
         app.cli.add_command(gebruiker)
     return app

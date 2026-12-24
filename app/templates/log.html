@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block titel %}Technisch log · Dajaks jaarplanner{% endblock %}
+{% block inhoud %}
+<section class="dj-section">
+  <h1 class="dj-section__title">Technisch log</h1>
+  {% if regels %}
+  <div class="ds-table-wrap">
+    <table class="ds-table dj-table--stack">
+      <thead>
+        <tr><th>Tijdstip</th><th>Wie</th><th>Actie</th><th>Verwijzingen</th><th>Gegevens</th></tr>
+      </thead>
+      <tbody>
+        {% for regel in regels %}
+        <tr>
+          <td data-label="Tijdstip">{{ regel.tijdstip | lokaal }}</td>
+          <td data-label="Wie">{{ regel.actor_naam }} ({{ regel.actor_soort }})</td>
+          <td data-label="Actie">{{ regel.actie }}</td>
+          <td data-label="Verwijzingen">{{ regel.verwijzingen | join(', ') }}</td>
+          <td data-label="Gegevens"><code>{{ regel.gegevens | tojson }}</code></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p>Er zijn geen logregels{% if pagina > 1 %} op deze pagina{% endif %}.</p>
+  {% endif %}
+  <nav aria-label="Pagina's">
+    <ul class="dj-pagination">
+      {% if pagina > 1 %}
+      <li><a class="dj-pagination__link" href="{{ url_for('beheer.technisch_log', pagina=pagina - 1) }}">Nieuwer</a></li>
+      {% endif %}
+      <li><a class="dj-pagination__link" href="{{ url_for('beheer.technisch_log', pagina=pagina) }}" aria-current="page">Pagina {{ pagina }}</a></li>
+      {% if volgende %}
+      <li><a class="dj-pagination__link" href="{{ url_for('beheer.technisch_log', pagina=pagina + 1) }}">Ouder</a></li>
+      {% endif %}
+    </ul>
+  </nav>
+</section>
+{% endblock %}

@@ -70,6 +70,7 @@ services:
       TRAEFIK_CERTRESOLVER: ${TRAEFIK_CERTRESOLVER:-}
       SECRET_KEY: ${SECRET_KEY:?SECRET_KEY ontbreekt in .env}
       TOTP_SLEUTEL: ${TOTP_SLEUTEL:?TOTP_SLEUTEL ontbreekt in .env}
+      CONCEPTEN_INGESCHAKELD: ${CONCEPTEN_INGESCHAKELD:-uit}
     # De code staat in het image; na een wijziging: docker compose -f compose.dev.yml up --build -d
     networks: [achterkant, voorkant]
     # De CSP komt van Traefik en laat geen inline script of style toe (ADR-002, ADR-013).

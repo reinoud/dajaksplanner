@@ -60,6 +60,7 @@ def test_route_buiten_de_lijsten_geeft_403_voor_kijker_en_bewerker(web, maak_acc
     # nieuwe beheerdersroute breken; de dichtheid van elke route in `buiten` wordt hieronder bewezen.
     assert TESTPAD in [regel.rule for regel in buiten]
     assert any(regel.endpoint.startswith("gebruikers.") for regel in buiten)
+    assert {"/log", "/status", "/status.json"} <= {regel.rule for regel in buiten}
     for rol, client in clients.items():
         for regel in buiten:
             for methode in sorted(regel.methods):  # ook HEAD en OPTIONS

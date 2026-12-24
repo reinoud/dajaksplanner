@@ -35,3 +35,7 @@ Er is nog geen release.
 - `flask gebruiker herstellen <naam>` herstelt een account vanaf de server, voor als geen beheerder meer kan inloggen.
 - Migratie `0005`: kolom `gebruiker.actief` en het recht voor `planner_web` om accounts te verwijderen. `planner_taken` heeft nog steeds geen toegang tot accounts.
 - Browsertest voor uitnodigen, rol wijzigen, blokkeren en herstellen, met een tweede browser voor het geblokkeerde account.
+- Technisch log (`/log`) en statuspagina (`/status`, `/status.json`), alleen voor de beheerder. Het log toont de nieuwste 50 regels en bladert per 50. De status komt uit één functie en toont versies, migratieversie, hartslag, laatste opschoning en `CONCEPTEN_INGESCHAKELD`, met een waarschuwing bij een hartslag ouder dan 2 minuten, een mislukte opschoning of een afwijkende migratieversie. Geen geheimen of omgevingswaarden op de pagina.
+- Nieuwe instelling `CONCEPTEN_INGESCHAKELD` (`aan` of `uit`, standaard `uit`). `TZ` geldt nu ook voor de webcontainer, voor de tijden in het log.
+- Migratie `0006`: `planner_web` mag `taakrun` lezen, voor de statuspagina.
+- Beheerhandleiding `documentatie/beheer/log-en-status.md`.

@@ -103,3 +103,17 @@ def test_worker_weigert_een_ongeldig_tijdstip_of_tijdzone(omgeving, naam, waarde
     with pytest.raises(ConfigFout, match="OPSCHOON_TIJDSTIP") as fout:
         laad()
     assert waarde not in str(fout.value)
+
+
+def test_conceptenschakelaar_staat_standaard_uit(omgeving):
+    assert laad()["CONCEPTEN_INGESCHAKELD"] == "uit"
+
+
+def test_conceptenschakelaar_accepteert_aan_en_weigert_de_rest(omgeving):
+    omgeving.setenv("CONCEPTEN_INGESCHAKELD", "aan")
+    assert laad()["CONCEPTEN_INGESCHAKELD"] == "aan"
+
+    omgeving.setenv("CONCEPTEN_INGESCHAKELD", "misschien")
+    with pytest.raises(ConfigFout, match="CONCEPTEN_INGESCHAKELD") as fout:
+        laad()
+    assert "misschien" not in str(fout.value)

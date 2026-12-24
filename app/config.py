@@ -65,17 +65,17 @@ def laad():
             "connect_args": {"connect_timeout": 3},
         },
     }
-    if dienst == "worker":
-        tz = _lees("TZ", "Europe/Amsterdam")
-        try:
-            instellingen["TZ"] = ZoneInfo(tz)
+    tz = _lees("TZ", "Europe/Amsterdam")
+    try:
+        instellingen["TZ"] = ZoneInfo(tz)
+        if dienst == "worker":
             instellingen["OPSCHOON_TIJDSTIP"] = datetime.strptime(
                 _lees("OPSCHOON_TIJDSTIP", "04:00"), "%H:%M"
             ).time()
-        except ZoneInfoNotFoundError, ValueError:
-            raise ConfigFout(
-                "TZ moet een tijdzone zijn en OPSCHOON_TIJDSTIP een tijd als 04:00"
-            ) from None
+    except ZoneInfoNotFoundError, ValueError:
+        raise ConfigFout(
+            "TZ moet een tijdzone zijn en OPSCHOON_TIJDSTIP een tijd als 04:00"
+        ) from None
     if dienst != "web":
         return instellingen
 
@@ -97,7 +97,12 @@ def laad():
     if len(secret_key) < 32:
         raise ConfigFout("SECRET_KEY moet minstens 32 tekens lang zijn")
 
+    conceptenschakelaar = _lees("CONCEPTEN_INGESCHAKELD", "uit")
+    if conceptenschakelaar not in ("aan", "uit"):
+        raise ConfigFout("CONCEPTEN_INGESCHAKELD moet aan of uit zijn")
+
     instellingen.update(
+        CONCEPTEN_INGESCHAKELD=conceptenschakelaar,
         BASIS_URL=basis_url,
         SECRET_KEY=secret_key,
         TOTP_SLEUTEL=totp_sleutel,
