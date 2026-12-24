@@ -11,8 +11,9 @@ from datetime import date, timedelta
 from sqlalchemy import select
 
 from app.domein import ideeen
-from app.models import Activiteit, Feestdag, Vakantie, WekelijkseTocht, db
-from app.planregels import AANTAL_LESSEN, lange_weekenden, lessen, tocht_datums
+from app.domein.waarschuwingen import laad_context
+from app.models import Feestdag, Vakantie, WekelijkseTocht, db
+from app.planregels import AANTAL_LESSEN, lange_weekenden, lessen, tocht_datums, waarschuwingen_van
 
 MAANDEN_VOORUIT = ideeen.VOORUIT_MAANDEN
 STATUSSEN = {"idee": "Idee", "klaar": "Klaar", "concept": "Concept", "op_de_site": "Op de site"}
@@ -37,6 +38,7 @@ class Regel:
     activiteit_id: int | None = None
     status: str | None = None
     les: int | None = None  # nummer van de les, bij een cursus of training
+    waarschuwingen: tuple = ()  # W1 tot en met W8 van deze regel (M2-09)
 
 
 @dataclass
@@ -81,15 +83,37 @@ def _tijd(begin, eind):
     return f"{begin:%H:%M} tot {eind:%H:%M}" if begin else ""
 
 
-def activiteit_regels(a):
-    """De regels van een activiteit: één, of vier lessen bij een cursus of training."""
+def activiteit_regels(a, waarschuwingen=()):
+    """De regels van een activiteit: één, of vier lessen bij een cursus of training. Een les krijgt de
+    waarschuwingen van haar eigen dag."""
     tijd = _tijd(a.begin, a.eind)
     if a.soort in ideeen.LESSOORTEN and a.variant:
         return [
-            Regel("activiteit", d, d, a.naam, tijd, a.id, a.status, nummer)
+            Regel(
+                "activiteit",
+                d,
+                d,
+                a.naam,
+                tijd,
+                a.id,
+                a.status,
+                nummer,
+                tuple(w for w in waarschuwingen if w.dag == d),
+            )
             for nummer, d in enumerate(lessen(a.datum, a.variant), 1)
         ]
-    return [Regel("activiteit", a.datum, a.einddatum, a.naam, tijd, a.id, a.status)]
+    return [
+        Regel(
+            "activiteit",
+            a.datum,
+            a.einddatum,
+            a.naam,
+            tijd,
+            a.id,
+            a.status,
+            waarschuwingen=tuple(waarschuwingen),
+        )
+    ]
 
 
 def bouw(van, tot, regels):
@@ -115,14 +139,11 @@ def bouw(van, tot, regels):
 def laad(van, tot):
     """Alle regels van `van` tot en met `tot` uit de database."""
     regels = []
-    # Een cursus begint ten hoogste drie weken eerder dan zijn laatste les.
-    acts = db.session.scalars(
-        select(Activiteit).where(
-            Activiteit.datum <= tot, Activiteit.einddatum >= van - timedelta(days=7 * AANTAL_LESSEN)
-        )
-    )
-    for a in acts:
-        regels += activiteit_regels(a)
+    context, plannen = laad_context(van, tot)
+    for a, plan in plannen:
+        # Een cursus begint ten hoogste drie weken eerder dan zijn laatste les.
+        if a.datum <= tot and a.einddatum >= van - timedelta(days=7 * AANTAL_LESSEN):
+            regels += activiteit_regels(a, waarschuwingen_van(plan, context))
     for v in db.session.scalars(
         select(Vakantie).where(
             Vakantie.herkomst != "verwijderd", Vakantie.van <= tot, Vakantie.tot >= van

@@ -4,7 +4,7 @@ Alleen de standaardbibliotheek; geen database, geen Flask, geen module van `app`
 datums, getallen en bevroren dataclasses, uitvoer zijn datums of dataclasses. Weekdagen zijn getallen
 (`MA` is 0 tot `ZO` is 6). Ongeldige invoer geeft een `ValueError`.
 
-Contract per functie (aanroepers: M2-06 worker en feestdagen, M2-07 taak `ideeen`, M2-09 waarschuwingen)
+Contract per functie (aanroepers: M2-06 worker en feestdagen, M2-07 taak `ideeen`, M2-09 waarschuwingen, ook het formulier en de kalender)
 
 - `feestdagen(jaar) -> list[Feestdag]`: naam en datum, op datum. De worker slaat ze op.
 - `lange_weekenden(jaar) -> list[Periode]`: Pasen, Koningsdag, Hemelvaart, Pinksteren.
@@ -19,10 +19,13 @@ Contract per functie (aanroepers: M2-06 worker en feestdagen, M2-07 taak `ideeen
   variant `zaterdag` of `woensdag`. `CURSUSTIJDEN` geeft de tijden van een cursus.
 - `tocht_datums(weekdag, periode, van, tot) -> list[date]`: periode `hele_jaar` of `zomertijd`.
 - `is_zomertijd(dag) -> bool`: zomertijd van Europe/Amsterdam (`zoneinfo`; het image heeft tzdata).
+- `waarschuwingen_van(plan, context) -> list[Waarschuwing]`: W1 tot en met W8 voor één activiteit
+  (`Plan`), getoetst tegen de vakanties, evenementen, wekelijkse tochten en andere activiteiten van
+  de `Context`. Zie `waarschuwingen.py`.
 
 `dicht` is de lijst die de aanroeper uit de database haalt: vakanties plus `lange_weekenden` van elk
 jaar dat de datums raken. Overslaan is aan de aanroeper per vaste activiteit; deze laag past het alleen
-toe als `dicht` is meegegeven. De waarschuwingen W1 tot en met W8 en de voorstellen komen later.
+toe als `dicht` is meegegeven. De voorstellen komen later.
 """
 
 from .kalender import (
@@ -40,12 +43,14 @@ from .kalender import (
     lange_weekenden,
     pasen,
 )
-from .lessen import AANTAL_LESSEN, CURSUSTIJDEN, VARIANTEN, lessen
+from .lessen import AANTAL_LESSEN, CURSUSTIJDEN, LESSOORTEN, VARIANTEN, lessen
 from .tochten import PERIODEN, is_zomertijd, tocht_datums
 from .vormen import eerste_vrije_dag, eigen_datum, maanddag, reeks, relatief
+from .waarschuwingen import Context, Evenement, Plan, Tocht, Waarschuwing, waarschuwingen_van
 
 __all__ = [
-    "AANTAL_LESSEN", "CURSUSTIJDEN", "DI", "DO", "MA", "PERIODEN", "VARIANTEN", "VR", "WO", "ZA", "ZO",
-    "Feestdag", "Periode", "eerste_vrije_dag", "eigen_datum", "feestdagen", "is_zomertijd",
-    "koningsdag", "lange_weekenden", "lessen", "maanddag", "pasen", "reeks", "relatief", "tocht_datums",
+    "AANTAL_LESSEN", "CURSUSTIJDEN", "DI", "DO", "LESSOORTEN", "MA", "PERIODEN", "VARIANTEN", "VR",
+    "WO", "ZA", "ZO", "Context", "Evenement", "Feestdag", "Periode", "Plan", "Tocht", "Waarschuwing",
+    "eerste_vrije_dag", "eigen_datum", "feestdagen", "is_zomertijd", "koningsdag", "lange_weekenden",
+    "lessen", "maanddag", "pasen", "reeks", "relatief", "tocht_datums", "waarschuwingen_van",
 ]  # fmt: skip

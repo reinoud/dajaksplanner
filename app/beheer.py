@@ -26,7 +26,7 @@ def lokaal(tijdstip):
     return tijdstip.astimezone(current_app.config["TZ"]).strftime("%d-%m-%Y %H:%M:%S")
 
 
-def _pagina():
+def lees_pagina():
     """Het paginanummer uit de query; alles wat geen getal van 1 tot 999999 is, geeft pagina 1.
     De grens houdt de offset binnen bigint."""
     tekst = request.args.get("pagina", "")
@@ -36,7 +36,7 @@ def _pagina():
 
 @bp.get("/log")
 def technisch_log():
-    pagina = _pagina()
+    pagina = lees_pagina()
     # Eén regel extra: zo weten we of er een volgende pagina is. Stabiel: tijdstip, dan id.
     regels = db.session.scalars(
         select(Logregel)

@@ -19,12 +19,13 @@ from flask import (
 )
 from sqlalchemy import select
 
-from app.beheer import PER_PAGINA, _pagina
+from app.beheer import PER_PAGINA, lees_pagina
 from app.domein import accounts, ideeen, log
 from app.domein import activiteiten as domein
 from app.domein import kalender as kal
 from app.domein.activiteiten import Geweigerd, Onbekend, Ongeldig
 from app.domein.vaste_activiteiten import SOORTEN
+from app.domein.waarschuwingen import van_activiteit
 from app.models import Logregel, db
 from app.planregels import lessen
 
@@ -59,6 +60,9 @@ def _scherm(a, fouten=None, invoer=None, fout=None, status=200):
             lesdatums=les,
             wijzigbaar=wijzigbaar,
             eigen=domein.is_eigen(a),
+            waarschuwingen=[]
+            if fouten
+            else van_activiteit(a),  # bij foute invoer past ze niet bij het formulier
             fouten=fouten or {},
             invoer=invoer or domein.invoer_van(a),
             regels=domein.log_van(a) if wijzigbaar else [],
@@ -67,6 +71,14 @@ def _scherm(a, fouten=None, invoer=None, fout=None, status=200):
         ),
         status,
     )
+
+
+def _na_weigering(activiteit_id, **uitleg):
+    """Het scherm van de activiteit na een weigering. Is ze intussen verwijderd, dan 404 in plaats van 500."""
+    try:
+        return _scherm(domein.vind(activiteit_id), **uitleg)
+    except Onbekend:
+        abort(404)
 
 
 @bp.get("/kalender")
@@ -121,10 +133,10 @@ def opslaan(activiteit_id):
         abort(404)
     except Geweigerd as fout:
         db.session.rollback()
-        return _scherm(domein.vind(activiteit_id), fout=fout.uitleg, status=409)
+        return _na_weigering(activiteit_id, fout=fout.uitleg, status=409)
     except Ongeldig as fout:
         db.session.rollback()
-        return _scherm(domein.vind(activiteit_id), fout.fouten, request.form, status=422)
+        return _na_weigering(activiteit_id, fouten=fout.fouten, invoer=request.form, status=422)
     flash("De activiteit is opgeslagen.")
     return redirect(url_for("planning.activiteit", activiteit_id=activiteit_id))
 
@@ -140,7 +152,7 @@ def status(activiteit_id):
         abort(404)
     except Geweigerd as fout:
         db.session.rollback()
-        return _scherm(domein.vind(activiteit_id), fout=fout.uitleg, status=409)
+        return _na_weigering(activiteit_id, fout=fout.uitleg, status=409)
     flash(
         "De activiteit staat nu op klaar."
         if nieuw == "klaar"
@@ -157,14 +169,14 @@ def verwijderen(activiteit_id):
         abort(404)
     except Geweigerd as fout:
         db.session.rollback()
-        return _scherm(domein.vind(activiteit_id), fout=fout.uitleg, status=409)
+        return _na_weigering(activiteit_id, fout=fout.uitleg, status=409)
     flash("De activiteit is verwijderd.")
     return redirect(url_for("planning.kalender"))
 
 
 @bp.get("/planningslog")
 def planningslog():
-    pagina = _pagina()
+    pagina = lees_pagina()
     vaste = request.args.get("filter") == FILTER_VASTE_GEGEVENS
     zoek = select(Logregel).where(Logregel.actie.in_(log.PLANNING))
     if vaste:

@@ -23,6 +23,7 @@ from sqlalchemy.dialects.postgresql import insert
 from app.domein import accounts, feestdagen, log
 from app.models import Activiteit, Vakantie, VasteActiviteit, VasteActiviteitDatum, db
 from app.planregels import (
+    LESSOORTEN,
     Periode,
     eerste_vrije_dag,
     eigen_datum,
@@ -35,8 +36,6 @@ from app.planregels import (
 
 VOORUIT_MAANDEN = feestdagen.VOORUIT_MAANDEN
 ACTOR = feestdagen.ACTOR
-# Een cursus of training is vier lessen en één activiteit; hij schuift nooit en slaat niets over.
-LESSOORTEN = frozenset({"cursus_beginners", "cursus_gevorderden", "training"})
 # De kolommen van de vaste activiteit die in elk idee worden overgenomen.
 KOPIE = ("naam", "commissie", "soort", "begin", "eind", "variant", "beschrijving", "niveau")
 

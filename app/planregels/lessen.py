@@ -5,6 +5,8 @@ from datetime import date, time, timedelta
 from .kalender import WO, ZA
 
 AANTAL_LESSEN = 4
+# Een cursus of training is vier lessen en één activiteit; hij schuift nooit en slaat niets over.
+LESSOORTEN = frozenset({"cursus_beginners", "cursus_gevorderden", "training"})
 VARIANTEN = {"zaterdag": ZA, "woensdag": WO}
 # Tijden van een cursus per variant; een training heeft een eigen tijd en staat hier niet.
 CURSUSTIJDEN = {"zaterdag": (time(9, 0), time(12, 0)), "woensdag": (time(18, 30), time(21, 30))}

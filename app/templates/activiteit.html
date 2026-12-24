@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% from "_va_formulier.html" import formulier %}
 {% from "_logtabel.html" import logtabel %}
+{% from "_waarschuwingen.html" import waarschuwingen_lijst %}
 {% block titel %}{{ a.naam }} · Dajaks jaarplanner{% endblock %}
 {% block inhoud %}
 <section class="dj-section">
@@ -26,7 +27,7 @@
     {% endif %}
     <form class="ds-stack" method="post" action="{{ url_for('planning.opslaan', activiteit_id=a.id) }}">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      {{ formulier(velden, invoer, fouten, 'wijzig', {}) }}
+      {{ formulier(velden, invoer, fouten, 'wijzig', {}, waarschuwingen) }}
       <button type="submit" class="ds-btn ds-btn--primary">Opslaan</button>
     </form>
   </section>
@@ -42,6 +43,7 @@
   {% else %}
   <section class="dj-panel" aria-labelledby="lees-kop">
     <h2 class="dj-panel__title" id="lees-kop">Gegevens</h2>
+    {% if waarschuwingen %}<p>Let op: deze datum botst.</p>{{ waarschuwingen_lijst(waarschuwingen) }}{% endif %}
     {% if a.status == 'klaar' %}
     <p>Deze activiteit is klaar en alleen te lezen.{% if wijzigbaar %} Zet haar eerst terug naar idee om te wijzigen.{% endif %}</p>
     {% elif a.status != 'idee' %}

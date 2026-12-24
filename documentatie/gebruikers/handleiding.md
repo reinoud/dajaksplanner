@@ -49,6 +49,21 @@ Elke wijziging staat met oud en nieuw in het log (`vaste_activiteit.*`); het aan
 
 **Een idee wijzigen.** Open het idee en kies **Opslaan**. Elke wijziging met de hand aan een idee van een vaste activiteit beschermt dat idee: de planner rekent het niet meer opnieuw uit als je de vaste activiteit wijzigt, ook als de datum gelijk bleef. Dat staat in het scherm bij het formulier.
 
+**Waarschuwingen.** Botst een datum met iets anders, dan staat er een waarschuwing met haar code. Je ziet haar na het opslaan bij het datumveld van de activiteit, en iedereen ziet haar in de kalender, in tekst en niet alleen in kleur. Een waarschuwing houdt niemand tegen: opslaan gaat altijd door en jij kiest of je de datum houdt. Bij een cursus of training toetst de planner elke les apart; een activiteit van meer dagen per dag. De waarschuwingen:
+
+| Code | Wanneer |
+|------|---------|
+| W1 | Een open dag tijdens een evenement in de stad (ook een geschat evenement, dat staat erbij), een vakantie of een lang weekend. |
+| W2 | Een gevorderdencursus in dezelfde week (maandag tot en met zondag) als een training of techniektraining. Een beginnerscursus mag wel. Beide activiteiten krijgen de waarschuwing. |
+| W3 | Een cursus op de dag van een open dag. Beide activiteiten krijgen de waarschuwing. |
+| W4 | Een activiteit van 24 december tot en met 1 januari, de week van Kerst. |
+| W5 | Een techniektraining op vrijdag, de avond van de clubavonden. |
+| W6 | Een datum in een vakantie of lang weekend. Alleen een idee van een vaste activiteit die bewust niet overslaat, krijgt hem niet, zolang je het idee niet met de hand wijzigt; elke wijziging telt, ook een andere naam. Een eigen activiteit en elke les van een cursus of training krijgen hem wel. |
+| W7 | Een datum na de laatst bekende vakantie, of er is nog geen vakantie bekend. Voeg de vakanties toe onder **Vakanties**. |
+| W8 | Een activiteit op dezelfde dag en tijd als een wekelijkse tocht. Een activiteit zonder tijd, of van meer dagen, telt op elke dag als hele dag. |
+
+W2 en W3 vergelijken met alle andere activiteiten, in elke status. Een vakantie of evenement dat je hebt verwijderd, geeft geen waarschuwing. De lange weekenden rekent de planner zelf uit; een verwijderde feestdag haalt het lange weekend niet weg. Het script dat een waarschuwing al tijdens het typen toont, volgt met milestone 3.
+
 **Klaar en terug.** Zet een idee op klaar met **Zet op klaar** als datum, tijd en tekst kloppen. Een activiteit die klaar is, is alleen te lezen. Kies **Terug naar idee** om haar weer te wijzigen. Elke wissel staat in het log. De statussen concept en op de site komen in de planner pas met de koppeling met WordPress (milestone 3).
 
 **Verwijderen.** Een eigen activiteit met status idee verwijder je met **Verwijderen** en de knop met de naam erop. Een idee van een vaste activiteit kan niet weg: de planner stelt het elk jaar voor. Wijzig of verwijder de vaste activiteit als ze niet terugkomt. Een activiteit die klaar is, zet je eerst terug naar idee.
@@ -57,7 +72,7 @@ Elke wijziging staat met oud en nieuw in het log (`vaste_activiteit.*`); het aan
 
 ## Vakanties, evenementen, feestdagen en tochten
 
-Bewerkers en beheerders zien bovenaan **Vakanties**, **Evenementen** en **Feestdagen**; alleen de beheerder ziet **Tochten**. Kijkers zien vakanties, feestdagen en tochten in de kalender (zie Kalender en activiteiten); evenementen staan er niet in en geven later waarschuwingen (M2-09).
+Bewerkers en beheerders zien bovenaan **Vakanties**, **Evenementen** en **Feestdagen**; alleen de beheerder ziet **Tochten**. Kijkers zien vakanties, feestdagen en tochten in de kalender (zie Kalender en activiteiten); evenementen staan er niet in en geven een waarschuwing (W1, zie Kalender en activiteiten).
 
 **Toevoegen.** Vul bij Vakanties of Evenementen het formulier in en kies **Toevoegen**. Je geeft een naam en een begin- en einddatum (beide dagen tellen mee); bij een evenement kies je ook zeker of geschat. Klopt een veld niet, bijvoorbeeld een einddatum voor de begindatum, dan staat de uitleg bij dat veld en bewaart de planner niets.
 

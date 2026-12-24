@@ -9,7 +9,7 @@ import re
 from datetime import UTC, date, datetime, time
 
 import pytest
-from sqlalchemy import any_, create_engine, select, text
+from sqlalchemy import any_, create_engine, event, select, text
 from sqlalchemy.exc import ProgrammingError
 
 from app.domein import activiteiten, ideeen, log
@@ -509,11 +509,21 @@ def test_een_activiteit_die_klaar_is_blijft_alleen_te_lezen_tot_ze_terug_is_op_i
     )
 
 
+STATUSNAMEN = {"concept": "Concept", "op_de_site": "Op de site"}
+
+
 @pytest.mark.parametrize("status", ["concept", "op_de_site"])
-def test_concept_en_op_de_site_zijn_alleen_te_lezen_zonder_knoppen(wies, web_rol, eigenaar, status):
+def test_concept_en_op_de_site_zijn_alleen_te_lezen_zonder_knoppen(
+    wies, kees, web_rol, eigenaar, status
+):
     activiteit_id = voeg_toe(wies)
     eigenaar("UPDATE activiteit SET status = :s WHERE id = :i", s=status, i=activiteit_id)
     pad = f"/activiteiten/{activiteit_id}"
+
+    # De kijker ziet de status en de uitleg, en geen enkel formulier.
+    html_kijker = kees.get(pad).text
+    assert "De site is leidend" in html_kijker and STATUSNAMEN[status] in html_kijker
+    assert "<form" not in html_kijker.split("<main", 1)[-1] and "Opslaan" not in html_kijker
 
     html = wies.get(pad).text
 
@@ -710,9 +720,9 @@ def test_herrekenen_laat_een_met_de_hand_gewijzigd_idee_staan(wies, web_rol):
 def test_idee_naar_ander_jaar_blijft_staan_na_de_taak(wies, web_rol, worker_app):
     """Criterium 5: `jaar` blijft staan, dus `vul_aan` voegt geen tweede idee toe (review sentinel)."""
     va_id, idee_id = vaste_idee(wies, web_rol)
-    oud = rij(web_rol, idee_id)
     pad = f"/activiteiten/{idee_id}"
-    nieuw = oud.datum.replace(year=oud.datum.year + 1, month=1, day=11)
+    # Een jaar zonder idee en buiten de 18 maanden: een regressie valt hier pas na `vul_aan` op.
+    nieuw = date(2029, 1, 9)
     formulier = formulier_van(web_rol, idee_id, datum=nieuw.isoformat())
     assert post(wies, f"{pad}/opslaan", formulier, pad).status_code == 302
 
@@ -738,6 +748,9 @@ def test_cursus_van_vorige_maand_toont_de_lessen_in_deze_maand(wies, kees):
     )  # zaterdag; lessen 21-11, 28-11, 5-12, 12-12
     html = kees.get("/kalender").text
     assert "les 3 van 4" in html and "les 4 van 4" in html and "les 1 van 4" not in html
+
+
+def test_een_onbekende_activiteit_geeft_de_kijker_404(kees):
     assert kees.get("/activiteiten/999999").status_code == 404
 
 
@@ -758,3 +771,185 @@ def test_actor_rol_niet_uit_invoer(wies, web_rol):
     voeg_toe(wies, actor_rol="beheerder", actor_naam="Bram", actor_soort="cli")
     [r] = logregels(web_rol, Logregel.actie == "activiteit.toegevoegd")
     assert (r.actor_soort, r.actor_naam, r.actor_rol) == ("account", "Wies", "bewerker")
+
+
+# Een activiteit die tussen een weigering en het tonen van het scherm verdwijnt (issue #54, punt 4)
+
+
+@pytest.mark.parametrize(
+    ("doel", "formulier", "weigering"),
+    [
+        ("opslaan", EIGEN, activiteiten.Geweigerd("Alleen te lezen.")),
+        ("opslaan", EIGEN, activiteiten.Ongeldig({"naam": "Fout."})),
+        ("status", {"status": "klaar"}, activiteiten.Geweigerd("Kan niet.")),
+        ("verwijderen", {}, activiteiten.Geweigerd("Kan niet weg.")),
+    ],
+    ids=["opslaan geweigerd", "opslaan ongeldig", "status geweigerd", "verwijderen geweigerd"],
+)
+def test_een_activiteit_die_na_de_weigering_verdwijnt_geeft_404_en_geen_500(
+    wies, eigenaar, monkeypatch, doel, formulier, weigering
+):
+    activiteit_id = voeg_toe(wies)
+    pad = f"/activiteiten/{activiteit_id}"
+
+    def weiger(*_):
+        eigenaar("DELETE FROM activiteit WHERE id = :i", i=activiteit_id)  # de race
+        raise weigering
+
+    functie = {"opslaan": "wijzigen", "status": "zet_status", "verwijderen": "verwijderen"}[doel]
+    monkeypatch.setattr(activiteiten, functie, weiger)
+
+    assert post(wies, f"{pad}/{doel}", formulier, pad).status_code == 404
+
+
+# Waarschuwingen W1 tot en met W8 in het scherm (M2-09). De klok staat op 2026-12-01.
+
+
+def zet_vakantie(eigenaar, naam, van, tot, herkomst="hand"):
+    eigenaar(
+        "INSERT INTO vakantie (naam, van, tot, herkomst, bron_sleutel) VALUES (:n, :v, :t, :h, :b)",
+        n=naam, v=van, t=tot, h=herkomst, b=None if herkomst == "hand" else "bron-9",
+    )  # fmt: skip
+
+
+def zet_laatste_vakantie(eigenaar):
+    """Een vakantie ver weg, zodat W7 de proef niet verstoort."""
+    zet_vakantie(eigenaar, "Verre pauze", "2028-10-01", "2028-10-08")
+
+
+def regel_van(html, activiteit_id):
+    """De kalenderregel (`<li>`) van een activiteit, voor controles per regel."""
+    return next(
+        li
+        for li in html.split('<li class="dj-kal__regel')
+        if f'/activiteiten/{activiteit_id}"' in li
+    )
+
+
+def test_het_formulier_toont_na_het_opslaan_de_waarschuwingen_bij_het_datumveld(
+    wies, kees, eigenaar
+):
+    zet_laatste_vakantie(eigenaar)
+    zet_vakantie(eigenaar, "Zomerpauze", "2027-07-03", "2027-09-05")
+    eigenaar(
+        "INSERT INTO evenement (naam, van, tot, zeker) VALUES ('Havenfeest', '2027-07-10', '2027-07-11', false)"
+    )
+    activiteit_id = voeg_toe(wies, soort="open_dag", datum="2027-07-10", begin="", eind="")
+    pad = f"/activiteiten/{activiteit_id}"
+
+    html = wies.get(pad).text
+
+    # Opslaan ging door (voeg_toe eist een 302); de waarschuwingen staan als tekst bij het datumveld.
+    veld = html.split('id="wijzig-datum-waarschuwing"', 1)[1].split("</div>", 1)[0]
+    assert "Waarschuwing W1" in veld and "het evenement Havenfeest (geschat)" in veld
+    assert "Waarschuwing W6" in veld and "de vakantie Zomerpauze" in veld
+    assert 'aria-describedby="wijzig-datum-hulp wijzig-datum-waarschuwing"' in html
+    # De kijker ziet ze op dezelfde pagina, zonder formulier.
+    assert "Waarschuwing W1" in kees.get(pad).text
+
+
+def test_een_datum_zonder_botsing_toont_geen_waarschuwing(wies, kees, eigenaar):
+    zet_laatste_vakantie(eigenaar)
+    activiteit_id = voeg_toe(
+        wies, datum="2027-03-16"
+    )  # een dinsdag buiten vakantie en lang weekend
+
+    assert "Waarschuwing" not in wies.get(f"/activiteiten/{activiteit_id}").text
+    assert "Waarschuwing" not in kees.get("/kalender").text
+
+
+def test_een_verwijderde_vakantie_of_evenement_geeft_geen_waarschuwing(wies, kees, eigenaar):
+    zet_vakantie(eigenaar, "Verdwenen pauze", "2027-07-03", "2027-09-05", "verwijderd")
+    eigenaar(
+        "INSERT INTO evenement (naam, van, tot, herkomst, bron_sleutel) VALUES ('Verdwenen feest', '2027-07-10', '2027-07-11', 'verwijderd', 'bron-8')"
+    )
+    activiteit_id = voeg_toe(wies, soort="open_dag", datum="2027-07-10")
+
+    html = wies.get(f"/activiteiten/{activiteit_id}").text
+
+    assert "W1" not in html and "W6" not in html
+    # Een verwijderde vakantie telt ook niet als bekende vakantie: W7 meldt dat er geen zijn.
+    assert "Waarschuwing W7" in html and "Er zijn nog geen vakanties bekend." in html
+
+
+def test_de_kalender_toont_de_waarschuwing_per_les_als_tekst_voor_de_kijker(wies, kees, eigenaar):
+    zet_laatste_vakantie(eigenaar)
+    zet_vakantie(eigenaar, "Zomerpauze", "2027-07-03", "2027-09-05")
+    # Lessen op 26 juni, 3, 10 en 17 juli: les 2 tot en met 4 vallen in de vakantie.
+    cursus = voeg_toe(wies, **{**CURSUS, "datum": "2027-06-26"})
+
+    html = kees.get("/kalender").text
+    lessen = [
+        li for li in html.split('<li class="dj-kal__regel') if f'/activiteiten/{cursus}"' in li
+    ]
+
+    assert len(lessen) == 4
+    assert [("Waarschuwing W6" in li) for li in lessen] == [False, True, True, True]
+    assert "de vakantie Zomerpauze" in lessen[1]
+
+
+def test_de_kalender_geeft_w2_w3_en_w8_aan_beide_kanten(wies, kees, eigenaar):
+    zet_laatste_vakantie(eigenaar)
+    eigenaar(
+        "INSERT INTO wekelijkse_tocht (naam, weekdag, begin, eind, periode) "
+        "VALUES ('Dinsdagtocht', 1, '19:00', '21:00', 'hele_jaar')"
+    )
+    gevorderden = voeg_toe(wies, **{**CURSUS, "soort": "cursus_gevorderden", "datum": "2027-03-06"})
+    training = voeg_toe(
+        wies,
+        naam="Zwemtraining",
+        soort="techniektraining",
+        datum="2027-03-02",
+        begin="20:00",
+        eind="21:30",
+    )
+    open_dag = voeg_toe(
+        wies, naam="Open haven", soort="open_dag", datum="2027-03-13", begin="", eind=""
+    )
+
+    html = kees.get("/kalender").text
+
+    assert "Waarschuwing W2" in regel_van(html, training) and "Kennismakingscursus" in regel_van(
+        html, training
+    )
+    assert "Waarschuwing W8" in regel_van(html, training)  # dinsdag 2 maart 20:00 tot 21:30
+    les_in_week = [
+        li for li in html.split('<li class="dj-kal__regel') if f'/activiteiten/{gevorderden}"' in li
+    ]
+    assert "Waarschuwing W2" in les_in_week[0] and "Waarschuwing W2" not in les_in_week[2]
+    assert "Waarschuwing W3" in les_in_week[1] and "Waarschuwing W3" in regel_van(html, open_dag)
+
+
+def test_een_vaste_activiteit_die_niet_overslaat_krijgt_geen_w6_maar_een_gewijzigd_idee_wel(
+    wies, eigenaar, web_rol
+):
+    zet_laatste_vakantie(eigenaar)
+    _, idee_id = vaste_idee(wies, web_rol)  # derde dinsdag van maart, overslaan staat uit
+    datum = rij(web_rol, idee_id).datum
+    zet_vakantie(eigenaar, "Voorjaarspauze", (datum).isoformat(), datum.isoformat())
+    pad = f"/activiteiten/{idee_id}"
+
+    assert "W6" not in wies.get(pad).text
+
+    post(wies, f"{pad}/opslaan", formulier_van(web_rol, idee_id, naam="Aangepast"), pad)
+    assert "Waarschuwing W6" in wies.get(pad).text
+
+
+def test_de_kalender_haalt_de_waarschuwingen_in_een_vast_aantal_queries_op(wies, web_rol, eigenaar):
+    zet_laatste_vakantie(eigenaar)
+    aantal = []
+
+    def tel():
+        with web_rol.app_context():
+            opdrachten = []
+            event.listen(db.engine, "before_cursor_execute", lambda *a: opdrachten.append(a[2]))
+            kal.kalender(date(2026, 12, 1))
+            return len(opdrachten)
+
+    voeg_toe(wies)
+    aantal.append(tel())
+    for i in range(6):
+        voeg_toe(wies, naam=f"Proef {i}", datum=f"2027-04-{10 + i}")
+    aantal.append(tel())
+
+    assert aantal[0] == aantal[1]
