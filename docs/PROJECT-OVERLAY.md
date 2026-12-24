@@ -118,6 +118,7 @@ De regie loopt deze lijst na bij elke agentopdracht. Nieuwe lessen uit terugblik
 - Laat een agent de tekst van een issue eerst naar zijn scratchpad schrijven en met `--body-file` meegeven; commandotekst in een issue (zoals een migratieopdracht) wordt soms tegengehouden.
 - Vergelijk bij de statische analyse per milestone `.github/` en `docker/` met botenloodsbeheer; wat daar is ingericht en hier ontbreekt, valt tussen de stories in.
 - Wacht na een push op de CI-run van die commit (`gh run list --branch`), niet op de vorige; merge pas als die groen is.
+- Lees bij een releaseparagraaf elke regel als eindstand van de release; een regel die een latere story heeft ingehaald, wordt bijgewerkt.
 
 ## 5. Projectcontracten
 
@@ -164,7 +165,7 @@ Elke overdracht noemt de geraakte bestanden, de uitgevoerde tests met het aantal
 
 | Versie | Datum | Wijziging | Reden |
 |--------|-------|-----------|-------|
-| v0.6.1 | 2026-12-24 | Stand: release 0.1.0 | Akkoord stakeholder |
+| v0.6.1 | 2026-12-24 | Stand: release 0.1.0; briefingchecklist: releaseparagraaf als eindstand | Akkoord stakeholder |
 | v0.6.0 | 2026-12-24 | Briefingchecklist: lessen uit M1-06 (migratieversie in tests, geen geheimen in de sessie, passkeys op localhost, mutatietests zonder volledige kopie) | Terugblikken |
 | v0.5.0 | 2026-12-24 | Briefingchecklist: lessen uit M1-05 en M1-08 (rechten per tabel, fouttakken, grenzen op querygetallen, verbindingspools in tests, reviewers in de voorgrond, CI per commit) | Terugblikken |
 | v0.4.0 | 2026-12-23 | Briefingchecklist: lessen uit de bouw van M1-04 (TOTP-stap in tests, proeven op paden die nog niet bestaan, fixtures voor reproducties, url_map per rol) | Terugblikken |
