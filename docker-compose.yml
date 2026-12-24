@@ -1,0 +1,160 @@
+# Productie-opbouw, zelfstandig: start zonder compose.dev.yml. Lokaal ontwikkelen gaat met compose.dev.yml.
+# Geheimen komen uit .env naast dit bestand (mode 0600); zie .env.example.
+# Een gedeelde Traefik in een eigen stack vindt web via de labels (ADR-013); deze compose bevat zelf
+# geen Traefik. Beheerdocumentatie: documentatie/beheer/installatie.md.
+# Deze uitrol heeft web, worker, migrate en db. De API, de integratiecontainers en de netwerken
+# koppeling en buiten volgen met milestone 3.
+
+x-app: &app
+  build:
+    context: .
+    dockerfile: docker/Dockerfile
+    args:
+      APP_VERSIE: ${VERSIE:-ontwikkeling}
+  image: dajaks-planner-app
+  restart: unless-stopped
+  read_only: true
+  tmpfs: [/tmp]
+  security_opt: [no-new-privileges:true]
+  cap_drop: [ALL]
+
+x-omgeving: &omgeving
+  APP_OMGEVING: ${APP_OMGEVING:-productie}
+  TZ: ${TZ:-Europe/Amsterdam}
+  LOG_NIVEAU: ${LOG_NIVEAU:-INFO}
+
+services:
+  db:
+    image: postgres:17@sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57
+    user: postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: planner
+      # De superuser postgres is alleen voor docker/db-init.sh; geen enkele dienst logt ermee in (ADR-009).
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${DB_SUPERUSER_WACHTWOORD:?DB_SUPERUSER_WACHTWOORD ontbreekt in .env}
+      # Voor docker/db-init.sh, dat de rollen van eigenaar, web en worker maakt (ADR-009).
+      DB_PLANNER_WACHTWOORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD ontbreekt in .env}
+      DB_WEB_WACHTWOORD: ${DB_WEB_WACHTWOORD:?DB_WEB_WACHTWOORD ontbreekt in .env}
+      DB_TAKEN_WACHTWOORD: ${DB_TAKEN_WACHTWOORD:?DB_TAKEN_WACHTWOORD ontbreekt in .env}
+    networks: [achterkant]
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+      # Lange syntaxis: ontbreekt het bestand, dan weigert compose te starten in plaats van een lege map te maken.
+      - type: bind
+        source: ./docker/db-init.sh
+        target: /docker-entrypoint-initdb.d/rollen.sh
+        read_only: true
+        bind: {create_host_path: false}
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "planner"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Draait één keer vóór web en worker, als eigenaar van de database.
+  migrate:
+    <<: *app
+    restart: "no"
+    command: ["alembic", "upgrade", "head"]
+    environment:
+      DATABASE_URL: postgresql+psycopg://planner:${POSTGRES_PASSWORD}@db/planner
+    networks: [achterkant]
+    depends_on:
+      db: {condition: service_healthy}
+
+  web:
+    <<: *app
+    environment:
+      <<: *omgeving
+      DIENST: web
+      DATABASE_URL: postgresql+psycopg://planner_web:${DB_WEB_WACHTWOORD}@db/planner
+      BASIS_URL: ${BASIS_URL:?BASIS_URL ontbreekt in .env}
+      DOMEIN: ${DOMEIN:?DOMEIN ontbreekt in .env}
+      TRAEFIK_CERTRESOLVER: ${TRAEFIK_CERTRESOLVER:?TRAEFIK_CERTRESOLVER ontbreekt in .env}
+      WEBAUTHN_RP_ID: ${WEBAUTHN_RP_ID:-}
+      SECRET_KEY: ${SECRET_KEY:?SECRET_KEY ontbreekt in .env}
+      TOTP_SLEUTEL: ${TOTP_SLEUTEL:?TOTP_SLEUTEL ontbreekt in .env}
+      CONCEPTEN_INGESCHAKELD: ${CONCEPTEN_INGESCHAKELD:-uit}
+      PROXY_HOPS: ${PROXY_HOPS:-1}
+    networks: [achterkant, voorkant]
+    # ADR-013: routers en middlewares voor de gedeelde Traefik. Elke router noemt zijn entrypoint.
+    # De CSP laat geen inline script of style toe (ADR-002).
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=${INSTALLATIE:-dajaks_planner}_voorkant
+      - traefik.http.services.${INSTALLATIE:-dajaks_planner}-web.loadbalancer.server.port=8000
+      - "traefik.http.middlewares.${INSTALLATIE:-dajaks_planner}-kop.headers.contentSecurityPolicy=default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+      - traefik.http.middlewares.${INSTALLATIE:-dajaks_planner}-kop.headers.contentTypeNosniff=true
+      - traefik.http.middlewares.${INSTALLATIE:-dajaks_planner}-kop.headers.referrerPolicy=same-origin
+      - traefik.http.middlewares.${INSTALLATIE:-dajaks_planner}-kop.headers.permissionsPolicy=camera=(), microphone=(), geolocation=()
+      - traefik.http.middlewares.${INSTALLATIE:-dajaks_planner}-kop.headers.stsSeconds=31536000
+      - traefik.http.middlewares.${INSTALLATIE:-dajaks_planner}-kop.headers.customResponseHeaders.Server=
+      # Grens op de grootte, in het geheugen: 1 MB.
+      - traefik.http.middlewares.${INSTALLATIE:-dajaks_planner}-1mb.buffering.maxRequestBodyBytes=1048576
+      - traefik.http.middlewares.${INSTALLATIE:-dajaks_planner}-1mb.buffering.memRequestBodyBytes=1048576
+      # Inlogpogingen: 30 per minuut per verbindingsadres, burst 20 (ADR-001, ADR-013).
+      - traefik.http.middlewares.${INSTALLATIE:-dajaks_planner}-inlogrem.ratelimit.average=30
+      - traefik.http.middlewares.${INSTALLATIE:-dajaks_planner}-inlogrem.ratelimit.period=1m
+      - traefik.http.middlewares.${INSTALLATIE:-dajaks_planner}-inlogrem.ratelimit.burst=20
+      - traefik.http.middlewares.${INSTALLATIE:-dajaks_planner}-naar-https.redirectscheme.scheme=https
+      - traefik.http.middlewares.${INSTALLATIE:-dajaks_planner}-naar-https.redirectscheme.permanent=true
+      # De publieke kant kent /api/ niet. /health/* valt onder deze router, dus zonder rem (ADR-010).
+      - traefik.http.routers.${INSTALLATIE:-dajaks_planner}-web.rule=Host(`${DOMEIN}`) && !PathPrefix(`/api/`)
+      - traefik.http.routers.${INSTALLATIE:-dajaks_planner}-web.entrypoints=websecure
+      - traefik.http.routers.${INSTALLATIE:-dajaks_planner}-web.tls=true
+      - traefik.http.routers.${INSTALLATIE:-dajaks_planner}-web.tls.certresolver=${TRAEFIK_CERTRESOLVER}
+      - traefik.http.routers.${INSTALLATIE:-dajaks_planner}-web.tls.options=modern@file
+      - traefik.http.routers.${INSTALLATIE:-dajaks_planner}-web.middlewares=${INSTALLATIE:-dajaks_planner}-kop,${INSTALLATIE:-dajaks_planner}-1mb
+      - traefik.http.routers.${INSTALLATIE:-dajaks_planner}-web.observability.accesslogs=false
+      # Alleen POST telt (ADR-013); een GET op deze paden valt onder de router hierboven. Een hogere
+      # prioriteit dan -web, zodat Traefik niet per herstart een van beide kiest.
+      - traefik.http.routers.${INSTALLATIE:-dajaks_planner}-inloggen.rule=Host(`${DOMEIN}`) && Method(`POST`) && (PathPrefix(`/inloggen`) || PathPrefix(`/uitnodiging`) || PathPrefix(`/herstel`))
+      - traefik.http.routers.${INSTALLATIE:-dajaks_planner}-inloggen.priority=1000
+      - traefik.http.routers.${INSTALLATIE:-dajaks_planner}-inloggen.entrypoints=websecure
+      - traefik.http.routers.${INSTALLATIE:-dajaks_planner}-inloggen.tls=true
+      - traefik.http.routers.${INSTALLATIE:-dajaks_planner}-inloggen.tls.certresolver=${TRAEFIK_CERTRESOLVER}
+      - traefik.http.routers.${INSTALLATIE:-dajaks_planner}-inloggen.tls.options=modern@file
+      - traefik.http.routers.${INSTALLATIE:-dajaks_planner}-inloggen.middlewares=${INSTALLATIE:-dajaks_planner}-kop,${INSTALLATIE:-dajaks_planner}-1mb,${INSTALLATIE:-dajaks_planner}-inlogrem
+      - traefik.http.routers.${INSTALLATIE:-dajaks_planner}-inloggen.observability.accesslogs=false
+      - traefik.http.routers.${INSTALLATIE:-dajaks_planner}-http.rule=Host(`${DOMEIN}`)
+      - traefik.http.routers.${INSTALLATIE:-dajaks_planner}-http.entrypoints=web
+      - traefik.http.routers.${INSTALLATIE:-dajaks_planner}-http.middlewares=${INSTALLATIE:-dajaks_planner}-naar-https
+      - traefik.http.routers.${INSTALLATIE:-dajaks_planner}-http.observability.accesslogs=false
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/live')"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  worker:
+    <<: *app
+    command: ["flask", "taken", "draai"]
+    environment:
+      <<: *omgeving
+      DIENST: worker
+      OPSCHOON_TIJDSTIP: ${OPSCHOON_TIJDSTIP:-04:00}
+      DATABASE_URL: postgresql+psycopg://planner_taken:${DB_TAKEN_WACHTWOORD}@db/planner
+    networks: [achterkant]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+    healthcheck:
+      test: ["CMD", "flask", "taken", "gezond"]
+      interval: 30s
+      timeout: 10s
+      start_period: 30s
+      retries: 3
+
+# ADR-013. voorkant maakt de beheerder eenmalig aan met `docker network create --internal`, zodat de
+# gedeelde Traefik het kan opnemen. Op voorkant staan alleen Traefik en web.
+networks:
+  voorkant:
+    name: ${INSTALLATIE:-dajaks_planner}_voorkant
+    external: true
+  achterkant:
+    internal: true
+
+volumes:
+  dbdata:

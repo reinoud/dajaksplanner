@@ -1,0 +1,37 @@
+# Aanvulling op docker-compose.yml voor tests/proxy/draai.sh: een eigen imagetag, zodat --build de
+# dev-stack (dajaks-planner-app) niet overschrijft, en een losse Traefik volgens de eisen aan de
+# gedeelde Traefik (ADR-013): exposedByDefault=false, entrypoints web en websecure, geen
+# forwardedHeaders.trustedIPs of insecure, aliasHeadersStrategy=delete. Zonder certificaat: Traefik
+# toont zijn eigen standaardcertificaat. Dezelfde versie en digest als compose.dev.yml.
+x-image: &image
+  image: dajaks-planner-proxytest
+
+services:
+  migrate: *image
+  web: *image
+  worker: *image
+  traefik:
+    image: traefik:v3.7.20@sha256:8301d6f60957a422f98918aacf2b01482abde3e74ead3719aabdb7c64045fe28
+    command:
+      - --providers.docker.exposedbydefault=false
+      # Alleen de containers van deze proef, niet die van de dev-stack op dezelfde host.
+      - --providers.docker.constraints=Label(`traefik.docker.network`,`${INSTALLATIE}_voorkant`)
+      - --providers.file.filename=/etc/traefik/tls.yml
+      - --entrypoints.web.address=:8080
+      - --entrypoints.websecure.address=:8443
+      - --entrypoints.web.http.aliasheadersstrategy=delete
+      - --entrypoints.websecure.http.aliasheadersstrategy=delete
+      # Toegangslog aan: de routers van web zetten hem voor zichzelf uit; de proef kijkt of dat klopt.
+      - --accesslog=true
+      - --log.level=ERROR
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./documentatie/beheer/voorbeelden/traefik/tls.yml:/etc/traefik/tls.yml:ro
+    networks:
+      voorkant: {}
+      klant: {ipv4_address: "${PROEF_TRAEFIK_KLANT}"}
+
+networks:
+  klant:
+    name: ${INSTALLATIE}_klant
+    external: true

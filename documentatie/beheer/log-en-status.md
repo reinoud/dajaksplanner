@@ -42,6 +42,20 @@ Onder de titel staan de waarschuwingen, of "Geen waarschuwingen".
 
 De pagina toont geen omgevingswaarden, behalve de stand van `CONCEPTEN_INGESCHAKELD`, en nooit een wachtwoord, token of sleutel. Is de database niet bereikbaar, of mag `web` de tabellen niet lezen, dan meldt de pagina dat de database niet bereikbaar is en geeft `/status.json` 503. De foutklasse staat dan in het containerlog van `web`.
 
+## Containerlog en toegangslog
+
+Elke dienst schrijft naar stdout: `docker compose logs <dienst>`. `web` schrijft per verzoek één toegangsregel, met adres, tijd, methode, pad, status en bytes:
+
+```
+192.168.128.3 [24/Dec/2026:19:00:00 +0100] "GET /inloggen" 200 2866
+```
+
+Het pad staat er zonder querystring, dus zonder zoektermen, en wat na `/uitnodiging/` of `/herstel/` komt is vervangen door `...`. Een pad met procentcodering staat er tot het eerste `%`. De foutlog van Gunicorn krijgt hetzelfde masker. De healthcheck van Docker zelf staat er niet in. Het adres is dat van de bezoeker zoals Traefik het ziet (`PROXY_HOPS=1`). Een `X-Forwarded-For` die de bezoeker zelf meestuurt, telt niet: Traefik overschrijft hem. Het toegangslog is ook aan in `compose.dev.yml`.
+
+Een weigering door Traefik, zoals een 429 van de rem op inloggen of een 413 boven 1 MB, komt in geen enkele log. De routers van de planner schrijven niets in de toegangslog van Traefik.
+
+De toegangsregels bevatten IP-adressen. Bewaar de logs daarom niet langer dan nodig, en stem de bewaartermijn van logs en back-ups af op de termijn van 5 jaar voor de gegevens in de planner.
+
 ## Proberen
 
 1. Start de stack en maak de accounts met `flask gebruiker seed` (zie `lokaal-starten.md`).

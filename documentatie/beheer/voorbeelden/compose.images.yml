@@ -1,0 +1,13 @@
+# Voorbeeld: het kant-en-klare image uit ghcr.io binnenhalen in plaats van bouwen
+# (documentatie/beheer/installatie.md). Naast docker-compose.yml en docker/db-init.sh van dezelfde
+# versie, met VERSIE in .env (bijvoorbeeld 0.2.0 bij release v0.2.0):
+#   docker compose -f docker-compose.yml -f compose.images.yml pull
+#   docker compose -f docker-compose.yml -f compose.images.yml up -d
+x-image: &image
+  image: ghcr.io/reinoud/dajaks-planner-app:${VERSIE:?VERSIE ontbreekt in .env, bijvoorbeeld 0.2.0}
+  build: !reset null
+
+services:
+  migrate: *image
+  web: *image
+  worker: *image

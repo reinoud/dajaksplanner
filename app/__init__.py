@@ -3,8 +3,9 @@
 import logging
 import sys
 
-from flask import Flask
+from flask import Flask, abort, request
 from flask_wtf.csrf import CSRFProtect
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 from app.beheer import bp as beheer_bp
 from app.cli import gebruiker
@@ -32,7 +33,20 @@ def create_app():
     db.init_app(app)
     app.cli.add_command(groep)
     if instellingen["DIENST"] == "web":
+        # Traefik is de enige vertrouwde proxy en overschrijft X-Forwarded-For (ADR-013); zonder
+        # x_proto is het schema http en weigert Flask-WTF een https-Referer.
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=instellingen["PROXY_HOPS"], x_proto=1)
         CSRFProtect(app)
+
+        @app.before_request
+        def gecodeerd_pad_weigeren():
+            # Traefik kiest de router op het gecodeerde pad (%2F blijft staan), Werkzeug decodeert het.
+            # Geen route heeft procentcodering nodig; zo omzeilt niemand de rem op inloggen (ADR-013).
+            # shortcut: RAW_URI zet alleen Gunicorn (en de tests); een andere server laat alles door,
+            # de applicatie draait alleen achter Gunicorn.
+            if "%" in request.environ.get("RAW_URI", "").split("?", 1)[0]:
+                abort(400)
+
         app.register_blueprint(inloggen)
         app.register_blueprint(gebruikers)
         app.register_blueprint(profiel)
