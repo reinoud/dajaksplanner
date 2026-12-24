@@ -33,6 +33,7 @@ Python, Flask, Gunicorn en PostgreSQL in docker-compose, achter de gedeelde Trae
 - Lokaal starten en testen: `documentatie/beheer/lokaal-starten.md`
 - Installatie en beheer: `documentatie/beheer/installatie.md`
 - Log en status lezen: `documentatie/beheer/log-en-status.md`
+- Pakketten en images bijwerken: `documentatie/beheer/bijwerken.md`
 - Wijzigingen per release: `CHANGELOG.md`
 
 ## Licentie
