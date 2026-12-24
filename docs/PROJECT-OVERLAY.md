@@ -2,7 +2,7 @@
 
 **Project:** Dajaks jaarplanner
 **Geldt voor:** alle agents in dit project
-**Versie overlay:** v0.6.7
+**Versie overlay:** v0.6.8
 **Beheer:** regie (hoofdsessie), na akkoord van de stakeholder
 **Status:** concept
 **Bijgewerkt:** 2026-12-24
@@ -31,7 +31,7 @@ Bronnen: de ADR's in `docs/architecture/adr/` (leidend), daarna het functionele 
 | Gevoeligheid | Accountgegevens en namen van organisatoren. De naam van een organisator gaat er 5 jaar na de einddatum af (ADR-006). |
 | Externe systemen | WordPress op dajaks.nl (ADR-012), schoolvakanties van de rijksoverheid en evenementen van Uit Dordrecht (ADR-017), elk via een eigen integratiecontainer die alleen via de API werkt. Uit Dordrecht hooguit één keer per week (besluit stakeholder 2026-12-23). Geen mail en geen e-boekhouden in de eerste versie. |
 | Uitrol | `INSTALLATIE=dajaks_planner` op de server van botenloodsbeheer, sleutelbeheer en Nextcloud. |
-| Stand | ADR-001, 002, 006, 007, 009, 010, 011, 013, 015, 016 en 017 vastgesteld, de rest in voorstel (2026-12-24). Milestone 1 (basis): M1-01 tot en met M1-08 gemerged, release 0.1.0 op 2026-12-24; backlog in `werk/backlog/milestone-1-basis.md`. Milestone 2 (plannen en livegang) afgestemd op 2026-12-24; backlog in `werk/backlog/milestone-2-plannen.md`; M2-01 tot en met M2-07 gemerged op 2026-12-24. |
+| Stand | ADR-001, 002, 006, 007, 009, 010, 011, 013, 015, 016 en 017 vastgesteld, de rest in voorstel (2026-12-24). Milestone 1 (basis): M1-01 tot en met M1-08 gemerged, release 0.1.0 op 2026-12-24; backlog in `werk/backlog/milestone-1-basis.md`. Milestone 2 (plannen en livegang) afgestemd op 2026-12-24; backlog in `werk/backlog/milestone-2-plannen.md`; M2-01 tot en met M2-08 gemerged op 2026-12-24. |
 
 ## 4. Werkwijze
 
@@ -150,6 +150,12 @@ De regie loopt deze lijst na bij elke agentopdracht. Nieuwe lessen uit terugblik
 - Staat een afwijking van de bouwer niet in de ADR, leg dan vóór de review vast of de stakeholder haar overneemt; anders toetst de reviewer tegen de ADR-tekst.
 - Een reproductie van een foutpad eist de precieze status (422, 404, 409), niet alleen de afwezigheid van een 500.
 - Geef bij een herstel van één functie de regels van het mutatiepunt mee en noem welke bestaande test het gedrag eromheen dekt.
+- Zeg bij een formulier dat een bestaande rij wijzigt wat een opslag zonder verschil doet (log, vlaggen).
+- Een route die lezen en schrijven mengt, krijgt aparte endpoints per rol, omdat `app/rollen.py` per endpoint werkt.
+- Noem welke pagina na een redirect de flashmelding toont, zodat die pagina haar rendert.
+- Noemt een criterium een taak van de worker, dan roept een test die taak zelf aan, niet alleen de functie die het scherm gebruikt.
+- Kan een rij met een unieke sleutel met de hand verschuiven, test dan een verschuiving naar een ander jaar of een andere periode, gevolgd door de taak die rijen aanvult.
+- Geef een mutant als letterlijke tekst uit de gestagede code, niet als regelnummer; de reviewer meldt op welke regel de test faalt. Faalt een test op een andere stap dan haar naam zegt, dan is dat een advies.
 
 ## 5. Projectcontracten
 
@@ -196,6 +202,7 @@ Elke overdracht noemt de geraakte bestanden, de uitgevoerde tests met het aantal
 
 | Versie | Datum | Wijziging | Reden |
 |--------|-------|-----------|-------|
+| v0.6.8 | 2026-12-24 | Briefingchecklist: lessen uit M2-08 (opslag zonder verschil, endpoints per rol, flashmelding, taak van de worker in tests, verschuiven van een unieke sleutel, mutanten als tekst); stand | Terugblikken |
 | v0.6.7 | 2026-12-24 | `main` beschermd: alles via een pull request met groene `test` | Besluit stakeholder |
 | v0.6.6 | 2026-12-24 | Briefingchecklist: lessen uit M2-07 (rechten van de worker, testvenster, beschermde sleutels, `usefixtures`, afwijkingen vóór de review vastleggen, precieze status bij foutpaden, mutatiepunt bij een herstel); stand | Terugblikken |
 | v0.6.5 | 2026-12-24 | Briefingchecklist: lessen uit M2-06 (logacties letterlijk, `RETURNING` bij tellen, testgegevens als eigenaar, proef vooraf met rapport, INSERT per kolom, mutaties gericht, `rm` met volledige paden); stand | Terugblikken |
