@@ -1,8 +1,8 @@
 # ADR-017 Externe kalenderbronnen
 
-**Status:** Voorstel, 2026-12-23
+**Status:** Vastgesteld, 2026-12-24
 **Datum:** 2026-12-23
-**Versie:** v1.1.0
+**Versie:** v1.2.0
 **Bron:** nieuw; besluiten van de stakeholder van 2026-12-23; aanroepen van de regie en foundation op 2026-12-23
 
 ## Context
@@ -91,3 +91,4 @@ De sleutel is bij vakanties schooljaar plus naam in kleine letters, bij evenemen
 |--------|-------|-----------|
 | v1.0.0 | 2026-12-23 | Eerste versie |
 | v1.1.0 | 2026-12-23 | Uit Dordrecht live, hooguit eens per week, drie categorieën in `BRON_CATEGORIEEN`; elk beschikbaar schooljaar, 404 is het einde (besluiten 2026-12-23); open vragen 1 en 2 beantwoord |
+| v1.2.0 | 2026-12-24 | Vastgesteld door de stakeholder voor milestone 2 |
