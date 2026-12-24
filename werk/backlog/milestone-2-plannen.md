@@ -1,7 +1,7 @@
 # Backlog milestone 2: plannen en livegang
 
 **Project:** Dajaks jaarplanner
-**Versie:** v0.2.0
+**Versie:** v0.3.0
 **Datum:** 2026-12-24
 **Opgesteld door:** apex
 **Status:** afgestemd met de stakeholder op 2026-12-24; issues in GitHub-milestone M2
@@ -137,11 +137,13 @@ Kandidaat, aanbevolen om mee te nemen: na de uitrol raakt een verkeerde sleutel 
 
 | # | Gegeven | Wanneer | Dan |
 |---|---------|---------|-----|
-| 1 | Wies | Een vaste activiteit met vorm, soort, tijden en overslaan opslaan | Opgeslagen; logregel `vaste_activiteit.gewijzigd` |
+| 1 | Wies | Een vaste activiteit met vorm, soort, tijden, aantal dagen en overslaan opslaan | Opgeslagen; logregel `vaste_activiteit.gewijzigd` |
 | 2 | Een vaste activiteit | De taak `ideeen` draait twee keer | Eén idee per datum tot 18 maanden vooruit; geen dubbel idee (unieke sleutel) |
-| 3 | Een idee met een andere datum van Wies, en een idee met status klaar | De vaste activiteit wijzigt | Die twee blijven; de andere ideeën worden opnieuw berekend |
+| 3 | Een idee met een andere datum van Wies, een idee met status klaar en een idee van vorige maand | De vaste activiteit wijzigt | Die drie blijven; de andere ideeën vanaf vandaag worden opnieuw berekend |
 | 4 | Vorm `datum` zonder datum voor een jaar | Taak | Geen idee voor dat jaar |
 | 5 | Kees | Vaste activiteit opslaan | 403 |
+| 6 | Vorm `relatief` na een vaste activiteit waarvan Wies het idee verzette | Taak | Datum volgt de berekende datum van de andere activiteit, niet het verzette idee |
+| 7 | Wies | Een vaste activiteit verwijderen | Haar toekomstige ideeën zonder eigen datum gaan mee, een idee met status klaar blijft; hangt een `relatief` van haar af, dan geweigerd met uitleg |
 
 **Tabellen en rollen:** nieuw `vaste_activiteit`, `activiteit` (met status, jaar en volgnummer); `logregel`, `taakrun`. Bewerker en beheerder wijzigen. `planner_taken` schrijft `activiteit`.
 **Niet in deze story:** standaardkeuzes voor WordPress (categorie, tags, locatie, organisator); zie §5.
@@ -268,3 +270,4 @@ Alle vragen zijn op 2026-12-24 beantwoord volgens de aanbeveling van apex.
 |--------|-------|-----------|
 | v0.1.0 | 2026-12-24 | Eerste voorstel |
 | v0.2.0 | 2026-12-24 | Besluiten van de stakeholder verwerkt (§6); afgestemd |
+| v0.3.0 | 2026-12-24 | M2-07: duur in dagen, `relatief` vanaf de berekende datum, verwijderen, herrekenen vanaf vandaag (besluiten stakeholder, ADR-016 v1.6.0) |
