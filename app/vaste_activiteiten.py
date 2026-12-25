@@ -28,8 +28,12 @@ def _actor():
 
 
 def _basis_opties(zelf_id=None):
-    """De keuzelijst voor `relatief`: elke andere vaste activiteit."""
-    return {str(v.id): v.naam for v in domein.lijst() if v.id != zelf_id}
+    """De keuzelijst voor `relatief`: de twee tijdwissels en elke andere vaste activiteit."""
+    return {
+        "zomertijd": "Begin zomertijd",
+        "wintertijd": "Begin wintertijd",
+        **{str(v.id): v.naam for v in domein.lijst() if v.id != zelf_id},
+    }
 
 
 def _lijst(fouten=None, invoer=None, fout=None):

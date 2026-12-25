@@ -4,12 +4,25 @@ from datetime import date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
 PERIODEN = ("hele_jaar", "zomertijd")
+TIJDWISSELS = ("zomertijd", "wintertijd")
 
 
 def is_zomertijd(dag: date) -> bool:
     """Geldt op die dag in Europe/Amsterdam de zomertijd? Gemeten om 12:00, na de omschakeling om 02:00 of 03:00."""
     # De zone wordt hier opgezocht en niet bij het importeren, zodat een ontbrekende tzdata alleen hier faalt.
     return datetime.combine(dag, time(12), ZoneInfo("Europe/Amsterdam")).dst() != timedelta(0)
+
+
+def tijdwissel(jaar: int, wissel: str) -> date:
+    """De eerste dag van de zomertijd (laatste zondag van maart) of de wintertijd (laatste zondag van
+    oktober) in `jaar`, uit de tijdzone zoals `is_zomertijd`."""
+    if wissel not in TIJDWISSELS:
+        raise ValueError(f"wissel moet {' of '.join(TIJDWISSELS)} zijn")
+    zomer = wissel == "zomertijd"
+    dag = date(jaar, 3 if zomer else 10, 1)
+    while is_zomertijd(dag) != zomer:
+        dag += timedelta(1)
+    return dag
 
 
 def tocht_datums(weekdag: int, periode: str, van: date, tot: date) -> list[date]:

@@ -19,11 +19,11 @@ Bewerkers en beheerders zien bovenaan **Vaste activiteiten**. Een vaste activite
 | Vorm | Wat je invult | Voorbeeld |
 |------|---------------|-----------|
 | Maanddag | maand, weekdag en welke keer in de maand (ook de laatste) | de derde dinsdag van maart |
-| Relatief | de andere vaste activiteit, het aantal dagen erna (of ervoor, met een min) en eventueel een weekdag | de woensdag na de open dag |
+| Relatief | bij **Rekent vanaf** één basis: een andere vaste activiteit, **Begin zomertijd** of **Begin wintertijd**; dan het aantal dagen erna (of ervoor, met een min) en eventueel een weekdag | de woensdag na de open dag; de zaterdag vóór de zomertijd (basis Begin zomertijd, -1 dag) |
 | Reeks | maand, weekdag en welke keer voor de eerste datum, het aantal keer en de stap in weken | vier zondagen vanaf de laatste zondag van januari |
 | Eigen datum per jaar | één datum per regel (jjjj-mm-dd), hooguit één per jaar | een tochtweekend |
 
-Bij een relatieve vorm rekent de planner vanaf de berekende datum van de andere vaste activiteit, ook als iemand het idee van die activiteit naar een andere dag verzette. Bij een reeks is dat de eerste datum van de reeks. Bij de vorm Eigen datum komt er in een jaar zonder datum geen idee.
+Bij een relatieve vorm rekent de planner vanaf de berekende datum van de andere vaste activiteit, ook als iemand het idee van die activiteit naar een andere dag verzette. Bij een reeks is dat de eerste datum van de reeks. Het begin van de zomertijd is de laatste zondag van maart, het begin van de wintertijd de laatste zondag van oktober (Europa/Amsterdam). Kies voor de zaterdag ervoor -1 dag: dat is niet altijd de laatste zaterdag van de maand, want in 2029 en 2035 is het 24 maart en niet 31 maart. Een activiteit met een tijdwissel als basis hangt van geen andere activiteit af, en andere activiteiten kunnen dus gewoon weg. Bij de vorm Eigen datum komt er in een jaar zonder datum geen idee.
 
 **Meerdere dagen.** Vul bij Aantal dagen bijvoorbeeld 2 in voor een weekend. Het idee krijgt een begin- en een einddatum; de begintijd geldt op de eerste dag en de eindtijd op de laatste.
 

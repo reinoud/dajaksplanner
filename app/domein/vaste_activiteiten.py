@@ -13,7 +13,7 @@ from sqlalchemy import delete, select
 from app.domein import ideeen, log
 from app.domein.vaste_gegevens import MAX_ID, Onbekend, Ongeldig, _datum, _json, _tijd
 from app.models import Activiteit, VasteActiviteit, VasteActiviteitDatum, db
-from app.planregels import CURSUSTIJDEN, VARIANTEN
+from app.planregels import CURSUSTIJDEN, TIJDWISSELS, VARIANTEN
 
 SOORTEN = {
     "open_dag": "Open dag",
@@ -26,7 +26,7 @@ SOORTEN = {
 }
 VORMEN = {
     "maanddag": "Maanddag, zoals de derde dinsdag van maart",
-    "relatief": "Relatief, een aantal dagen voor of na een andere vaste activiteit",
+    "relatief": "Relatief, een aantal dagen voor of na een andere vaste activiteit of het begin van de zomer- of wintertijd",
     "reeks": "Reeks, een aantal keer dezelfde weekdag",
     "datum": "Eigen datum per jaar",
 }
@@ -60,7 +60,7 @@ NUMMERS = {"1": "eerste", "2": "tweede", "3": "derde", "4": "vierde", "-1": "laa
 VARIANT_LABELS = {v: v.capitalize() for v in VARIANTEN}
 MAX_DAGEN, MAX_REEKS, MAX_VERSCHIL, MAX_DATUMS = 60, 26, 366, 50
 LESSOORTEN = ideeen.LESSOORTEN
-PARAMETERS = ("maand", "weekdag", "n", "aantal", "stap", "basis_id", "verschil")
+PARAMETERS = ("maand", "weekdag", "n", "aantal", "stap", "basis_id", "basis_wissel", "verschil")
 # De kolommen die bij verwijderen in het log staan, naast de lege waarden die we weglaten.
 LOG_KOLOMMEN = (
     "naam", "commissie", "soort", "vorm", "dagen", "beschrijving", "niveau", "overslaan",
@@ -108,7 +108,8 @@ VELDEN = (
     Veld("n", "Welke keer in de maand", "select", NUMMERS, hulp="Bij de vormen maanddag en reeks."),
     Veld("aantal", "Aantal keer", "number", hulp="Bij de vorm reeks."),
     Veld("stap", "Stap in weken", "number", hulp="Bij de vorm reeks: 1 is elke week."),
-    Veld("basis_id", "Rekent vanaf", "select", hulp="Bij de vorm relatief: de andere vaste activiteit."),
+    Veld("basis_id", "Rekent vanaf", "select",
+         hulp="Bij de vorm relatief: het begin van de zomertijd of wintertijd, of een andere vaste activiteit."),
     Veld("verschil", "Dagen erna (of ervoor, met min)", "number", hulp="Bij de vorm relatief."),
     Veld("datums", "Datums", "textarea",
          hulp="Bij de vorm datum: één datum per regel als jjjj-mm-dd, hooguit één per jaar. "
@@ -161,11 +162,16 @@ def _datums(invoer):
 
 
 def _basis(invoer, eigen_id):
-    """Het id van de vaste activiteit waarvan deze afhangt; een kring, ook via een tussenstap, mag niet."""
+    """Het id van de vaste activiteit waarvan deze afhangt, of de tijdwissel als tekst; een kring, ook
+    via een tussenstap, mag niet."""
+    if invoer in TIJDWISSELS:
+        return invoer
     id_ = int(invoer) if re.fullmatch(r"[0-9]{1,9}", invoer) else 0
     basis = db.session.get(VasteActiviteit, id_) if 0 < id_ <= MAX_ID else None
     if basis is None:
-        raise ValueError("Kies een bestaande vaste activiteit.")
+        raise ValueError(
+            "Kies het begin van de zomertijd of wintertijd, of een bestaande vaste activiteit."
+        )
     gezien = set()
     while basis is not None:
         if basis.id == eigen_id or basis.id in gezien:
@@ -241,7 +247,8 @@ def lees(invoer, eigen_id=None):
         nodig("stap", _getal, 1, MAX_REEKS)
     if vorm == "relatief":
         nodig("verschil", _getal, -MAX_VERSCHIL, MAX_VERSCHIL)
-        waarden["basis_id"] = veld("basis_id", _basis, eigen_id)
+        basis = veld("basis_id", _basis, eigen_id)
+        waarden["basis_wissel" if basis in TIJDWISSELS else "basis_id"] = basis
         if invoer.get("weekdag", "").strip():
             waarden["weekdag"] = veld("weekdag", _keuze, WEEKDAGEN)
     if vorm == "datum":
@@ -309,7 +316,7 @@ def invoer_van(va):
         if v.naam == "datums":
             uit[v.naam] = "\n".join(d.isoformat() for _, d in sorted(datums_van(va.id).items()))
             continue
-        waarde = getattr(va, v.naam)
+        waarde = (va.basis_wissel or va.basis_id) if v.naam == "basis_id" else getattr(va, v.naam)
         if v.type == "checkbox":
             uit[v.naam] = "ja" if waarde else ""
         elif waarde is None:

@@ -229,7 +229,7 @@ class VasteActiviteit(db.Model):
     """Een activiteit die elk jaar terugkomt; de planner stelt haar als idee voor (ADR-016).
 
     De parameters horen bij de vorm: `maanddag` maand, weekdag en n; `reeks` die drie plus aantal en
-    stap (in weken); `relatief` basis_id, verschil (dagen, ook negatief) en een weekdag die mag
+    stap (in weken); `relatief` precies één basis (basis_id of basis_wissel, het begin van de zomertijd of wintertijd), verschil (dagen, ook negatief) en een weekdag die mag
     ontbreken; `datum` heeft de datums in `vaste_activiteit_datum`. Geen persoonsgegevens (ADR-006).
     """
 
@@ -254,9 +254,11 @@ class VasteActiviteit(db.Model):
             "CASE vorm WHEN 'maanddag' THEN maand IS NOT NULL AND weekdag IS NOT NULL "
             "AND n IS NOT NULL WHEN 'reeks' THEN maand IS NOT NULL AND weekdag IS NOT NULL "
             "AND n IS NOT NULL AND aantal IS NOT NULL AND stap IS NOT NULL "
-            "WHEN 'relatief' THEN basis_id IS NOT NULL AND verschil IS NOT NULL ELSE true END",
+            "WHEN 'relatief' THEN (basis_id IS NULL) <> (basis_wissel IS NULL) "
+            "AND verschil IS NOT NULL ELSE true END",
             name="parameters",
         ),
+        CheckConstraint("basis_wissel IN ('zomertijd', 'wintertijd')", name="basis_wissel"),
         CheckConstraint(
             "soort NOT IN ('cursus_beginners', 'cursus_gevorderden', 'training') "
             "OR variant IS NOT NULL",
@@ -284,6 +286,7 @@ class VasteActiviteit(db.Model):
     basis_id: Mapped[int | None] = mapped_column(
         ForeignKey("vaste_activiteit.id", ondelete="RESTRICT")
     )
+    basis_wissel: Mapped[str | None] = mapped_column(String(10))  # zomertijd of wintertijd
     verschil: Mapped[int | None] = mapped_column(SmallInteger)
 
 

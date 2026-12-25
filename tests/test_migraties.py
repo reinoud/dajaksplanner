@@ -310,3 +310,75 @@ def test_actor_rol_rechten_beperking_en_de_downgrade_naar_0009(alembic_config):
             assert c.scalar(text(tabel), {"rol": rol, "recht": recht}), (rol, recht)
         assert not c.scalar(text(tabel), {"rol": "planner_web", "recht": "UPDATE"})
     engine.dispose()
+
+
+def test_basis_wissel_rechten_beperking_en_de_downgrade_naar_0010(alembic_config):
+    url = alembic_config.get_main_option("sqlalchemy.url")
+    kolom = "SELECT has_column_privilege(:rol, 'vaste_activiteit', 'basis_wissel', :recht)"
+    rij = (
+        "INSERT INTO vaste_activiteit (naam, commissie, soort, vorm, verschil, basis_wissel, basis_id)"
+        " VALUES ('Proefles vlakwater', 'Opleidingen', 'overig', 'relatief', -1, {wissel}, {basis})"
+    )
+
+    def draai():
+        command.upgrade(alembic_config, "0011")
+        with engine.connect() as c:
+            assert "basis_wissel" in {k["name"] for k in inspect(c).get_columns("vaste_activiteit")}
+            # De rechten van 0009 gelden voor de hele tabel: web schrijft, taken lezen.
+            for rol, recht, verwacht in (
+                ("planner_web", "SELECT", True),
+                ("planner_web", "INSERT", True),
+                ("planner_web", "UPDATE", True),
+                ("planner_taken", "SELECT", True),
+                ("planner_taken", "INSERT", False),
+                ("planner_taken", "UPDATE", False),
+            ):
+                assert c.scalar(text(kolom), {"rol": rol, "recht": recht}) is verwacht, (rol, recht)
+            # Een relatief heeft precies een basis: een tijdwissel, of een andere vaste activiteit.
+            c.execute(text(rij.format(wissel="'zomertijd'", basis="NULL")))
+            c.commit()
+            for wissel, basis in (("NULL", "NULL"), ("'zomertijd'", "1"), ("'lente'", "NULL")):
+                with pytest.raises(IntegrityError):
+                    c.execute(text(rij.format(wissel=wissel, basis=basis)))
+                c.rollback()
+
+    engine = create_engine(url)
+    draai()
+    with engine.connect() as c:  # een keten vanaf de tijdwissel en een rij die er los van staat
+        wissel = c.scalar(text("SELECT id FROM vaste_activiteit WHERE basis_wissel IS NOT NULL"))
+        tussen = c.scalar(text(rij.format(wissel="NULL", basis=wissel) + " RETURNING id"))
+        c.execute(text(rij.format(wissel="NULL", basis=tussen)))
+        c.execute(
+            text(
+                "INSERT INTO vaste_activiteit (naam, commissie, soort, vorm, maand, weekdag, n) "
+                "VALUES ('Testtocht', 'Toertochten', 'overig', 'maanddag', 3, 1, 1)"
+            )
+        )
+        c.commit()
+    command.downgrade(alembic_config, "0010")
+    with engine.connect() as c:
+        assert c.scalar(text("SELECT string_agg(naam, ',') FROM vaste_activiteit")) == "Testtocht"
+        c.execute(text("DELETE FROM vaste_activiteit"))
+        c.commit()
+        assert "basis_wissel" not in {k["name"] for k in inspect(c).get_columns("vaste_activiteit")}
+        assert (
+            c.scalar(text("SELECT count(*) FROM vaste_activiteit")) == 0
+        )  # rij met tijdwissel weg
+        with pytest.raises(IntegrityError, match="parameters"):  # de oude check eist weer een basis
+            c.execute(
+                text(
+                    "INSERT INTO vaste_activiteit (naam, commissie, soort, vorm, verschil) "
+                    "VALUES ('x', 'y', 'overig', 'relatief', 1)"
+                )
+            )
+        c.rollback()
+        for rol, recht in (("planner_web", "INSERT"), ("planner_taken", "SELECT")):
+            assert c.scalar(
+                text("SELECT has_table_privilege(:rol, 'vaste_activiteit', :recht)"),
+                {"rol": rol, "recht": recht},
+            )
+        with pytest.raises(ProgrammingError, match="basis_wissel"):  # kolomrecht is mee weg
+            c.scalar(text(kolom), {"rol": "planner_web", "recht": "SELECT"})
+        c.rollback()
+    draai()  # en weer omhoog
+    engine.dispose()
