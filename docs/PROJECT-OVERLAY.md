@@ -2,7 +2,7 @@
 
 **Project:** Dajaks jaarplanner
 **Geldt voor:** alle agents in dit project
-**Versie overlay:** v0.6.12
+**Versie overlay:** v0.6.13
 **Beheer:** regie (hoofdsessie), na akkoord van de stakeholder
 **Status:** concept
 **Bijgewerkt:** 2026-12-24
@@ -31,7 +31,7 @@ Bronnen: de ADR's in `docs/architecture/adr/` (leidend), daarna het functionele 
 | Gevoeligheid | Accountgegevens en namen van organisatoren. De naam van een organisator gaat er 5 jaar na de einddatum af (ADR-006). |
 | Externe systemen | WordPress op dajaks.nl (ADR-012), schoolvakanties van de rijksoverheid en evenementen van Uit Dordrecht (ADR-017), elk via een eigen integratiecontainer die alleen via de API werkt. Uit Dordrecht hooguit één keer per week (besluit stakeholder 2026-12-23). Geen mail en geen e-boekhouden in de eerste versie. |
 | Uitrol | `INSTALLATIE=dajaks_planner` op de server van botenloodsbeheer, sleutelbeheer en Nextcloud. |
-| Stand | ADR-001, 002, 006, 007, 009, 010, 011, 013, 015, 016 en 017 vastgesteld, de rest in voorstel (2026-12-24). Milestone 1 (basis): M1-01 tot en met M1-08 gemerged, release 0.1.0 op 2026-12-24; backlog in `werk/backlog/milestone-1-basis.md`. Milestone 2 (plannen en livegang) afgestemd op 2026-12-24; backlog in `werk/backlog/milestone-2-plannen.md`; M2-01 tot en met M2-09 gemerged op 2026-12-24; statische analyse na M2 door aegis: geen hoog of middel (`werk/review/2026-12-24-aegis-milestone-2.md`); route van #31 klaar voor de stakeholder; repositorydeel van M2-11 gemerged (#64, #68), installatie op de server wacht op #31; draaiboek en besluiten in `werk/uitrol/2026-12-25-draaiboek-m2-11.md`. #72 (`relatief` vanaf de tijdwissel) gemerged op 2026-12-25. |
+| Stand | ADR-001, 002, 006, 007, 009, 010, 011, 013, 015, 016 en 017 vastgesteld, de rest in voorstel (2026-12-24). Milestone 1 (basis): M1-01 tot en met M1-08 gemerged, release 0.1.0 op 2026-12-24; backlog in `werk/backlog/milestone-1-basis.md`. Milestone 2 (plannen en livegang) afgestemd op 2026-12-24; backlog in `werk/backlog/milestone-2-plannen.md`; M2-01 tot en met M2-09 gemerged op 2026-12-24; statische analyse na M2 door aegis: geen hoog of middel (`werk/review/2026-12-24-aegis-milestone-2.md`); route van #31 klaar voor de stakeholder; repositorydeel van M2-11 gemerged (#64, #68), installatie op de server wacht op #31; draaiboek en besluiten in `werk/uitrol/2026-12-25-draaiboek-m2-11.md`. #72 (`relatief` vanaf de tijdwissel) en #76 (SBOM bij een release) gemerged op 2026-12-25; prereleases v0.2.0-rc.1 en rc.2 gebouwd, pakket in ghcr.io nog privé. |
 
 ## 4. Werkwijze
 
@@ -178,6 +178,7 @@ De regie loopt deze lijst na bij elke agentopdracht. Nieuwe lessen uit terugblik
 - Noem bij datumtests de klokdatum van het testbestand (web 2026-12-01, taak 2026-12-23) en dat `maak` in `tests/test_vaste_activiteiten.py` de weekdagvelden vooraf invult.
 - Een downgrade die rijen verwijdert, krijgt een test met een rij die via een FK met RESTRICT naar zo'n rij verwijst, ook via een tussenstap.
 - Reproducties draaien direct vanuit de scratchpad met `uv run env PYTHONPATH=.:tests pytest -p conftest -p no:cacheprovider --rootdir=. <pad>`; een POST naar een route zonder eigen formulier krijgt `formpad` mee in `tests.hulp.post`.
+- Noem bij een CI-review van de imagescan een lokaal image met een bekende kwetsbaarheid (bijvoorbeeld een oudere basisimage), zodat de reviewer een waiver echt kan laten werken.
 
 ## 5. Projectcontracten
 
@@ -224,6 +225,7 @@ Elke overdracht noemt de geraakte bestanden, de uitgevoerde tests met het aantal
 
 | Versie | Datum | Wijziging | Reden |
 |--------|-------|-----------|-------|
+| v0.6.13 | 2026-12-25 | Briefingchecklist: image met bekende kwetsbaarheid bij een CI-review; prereleases v0.2.0-rc.1 en rc.2, SBOM (#76) | Terugblik #76 |
 | v0.6.12 | 2026-12-25 | Stand: draaiboek M2-11 en #72; briefingchecklist: klok in datumtests, downgrade met FK-keten, reproducties vanuit de scratchpad | Terugblikken #72 |
 | v0.6.11 | 2026-12-24 | Briefingchecklist: lessen uit de bouw en reviews van M2-11 (stacks met `migrate`, opruimen, proeven op bestaande code, bewaartermijn, `ps -a`, bind mounts, `sanitizePath`, ADR-013 bij een herstel, scratchpadmap); stand | Terugblikken |
 | v0.6.10 | 2026-12-24 | Briefingchecklist: lessen uit de route van M2-10 (tabeltekens in de telling, `.env` en wachttijd in een route, bestaande tests zelf draaien) en de analyse van aegis (grens van het kolomtype); stand: statische analyse na M2 gedaan | Terugblikken |
