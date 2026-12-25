@@ -1,6 +1,8 @@
 # Bouwt bij elke gepubliceerde release het image van de planner en pusht het naar ghcr.io (alleen
 # amd64). Tag v1.2.3 levert 1.2.3, 1.2 en latest; een prerelease krijgt alleen zijn eigen tag.
 # Trivy scant het image vóór de push; critical of high met een oplossing stopt de release.
+# Van hetzelfde image maakt Trivy vóór de push een SBOM (CycloneDX JSON); de job sbom zet die
+# na de push als bijlage bij de release (#76). Alleen die job mag de release wijzigen.
 # Eén image voor web, worker en migrate. De integratie-images volgen met milestone 3.
 # Actions staan op een commit-SHA; Dependabot houdt ze bij.
 name: Images
@@ -61,8 +63,41 @@ jobs:
         run: >
           docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD:/w:ro" -w /w
           "$(awk '/^FROM/ {print $2}' docker/Dockerfile.trivy)"
-          image --ignore-unfixed --severity CRITICAL,HIGH --exit-code 1
+          image --ignore-unfixed --severity CRITICAL,HIGH --exit-code 1 --ignorefile .trivyignore
           "ghcr.io/${{ github.repository_owner }}/${NAAM}:${VERSIE}"
+      # Vóór de push: een fout hier pusht niets. Alleen pakketten, geen kwetsbaarheden.
+      - name: SBOM
+        env:
+          VERSIE: ${{ steps.meta.outputs.version }}
+        run: |
+          f="${NAAM}-${VERSIE}.cdx.json"
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
+            "$(awk '/^FROM/ {print $2}' docker/Dockerfile.trivy)" \
+            image --format cyclonedx "ghcr.io/${{ github.repository_owner }}/${NAAM}:${VERSIE}" > "$f"
+          jq -e '.bomFormat == "CycloneDX" and (.components | length > 0)' "$f" > /dev/null
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sbom
+          path: ${{ env.NAAM }}-${{ steps.meta.outputs.version }}.cdx.json
+          if-no-files-found: error
+          overwrite: true  # een herhaalde poging na een mislukte push uploadt opnieuw
       # Precies het gescande image, met al zijn tags.
       - name: Push
         run: docker push --all-tags ghcr.io/${{ github.repository_owner }}/${{ env.NAAM }}
+
+  # Na de push, zodat de release alleen een SBOM krijgt van een image dat in ghcr.io staat.
+  # Mislukt deze job, draai hem dan opnieuw; --clobber vervangt een half geüploade bijlage.
+  sbom:
+    needs: image
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: sbom
+      - name: Bijlage bij de release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$TAG" ./*.cdx.json --clobber --repo "$GITHUB_REPOSITORY"

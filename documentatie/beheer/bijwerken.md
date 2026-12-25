@@ -59,7 +59,7 @@ Het script vraagt Docker, bouwt het image onder de eigen tag `dajaks-planner-pro
 
 ## Imagescan en build-workflow
 
-`.github/workflows/images.yml` draait bij elke gepubliceerde release (`published`). De workflow bouwt het image `ghcr.io/reinoud/dajaks-planner-app` uit `docker/Dockerfile` (alleen linux/amd64, zonder buildcache, zodat `apt-get` de nieuwste beveiligingsupdates haalt), scant het met Trivy, en pusht het pas als de scan slaagt: `critical` of `high` met een oplossing stopt de workflow en er komt niets in ghcr.io. Dat is de imagescan vóór de uitrol. Tag `v1.2.3` geeft de tags `1.2.3`, `1.2` en `latest`; een prerelease alleen zijn eigen tag.
+`.github/workflows/images.yml` draait bij elke gepubliceerde release (`published`). De workflow bouwt het image `ghcr.io/reinoud/dajaks-planner-app` uit `docker/Dockerfile` (alleen linux/amd64, zonder buildcache, zodat `apt-get` de nieuwste beveiligingsupdates haalt), scant het met Trivy, en pusht het pas als de scan slaagt: `critical` of `high` met een oplossing stopt de workflow en er komt niets in ghcr.io. Dat is de imagescan vóór de uitrol. Van hetzelfde image maakt Trivy vóór de push een SBOM in CycloneDX JSON; na de push staat die als bijlage `dajaks-planner-app-<versie>.cdx.json` bij de release. Mislukt alleen de job `sbom`, draai hem dan opnieuw: het image staat al in ghcr.io. Tag `v1.2.3` geeft de tags `1.2.3`, `1.2` en `latest`; een prerelease alleen zijn eigen tag.
 
 - Het Trivy-image staat in `docker/Dockerfile.trivy`, zodat Dependabot het bijhoudt. De workflow leest de `FROM`-regel.
 - Alleen dit ene image is nodig voor de uitrol (`web`, `worker` en `migrate` gebruiken hetzelfde). De integratie-images volgen met milestone 3.
