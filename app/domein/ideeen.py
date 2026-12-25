@@ -32,6 +32,7 @@ from app.planregels import (
     maanddag,
     reeks,
     relatief,
+    tijdwissel,
 )
 
 VOORUIT_MAANDEN = feestdagen.VOORUIT_MAANDEN
@@ -96,6 +97,8 @@ def datums(va, jaar, gegevens, pad=()):
         dicht = ()  # een ingevoerde datum schuift niet; waarschuwing W6 meldt een botsing (M2-09)
     elif va.vorm == "maanddag":
         dag = maanddag(jaar, va.maand, va.weekdag, va.n)
+    elif va.basis_wissel:
+        dag = relatief(tijdwissel(jaar, va.basis_wissel), va.verschil, va.weekdag)
     else:
         basis = gegevens.vaste.get(va.basis_id)
         if basis is None or va.id in pad:

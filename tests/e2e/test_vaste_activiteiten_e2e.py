@@ -3,6 +3,8 @@ en ziet de komende ideeën, een reeks zonder aantal geeft een melding bij het ve
 activiteit waar een andere vanaf rekent kan niet weg. Alle namen zijn verzonnen.
 """
 
+from datetime import date
+
 from playwright.sync_api import expect
 
 from tests.e2e.hulp import nodig_uit, stel_in
@@ -57,6 +59,35 @@ def test_wies_legt_een_vaste_activiteit_vast_en_een_reeks_zonder_aantal_wordt_ge
         "Zondagtocht"
     )  # invoer blijft staan
     expect(wies.get_by_role("cell", name="Zondagtocht", exact=True)).to_have_count(0)
+
+    # Relatief vanaf het begin van de zomertijd: zonder basis volgt de uitleg bij het veld, met basis
+    # staat elk idee op de zaterdag van 24 tot en met 30 maart (de zaterdag voor de laatste zondag).
+    vul_in(wies, "Zaterdag voor de zomertijd", "Bestuur", "relatief")
+    wies.get_by_label("Weekdag", exact=True).select_option(
+        ""
+    )  # de mislukte reeks liet zondag staan
+    wies.get_by_label("Dagen erna").fill("-1")
+    wies.get_by_role("button", name="Toevoegen").click()
+    expect(wies.locator("#nieuw-basis_id-fout")).to_have_text(
+        "Kies het begin van de zomertijd of wintertijd, of een bestaande vaste activiteit."
+    )
+    expect(wies.get_by_label("Rekent vanaf")).to_have_attribute("aria-invalid", "true")
+    wies.get_by_label("Rekent vanaf").select_option(label="Begin zomertijd")
+    wies.get_by_role("button", name="Toevoegen").click()
+    expect(wies.get_by_text("De vaste activiteit is toegevoegd.")).to_be_visible()
+    expect(wies.get_by_label("Rekent vanaf")).to_have_value("zomertijd")
+    datums = wies.locator("table tbody tr td:first-child").all_inner_texts()
+    assert datums
+    for tekst in datums:
+        dag, maand, jaar = (int(x) for x in tekst.split("-"))
+        assert (maand, 24 <= dag <= 30, date(jaar, maand, dag).weekday()) == (3, True, 5), tekst
+    wies.get_by_role("link", name="Terug naar de lijst").click()
+    rij = wies.locator(
+        "tr", has=wies.get_by_role("cell", name="Zaterdag voor de zomertijd", exact=True)
+    )
+    rij.locator("summary").click()
+    rij.get_by_role("button", name="Zaterdag voor de zomertijd verwijderen").click()
+    expect(wies.get_by_text("De vaste activiteit is verwijderd.")).to_be_visible()
 
     # Een andere vaste activiteit rekent vanaf de eerste: die kan dan niet weg.
     vul_in(wies, "Cursus na de proefles", "Opleidingen", "relatief")

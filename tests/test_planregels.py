@@ -30,6 +30,7 @@ from app.planregels import (
     pasen,
     reeks,
     relatief,
+    tijdwissel,
     tocht_datums,
 )
 
@@ -377,3 +378,60 @@ def test_planregels_importeert_alleen_de_standaardbibliotheek():
 )  # fmt: skip
 def test_importtest_faalt_bij_flask_sqlalchemy_of_een_andere_module_van_app(regel):
     assert buitenlandse_imports(regel) != []
+
+
+# --- Begin van de zomertijd en de wintertijd (#72) ---------------------------------------------------
+
+# Bron los van de code: de laatste zondag van maart en van oktober, uit een kalender.
+TIJDWISSELS = {
+    2026: ("2026-03-29", "2026-10-25"),
+    2027: ("2027-03-28", "2027-10-31"),
+    2028: ("2028-03-26", "2028-10-29"),
+    2029: ("2029-03-25", "2029-10-28"),
+    2030: ("2030-03-31", "2030-10-27"),
+    2031: ("2031-03-30", "2031-10-26"),
+    2032: ("2032-03-28", "2032-10-31"),
+    2033: ("2033-03-27", "2033-10-30"),
+    2034: ("2034-03-26", "2034-10-29"),
+    2035: ("2035-03-25", "2035-10-28"),
+    2036: ("2036-03-30", "2036-10-26"),
+    2037: ("2037-03-29", "2037-10-25"),
+    2038: ("2038-03-28", "2038-10-31"),
+    2039: ("2039-03-27", "2039-10-30"),
+    2040: ("2040-03-25", "2040-10-28"),
+}
+
+
+@pytest.mark.parametrize("jaar", TIJDWISSELS)
+def test_tijdwissel_is_de_laatste_zondag_van_maart_en_van_oktober(jaar):
+    zomer, winter = TIJDWISSELS[jaar]
+    assert tijdwissel(jaar, "zomertijd") == d(zomer)
+    assert tijdwissel(jaar, "wintertijd") == d(winter)
+
+
+@pytest.mark.parametrize("jaar", TIJDWISSELS)
+def test_de_zaterdag_voor_de_tijdwissel_is_relatief_min_een(jaar):
+    for wissel, zaterdag in zip(("zomertijd", "wintertijd"), _zaterdagen[jaar]):
+        dag = relatief(tijdwissel(jaar, wissel), -1)
+        assert (dag.weekday(), dag) == (ZA, d(zaterdag))
+
+
+# De zaterdag ervoor, ook uit een kalender: de randgevallen zijn 2029 en 2035 (24 en niet 31 maart).
+_zaterdagen = {j: tuple(str(d(x) - timedelta(1)) for x in w) for j, w in TIJDWISSELS.items()}
+
+
+def test_de_zaterdag_voor_de_zomertijd_is_in_2029_en_2035_niet_de_laatste_zaterdag_van_maart():
+    for jaar in (2029, 2035):
+        assert relatief(tijdwissel(jaar, "zomertijd"), -1) == d(f"{jaar}-03-24")
+        assert maanddag(jaar, 3, ZA, -1) == d(f"{jaar}-03-31")
+    assert relatief(tijdwissel(2028, "zomertijd"), -1) == maanddag(2028, 3, ZA, -1)
+
+
+def test_de_zondag_na_het_begin_van_de_wintertijd_en_met_een_weekdag():
+    assert relatief(tijdwissel(2027, "wintertijd"), 1) == d("2027-11-01")
+    assert relatief(tijdwissel(2027, "wintertijd"), 1, ZO) == d("2027-11-07")
+
+
+def test_tijdwissel_weigert_een_onbekende_wissel():
+    with pytest.raises(ValueError):
+        tijdwissel(2027, "lente")

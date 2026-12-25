@@ -122,7 +122,7 @@ def va(id_=1, **kw):
     gegevens = {
         "id": id_, "soort": "overig", "vorm": "maanddag", "dagen": 1, "overslaan": False,
         "variant": None, "maand": None, "weekdag": None, "n": None, "aantal": None, "stap": None,
-        "basis_id": None, "verschil": None, "begin": None, "eind": None, "naam": f"va{id_}",
+        "basis_id": None, "basis_wissel": None, "verschil": None, "begin": None, "eind": None, "naam": f"va{id_}",
         "commissie": "c", "beschrijving": "", "niveau": "",
     }  # fmt: skip
     return SimpleNamespace(**{**gegevens, **kw})
@@ -187,6 +187,31 @@ def test_relatief_volgt_ook_de_verschoven_datum_van_een_basis_met_overslaan():
     open_dag = va(1, maand=9, weekdag=ZA, n=1, overslaan=True)
     na = va(2, vorm="relatief", basis_id=1, verschil=2)
     assert dagen(na, 2027, gegevens(open_dag, na, dicht=[ZOMER_2027])) == ["2027-09-13"]
+
+
+@pytest.mark.parametrize(
+    ("wissel", "verschil", "verwacht"),
+    [
+        ("zomertijd", -1, ["2028-03-25", "2029-03-24", "2035-03-24"]),
+        ("wintertijd", -1, ["2028-10-28", "2029-10-27", "2035-10-27"]),
+        ("zomertijd", 1, ["2028-03-27", "2029-03-26", "2035-03-26"]),
+    ],
+)
+def test_relatief_vanaf_een_tijdwissel_rekent_vanaf_het_begin_van_de_tijd(
+    wissel, verschil, verwacht
+):
+    zaterdag = va(1, vorm="relatief", basis_wissel=wissel, verschil=verschil)
+    g = gegevens(zaterdag)  # geen andere vaste activiteit nodig
+    assert [dagen(zaterdag, j, g)[0] for j in (2028, 2029, 2035)] == verwacht
+
+
+def test_relatief_vanaf_een_tijdwissel_met_weekdag_en_overslaan_en_een_les():
+    zondag = va(1, vorm="relatief", basis_wissel="wintertijd", verschil=1, weekdag=ZO)
+    assert dagen(zondag, 2027, gegevens(zondag)) == ["2027-11-07"]
+    # Overslaan schuift per week op, zoals bij elke andere basis.
+    zaterdag = va(2, vorm="relatief", basis_wissel="zomertijd", verschil=-1, overslaan=True)
+    dicht = Periode("Proef", date(2027, 3, 20), date(2027, 3, 28))
+    assert dagen(zaterdag, 2027, gegevens(zaterdag, dicht=[dicht])) == ["2027-04-03"]
 
 
 def test_relatief_ervoor_en_zonder_basisdatum_en_met_een_kring():
@@ -878,3 +903,108 @@ def test_de_database_weigert_een_rij_zonder_de_parameters_die_de_worker_nodig_he
 ):
     with pytest.raises(Exception, match="check constraint"):
         zet_va(eigenaar, **kolommen)
+
+
+# Relatief vanaf het begin van de zomertijd of de wintertijd (#72)
+
+ZATERDAG_VOOR_ZOMERTIJD = {
+    "naam": "Zaterdag voor de zomertijd",
+    "commissie": "Bestuur",
+    "soort": "overig",
+    "vorm": "relatief",
+    "dagen": "1",
+    "basis_id": "zomertijd",
+    "verschil": "-1",
+    "begin": "",
+    "eind": "",
+    "maand": "",
+    "weekdag": "",
+    "n": "",
+}
+
+
+def test_wies_legt_de_zaterdag_voor_de_zomertijd_vast_en_ziet_hem_terug_in_het_scherm(
+    web_rol, wies
+):
+    va_id = maak(wies, **ZATERDAG_VOOR_ZOMERTIJD)
+
+    rij = va_rij(web_rol, va_id)
+    assert (rij.basis_wissel, rij.basis_id, rij.verschil) == ("zomertijd", None, -1)
+    assert [d for _, _, d in ideeen_van(web_rol, "Zaterdag voor de zomertijd")] == [
+        date(2027, 3, 27), date(2028, 3, 25),
+    ]  # fmt: skip
+    (regel,) = regels(web_rol, "vaste_activiteit.toegevoegd")
+    assert regel.gegevens["basis_wissel"] == {"oud": None, "nieuw": "zomertijd"}
+    pagina = wies.get(f"/vaste-activiteiten/{va_id}").text
+    assert '<option value="zomertijd" selected>Begin zomertijd</option>' in pagina
+
+
+def test_de_keuzelijst_heeft_beide_tijdwissels_en_de_andere_vaste_activiteiten(wies):
+    maak(wies, **EERSTE_ZATERDAG)
+
+    lijst = wies.get("/vaste-activiteiten").text
+
+    for optie in ("Begin zomertijd", "Begin wintertijd", "Open dag"):
+        assert f">{optie}</option>" in lijst
+
+
+def test_wijzigen_van_een_andere_vaste_activiteit_naar_een_tijdwissel_en_terug(web_rol, wies):
+    basis = maak(wies, **EERSTE_ZATERDAG)
+    va_id = maak(wies, **{**ZATERDAG_VOOR_ZOMERTIJD, "basis_id": str(basis)})
+    assert (va_rij(web_rol, va_id).basis_id, va_rij(web_rol, va_id).basis_wissel) == (basis, None)
+
+    antwoord = post(
+        wies, f"/vaste-activiteiten/{va_id}", {**ZATERDAG_VOOR_ZOMERTIJD, "basis_id": "wintertijd"}
+    )
+
+    assert antwoord.status_code == 302
+    rij = va_rij(web_rol, va_id)
+    assert (rij.basis_id, rij.basis_wissel) == (None, "wintertijd")
+    assert [d for _, _, d in ideeen_van(web_rol, "Zaterdag voor de zomertijd")] == [
+        date(2027, 10, 30),
+    ]  # het venster van de klok eindigt op 2028-06-01  # fmt: skip
+    antwoord = post(
+        wies, f"/vaste-activiteiten/{va_id}", {**ZATERDAG_VOOR_ZOMERTIJD, "basis_id": str(basis)}
+    )
+    assert antwoord.status_code == 302
+    rij = va_rij(web_rol, va_id)
+    assert (rij.basis_id, rij.basis_wissel) == (basis, None)  # nooit twee bases tegelijk
+
+
+def test_een_tijdwissel_hangt_van_geen_andere_vaste_activiteit_af(web_rol, wies):
+    basis = maak(wies, **EERSTE_ZATERDAG)
+    va_id = maak(wies, **ZATERDAG_VOOR_ZOMERTIJD)
+
+    antwoord = post(wies, f"/vaste-activiteiten/{basis}/verwijderen", {}, "/vaste-activiteiten")
+
+    assert antwoord.status_code == 302  # niet geweigerd (409)
+    assert va_rij(web_rol, va_id) is not None
+
+
+@pytest.mark.parametrize("basis", ["", "lente", "Zomertijd", "9999", GROOT[0]])
+def test_een_ongeldige_of_ontbrekende_basis_geeft_422_bij_het_veld(web_rol, wies, basis):
+    antwoord = post(wies, "/vaste-activiteiten", {**ZATERDAG_VOOR_ZOMERTIJD, "basis_id": basis})
+
+    assert antwoord.status_code == 422
+    assert 'id="nieuw-basis_id-fout"' in antwoord.text
+    assert (
+        "Kies het begin van de zomertijd of wintertijd, of een bestaande vaste activiteit."
+        in antwoord.text
+    )
+    assert rijen(web_rol, VasteActiviteit) == []
+
+
+@pytest.mark.usefixtures("worker")
+def test_de_taak_ideeen_maakt_ideeen_voor_een_activiteit_met_basis_zomertijd(eigenaar):
+    va_id = zet_va(
+        eigenaar, naam="Zaterdag voor de zomertijd", vorm="relatief", basis_wissel="zomertijd",
+        verschil=-1, maand=None, weekdag=None, n=None,
+    )  # fmt: skip
+
+    run = draai()
+
+    assert (run.status, run.aantallen["ideeen"]) == ("geslaagd", 2)
+    assert [r[2] for r in activiteiten(eigenaar, "Zaterdag voor de zomertijd")] == [
+        date(2027, 3, 27), date(2028, 3, 25),
+    ]  # NU is 2026-12-23: het venster loopt tot 2028-06-23  # fmt: skip
+    assert va_id

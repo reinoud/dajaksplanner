@@ -10,7 +10,11 @@ Contract per functie (aanroepers: M2-06 worker en feestdagen, M2-07 taak `ideeen
 - `lange_weekenden(jaar) -> list[Periode]`: Pasen, Koningsdag, Hemelvaart, Pinksteren.
 - `maanddag(jaar, maand, weekdag, n) -> date`: de n-de (1 tot en met 4) of laatste (-1) weekdag.
 - `relatief(basis, dagen, weekdag=None) -> date`: dagen na of voor een andere datum, eventueel naar
-  de eerstvolgende weekdag op of na die dag. De aanroeper rekent de basis (de andere activiteit) eerst uit.
+  de eerstvolgende weekdag op of na die dag. De aanroeper rekent de basis eerst uit: de andere activiteit,
+  of `tijdwissel`.
+- `tijdwissel(jaar, wissel) -> date`: de eerste dag van de `zomertijd` (laatste zondag van maart) of de
+  `wintertijd` (laatste zondag van oktober). Zo vallen 'de zaterdag ervoor' (`relatief` met -1) en de
+  laatste zaterdag van de maand niet altijd samen, zoals in 2029 en 2035.
 - `reeks(begin, weekdag, aantal, stap_weken=1, dicht=()) -> list[date]`: met `dicht` (vakanties en
   lange weekenden als `Periode`) schuift elke datum per week op tot een vrije dag.
 - `eerste_vrije_dag(dag, dicht, bezet=()) -> date`: hetzelfde voor één datum (maanddag, relatief).
@@ -44,13 +48,13 @@ from .kalender import (
     pasen,
 )
 from .lessen import AANTAL_LESSEN, CURSUSTIJDEN, LESSOORTEN, VARIANTEN, lessen
-from .tochten import PERIODEN, is_zomertijd, tocht_datums
+from .tochten import PERIODEN, TIJDWISSELS, is_zomertijd, tijdwissel, tocht_datums
 from .vormen import eerste_vrije_dag, eigen_datum, maanddag, reeks, relatief
 from .waarschuwingen import Context, Evenement, Plan, Tocht, Waarschuwing, waarschuwingen_van
 
 __all__ = [
-    "AANTAL_LESSEN", "CURSUSTIJDEN", "DI", "DO", "LESSOORTEN", "MA", "PERIODEN", "VARIANTEN", "VR",
+    "AANTAL_LESSEN", "CURSUSTIJDEN", "DI", "DO", "LESSOORTEN", "MA", "PERIODEN", "TIJDWISSELS", "VARIANTEN", "VR",
     "WO", "ZA", "ZO", "Context", "Evenement", "Feestdag", "Periode", "Plan", "Tocht", "Waarschuwing",
     "eerste_vrije_dag", "eigen_datum", "feestdagen", "is_zomertijd", "koningsdag", "lange_weekenden",
-    "lessen", "maanddag", "pasen", "reeks", "relatief", "tocht_datums", "waarschuwingen_van",
+    "lessen", "maanddag", "pasen", "reeks", "relatief", "tijdwissel", "tocht_datums", "waarschuwingen_van",
 ]  # fmt: skip

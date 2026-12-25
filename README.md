@@ -9,7 +9,7 @@ Deze README beschrijft verder wat de eerste versie gaat doen.
 ## Wat de applicatie doet
 
 - **Kalender.** Een doorlopende kalender van 18 maanden met activiteiten, schoolvakanties (regio midden), feestdagen, lange weekenden en wekelijkse tochten, op elk scherm als lijst per week. Evenementen in Dordrecht staan niet in de kalender en geven alleen een waarschuwing (W1).
-- **Vaste activiteiten als idee.** Terugkerende activiteiten komen elk jaar vanzelf als idee in de kalender, op een vaste plek in de maand, relatief aan een andere activiteit, als reeks of met een eigen datum.
+- **Vaste activiteiten als idee.** Terugkerende activiteiten komen elk jaar vanzelf als idee in de kalender, op een vaste plek in de maand, relatief aan een andere activiteit of aan het begin van de zomer- of wintertijd, als reeks of met een eigen datum.
 - **Van idee naar de site.** Een activiteit gaat van idee (oranje) via klaar en concept (groen) naar op de site (blauw). Wie een idee niet wil, kiest een andere datum uit drie voorstellen of "dit jaar niet".
 - **Cursussen en trainingen.** Een cursus is vier lessen op vier opvolgende zaterdagochtenden of woensdagavonden; de zwembadtraining vier opvolgende zaterdagen. In de planner is het één activiteit, op de site vier evenementen.
 - **Planregels.** De datumregels (feestdagen, lange weekenden, vormen, overslaan) staan als zuivere laag in `app/planregels/`; `app/domein/ideeen.py` gebruikt ze voor de vaste activiteiten.
