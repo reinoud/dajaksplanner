@@ -274,29 +274,3 @@
     .dj-menu__panel { position: static; padding: 0; border: 0; box-shadow: none; }
   }
 }
-
-.dj-textarea { box-sizing: border-box; width: 100%; min-height: calc(var(--control-height) * 2); padding: var(--space-3); border: var(--stroke-2) solid var(--ink); border-radius: var(--radius-field); background: var(--surface-raised); color: var(--ink); font: var(--type-body-sm); }
-.dj-textarea:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-.dj-textarea[aria-invalid="true"] { border-color: var(--danger); }
-
-/* Kalender (M2-08): een lijst per week; de status staat als tekst en als kleur */
-.dj-kal__maanden { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin: 0 0 var(--space-5); padding: 0; list-style: none; }
-.dj-kal__maand { margin: var(--space-6) 0 var(--space-2); font: var(--type-title); }
-.dj-kal__week { margin-bottom: var(--space-4); }
-.dj-kal__weekkop { margin: 0 0 var(--space-1); color: var(--ink-muted); font: var(--type-label); letter-spacing: var(--tracking-label); text-transform: uppercase; }
-.dj-kal__lijst { margin: 0; padding: 0; list-style: none; border-top: var(--stroke-1) solid var(--line-strong); }
-.dj-kal__regel { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); padding: var(--space-2) 0; border-bottom: var(--stroke-1) solid var(--line-strong); font: var(--type-body-sm); }
-.dj-kal__regel--tocht, .dj-kal__regel--lang_weekend { color: var(--ink-muted); }
-.dj-kal__regel--feestdag, .dj-kal__regel--vakantie { background: var(--surface); padding-inline: var(--space-2); }
-.dj-kal__dag { min-width: 6.5rem; font-weight: 700; font-variant-numeric: tabular-nums; }
-.dj-kal__tijd { color: var(--ink-muted); font: var(--type-caption); }
-.dj-status { display: inline-block; padding: 0 var(--space-2); border: var(--stroke-2) solid currentColor; font: var(--type-caption); font-weight: 700; white-space: nowrap; }
-.dj-status--idee { color: var(--warning); background: var(--warning-tint); }
-.dj-status--klaar, .dj-status--concept { color: var(--success); background: var(--success-tint); }
-.dj-status--op_de_site { color: var(--accent); background: var(--accent-tint); }
-.dj-status--waarschuwing { color: var(--danger); background: var(--danger-tint); }
-.dj-waarschuwingen { margin: var(--space-1) 0 0; padding: 0; list-style: none; flex-basis: 100%; font: var(--type-body-sm); }
-.dj-waarschuwingen li { padding: var(--space-1) 0; }
-.dj-gegevens { display: grid; grid-template-columns: max-content 1fr; gap: var(--space-2) var(--space-4); margin: 0 0 var(--space-4); }
-.dj-gegevens dt { color: var(--ink-muted); font: var(--type-label); }
-.dj-gegevens dd { margin: 0; overflow-wrap: anywhere; }

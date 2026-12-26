@@ -19,7 +19,7 @@
     {% for waarde, label in opties.items() %}<option value="{{ waarde }}"{% if invoer.get(v.naam) == waarde %} selected{% endif %}>{{ label }}</option>{% endfor %}
   </select>
   {% elif v.type == 'textarea' %}
-  <textarea class="dj-textarea" id="{{ id }}" name="{{ v.naam }}" rows="4"{% if fouten[v.naam] %} aria-invalid="true"{% endif %}{% if beschrijving %} aria-describedby="{{ beschrijving }}"{% endif %}>{{ invoer.get(v.naam, '') }}</textarea>
+  <textarea class="pl-textarea" id="{{ id }}" name="{{ v.naam }}" rows="4"{% if fouten[v.naam] %} aria-invalid="true"{% endif %}{% if beschrijving %} aria-describedby="{{ beschrijving }}"{% endif %}>{{ invoer.get(v.naam, '') }}</textarea>
   {% elif v.type != 'checkbox' %}
   <input class="ds-input" id="{{ id }}" name="{{ v.naam }}" type="{{ v.type }}" value="{{ invoer.get(v.naam, '') }}"{% if v.verplicht %} required{% endif %}{% if v.type == 'text' %} maxlength="100"{% endif %}{% if fouten[v.naam] %} aria-invalid="true"{% endif %}{% if beschrijving %} aria-describedby="{{ beschrijving }}"{% endif %}>
   {% endif %}

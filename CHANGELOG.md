@@ -24,6 +24,7 @@ Per versie de wijzigingen, gelijk aan de releasenotes op GitHub (https://github.
 - De worker draait de taak `ideeen`: ze vult feestdagen (`feestdag.aangevuld`) en de ontbrekende ideeën van de vaste activiteiten (`idee.aangevuld`) aan tot 18 maanden vooruit.
 
 **Gewijzigd**
+- Huisstijl: de eigen opmaak van de planner (kalender, statuslabels, tekstvak, waarschuwingen, gegevens) staat in `app/static/planner.css` met voorvoegsel `pl-`, los van de Dajaks-aanvulling. `app/static/dj/dj-components.css` is weer gelijk aan het designsystem. De basis in `app/static/ds` is afgenomen op 2.0.0; voor Dajaks verandert alleen het manifest (#79).
 - Herstelpunten uit de reviews van #11: een pad met `//` geeft 400, net als procentcodering; het log van Flask krijgt het masker van het toegangslog; `PROXY_HOPS=0` vertrouwt ook `X-Forwarded-Proto` niet; de rem op inloggen staat vóór de buffering; `images.yml` stopt bij een waiver zonder einddatum en geeft de versie via `env:` door; `/back-up/` staat in `.gitignore`; `docker compose ps -a` in de documentatie en een script in plaats van een crontabregel voor de back-up.
 - `app/planning.py`: een activiteit die tussen een weigering en het tonen van het scherm verdwijnt, geeft 404 in plaats van een foutpagina; `lees_pagina` in `app/beheer.py` is niet langer privé (#54).
 - `log.Actor` heeft een optionele `rol`; `accounts.actor_van` vult haar. Een actor van soort taak, token of cli heeft geen rol (#35).

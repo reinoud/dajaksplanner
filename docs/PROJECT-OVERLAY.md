@@ -2,10 +2,10 @@
 
 **Project:** Dajaks jaarplanner
 **Geldt voor:** alle agents in dit project
-**Versie overlay:** v0.6.13
+**Versie overlay:** v0.6.14
 **Beheer:** regie (hoofdsessie), na akkoord van de stakeholder
 **Status:** concept
-**Bijgewerkt:** 2026-12-24
+**Bijgewerkt:** 2026-12-26
 
 Sjabloon: `/Users/reinoud/Projects/AI/Prompt Pack/00c. Project Overlay Template - v1.14.0.md`. Opzet en regels komen uit de overlay van botenloodsbeheer (`/Users/reinoud/git/botenloods/docs/PROJECT-OVERLAY.md` v0.6.73); alleen wat voor de planner geldt, staat hier.
 
@@ -179,6 +179,7 @@ De regie loopt deze lijst na bij elke agentopdracht. Nieuwe lessen uit terugblik
 - Een downgrade die rijen verwijdert, krijgt een test met een rij die via een FK met RESTRICT naar zo'n rij verwijst, ook via een tussenstap.
 - Reproducties draaien direct vanuit de scratchpad met `uv run env PYTHONPATH=.:tests pytest -p conftest -p no:cacheprovider --rootdir=. <pad>`; een POST naar een route zonder eigen formulier krijgt `formpad` mee in `tests.hulp.post`.
 - Noem bij een CI-review van de imagescan een lokaal image met een bekende kwetsbaarheid (bijvoorbeeld een oudere basisimage), zodat de reviewer een waiver echt kan laten werken.
+- De CSP staat in de Traefik-labels van `docker-compose.yml` en `compose.dev.yml`, niet in de app. Eigen opmaak van de planner staat in `app/static/planner.css` met voorvoegsel `pl-`; `app/static/ds` en `app/static/dj` komen uit het designsystem en worden niet met de hand gewijzigd (#79).
 
 ## 5. Projectcontracten
 
@@ -225,6 +226,7 @@ Elke overdracht noemt de geraakte bestanden, de uitgevoerde tests met het aantal
 
 | Versie | Datum | Wijziging | Reden |
 |--------|-------|-----------|-------|
+| v0.6.14 | 2026-12-26 | Briefingchecklist: CSP in de Traefik-labels; eigen opmaak in `planner.css`, designsystem niet met de hand (#79) | Terugblik #79, designsystem |
 | v0.6.13 | 2026-12-25 | Briefingchecklist: image met bekende kwetsbaarheid bij een CI-review; prereleases v0.2.0-rc.1 en rc.2, SBOM (#76) | Terugblik #76 |
 | v0.6.12 | 2026-12-25 | Stand: draaiboek M2-11 en #72; briefingchecklist: klok in datumtests, downgrade met FK-keten, reproducties vanuit de scratchpad | Terugblikken #72 |
 | v0.6.11 | 2026-12-24 | Briefingchecklist: lessen uit de bouw en reviews van M2-11 (stacks met `migrate`, opruimen, proeven op bestaande code, bewaartermijn, `ps -a`, bind mounts, `sanitizePath`, ADR-013 bij een herstel, scratchpadmap); stand | Terugblikken |

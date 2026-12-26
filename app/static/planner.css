@@ -1,0 +1,27 @@
+/* Eigen componenten van de planner, bovenop de Dajaks-aanvulling (dj-components.css). Niet uit het designsystem. */
+
+.pl-textarea { box-sizing: border-box; width: 100%; min-height: calc(var(--control-height) * 2); padding: var(--space-3); border: var(--stroke-2) solid var(--ink); border-radius: var(--radius-field); background: var(--surface-raised); color: var(--ink); font: var(--type-body-sm); }
+.pl-textarea:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.pl-textarea[aria-invalid="true"] { border-color: var(--danger); }
+
+/* Kalender (M2-08): een lijst per week; de status staat als tekst en als kleur */
+.pl-kal__maanden { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin: 0 0 var(--space-5); padding: 0; list-style: none; }
+.pl-kal__maand { margin: var(--space-6) 0 var(--space-2); font: var(--type-title); }
+.pl-kal__week { margin-bottom: var(--space-4); }
+.pl-kal__weekkop { margin: 0 0 var(--space-1); color: var(--ink-muted); font: var(--type-label); letter-spacing: var(--tracking-label); text-transform: uppercase; }
+.pl-kal__lijst { margin: 0; padding: 0; list-style: none; border-top: var(--stroke-1) solid var(--line-strong); }
+.pl-kal__regel { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); padding: var(--space-2) 0; border-bottom: var(--stroke-1) solid var(--line-strong); font: var(--type-body-sm); }
+.pl-kal__regel--tocht, .pl-kal__regel--lang_weekend { color: var(--ink-muted); }
+.pl-kal__regel--feestdag, .pl-kal__regel--vakantie { background: var(--surface); padding-inline: var(--space-2); }
+.pl-kal__dag { min-width: 6.5rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.pl-kal__tijd { color: var(--ink-muted); font: var(--type-caption); }
+.pl-status { display: inline-block; padding: 0 var(--space-2); border: var(--stroke-2) solid currentColor; font: var(--type-caption); font-weight: 700; white-space: nowrap; }
+.pl-status--idee { color: var(--warning); background: var(--warning-tint); }
+.pl-status--klaar, .pl-status--concept { color: var(--success); background: var(--success-tint); }
+.pl-status--op_de_site { color: var(--accent); background: var(--accent-tint); }
+.pl-status--waarschuwing { color: var(--danger); background: var(--danger-tint); }
+.pl-waarschuwingen { margin: var(--space-1) 0 0; padding: 0; list-style: none; flex-basis: 100%; font: var(--type-body-sm); }
+.pl-waarschuwingen li { padding: var(--space-1) 0; }
+.pl-gegevens { display: grid; grid-template-columns: max-content 1fr; gap: var(--space-2) var(--space-4); margin: 0 0 var(--space-4); }
+.pl-gegevens dt { color: var(--ink-muted); font: var(--type-label); }
+.pl-gegevens dd { margin: 0; overflow-wrap: anywhere; }
