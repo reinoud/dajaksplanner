@@ -5,7 +5,7 @@
 {% block titel %}{{ a.naam }} · Dajaks jaarplanner{% endblock %}
 {% block inhoud %}
 <section class="dj-section">
-  <h1 class="dj-section__title">{{ a.naam }} <span class="dj-status dj-status--{{ a.status }}">{{ statussen[a.status] }}</span></h1>
+  <h1 class="dj-section__title">{{ a.naam }} <span class="pl-status pl-status--{{ a.status }}">{{ statussen[a.status] }}</span></h1>
   {% for melding in meldingen %}
   <div class="ds-notice ds-notice--success">
     <span class="ds-notice__mark" aria-hidden="true">&#10003;</span>
@@ -49,7 +49,7 @@
     {% elif a.status != 'idee' %}
     <p>Deze activiteit heeft de status {{ statussen[a.status] | lower }}. De site is leidend: de planner toont haar alleen.</p>
     {% endif %}
-    <dl class="dj-gegevens">
+    <dl class="pl-gegevens">
       <dt>Commissie</dt><dd>{{ a.commissie }}</dd>
       <dt>Soort</dt><dd>{{ soorten.get(a.soort, a.soort) }}</dd>
       <dt>Datum</dt><dd>{{ a.datum.strftime('%d-%m-%Y') }}{% if a.einddatum > a.datum %} tot en met {{ a.einddatum.strftime('%d-%m-%Y') }}{% endif %}</dd>

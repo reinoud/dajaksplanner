@@ -222,7 +222,7 @@ def test_kees_ziet_18_maanden_met_alles_behalve_evenementen_en_verwijderde_rijen
     assert "Stadsfeest" not in html
     assert "Verdwenen pauze" not in html and "Verwijderde feestdag" not in html
     # Een status staat als tekst en als kleurklasse; een cursus staat als vier lessen op één activiteit.
-    assert 'class="dj-status dj-status--idee">Idee<' in html
+    assert 'class="pl-status pl-status--idee">Idee<' in html
     assert html.count(f'href="/activiteiten/{cursus}"') == 4
     assert [int(n) for n in re.findall(r"les (\d) van 4", html)] == [1, 2, 3, 4]
     assert f'href="/activiteiten/{eigen}"' in html
@@ -821,7 +821,7 @@ def regel_van(html, activiteit_id):
     """De kalenderregel (`<li>`) van een activiteit, voor controles per regel."""
     return next(
         li
-        for li in html.split('<li class="dj-kal__regel')
+        for li in html.split('<li class="pl-kal__regel')
         if f'/activiteiten/{activiteit_id}"' in li
     )
 
@@ -880,7 +880,7 @@ def test_de_kalender_toont_de_waarschuwing_per_les_als_tekst_voor_de_kijker(wies
 
     html = kees.get("/kalender").text
     lessen = [
-        li for li in html.split('<li class="dj-kal__regel') if f'/activiteiten/{cursus}"' in li
+        li for li in html.split('<li class="pl-kal__regel') if f'/activiteiten/{cursus}"' in li
     ]
 
     assert len(lessen) == 4
@@ -914,7 +914,7 @@ def test_de_kalender_geeft_w2_w3_en_w8_aan_beide_kanten(wies, kees, eigenaar):
     )
     assert "Waarschuwing W8" in regel_van(html, training)  # dinsdag 2 maart 20:00 tot 21:30
     les_in_week = [
-        li for li in html.split('<li class="dj-kal__regel') if f'/activiteiten/{gevorderden}"' in li
+        li for li in html.split('<li class="pl-kal__regel') if f'/activiteiten/{gevorderden}"' in li
     ]
     assert "Waarschuwing W2" in les_in_week[0] and "Waarschuwing W2" not in les_in_week[2]
     assert "Waarschuwing W3" in les_in_week[1] and "Waarschuwing W3" in regel_van(html, open_dag)

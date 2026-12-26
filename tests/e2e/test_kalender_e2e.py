@@ -55,7 +55,7 @@ def test_wies_plant_een_activiteit_en_kees_leest_alleen(live, page, browser):
     lessen = wies.get_by_role("link", name="Kennismakingscursus", exact=False)
     expect(lessen).to_have_count(4)
     expect(lessen.first).to_contain_text("les 1 van 4")
-    expect(wies.locator(".dj-status--idee").first).to_have_text("Idee")
+    expect(wies.locator(".pl-status--idee").first).to_have_text("Idee")
 
     # Klaar zetten: alleen te lezen, daarna terug naar idee.
     lessen.nth(1).click()

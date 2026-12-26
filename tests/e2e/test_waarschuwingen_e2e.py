@@ -75,11 +75,11 @@ def test_wies_ziet_waarschuwingen_bij_het_datumveld_en_kees_in_de_kalender(live,
 
     # Kees leest de waarschuwing in de kalender en op de pagina, als tekst, zonder formulier.
     kees.get_by_role("navigation", name="Planning").get_by_role("link", name="Kalender").click()
-    botsend = kees.locator("li.dj-kal__regel", has=kees.get_by_role("link", name="Open haven"))
+    botsend = kees.locator("li.pl-kal__regel", has=kees.get_by_role("link", name="Open haven"))
     expect(botsend).to_contain_text("Waarschuwing W1")
     expect(botsend).to_contain_text("Waarschuwing W6")
     rustig_regel = kees.locator(
-        "li.dj-kal__regel", has=kees.get_by_role("link", name="Rustige proef")
+        "li.pl-kal__regel", has=kees.get_by_role("link", name="Rustige proef")
     )
     expect(rustig_regel).not_to_contain_text("Waarschuwing W1")
     expect(rustig_regel).not_to_contain_text("Waarschuwing W6")
