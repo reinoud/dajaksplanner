@@ -2,7 +2,9 @@
 
 Per versie de wijzigingen, gelijk aan de releasenotes op GitHub (https://github.com/reinoud/dajaksplanner/releases). De nieuwste versie staat bovenaan.
 
-## Onuitgebracht
+## 0.2.0 (2026-12-26)
+
+Milestone 2 (plannen en livegang): vaste gegevens, vaste activiteiten met ideeën, de kalender, activiteiten met waarschuwingen en het planningslog. Daarnaast de opbouw voor de uitrol achter de gedeelde Traefik, met een gescand image en een SBOM in ghcr.io. De installatie op de server volgt met #11. Inloggen, sessies en rechten per rol zijn door een mens beoordeeld (#31, goedgekeurd).
 
 **Nieuw**
 - Een SBOM (CycloneDX JSON) bij elke release van het image, als bijlage `dajaks-planner-app-<versie>.cdx.json`, gemaakt door Trivy van het gescande image (#76). De imagescan leest `.trivyignore` expliciet (`--ignorefile`, #67).
