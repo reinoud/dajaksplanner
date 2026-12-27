@@ -10,7 +10,7 @@
 .pl-legenda li { display: flex; align-items: center; gap: var(--space-2); }
 .pl-kal__raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: var(--space-6) var(--space-5); }
 .pl-kal__maand { margin: 0 0 var(--space-2); font: var(--type-title); scroll-margin-top: var(--space-4); }
-.pl-raster { width: 100%; margin-bottom: var(--space-3); border-collapse: separate; border-spacing: 0; table-layout: fixed; }
+.pl-raster { width: 100%; margin-bottom: var(--space-3); border-collapse: separate; border-spacing: 2px 6px; table-layout: fixed; }
 .pl-raster th { padding: var(--space-1) 0; color: var(--ink-muted); font: var(--type-caption); font-weight: 700; text-align: center; }
 /* Elke soort heeft een eigen vorm, zodat alle combinaties op één dag zichtbaar blijven (WCAG 1.4.11, 3:1 tegen de cel):
    vakantie een streep links, feestdag rechts, lang weekend boven, tocht onder; activiteit een vlak; idee een stippelrand om het vlak. */
