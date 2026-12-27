@@ -128,37 +128,48 @@ def test_het_venster_loopt_van_de_eerste_van_de_maand_tot_de_laatste_van_de_18e(
     assert len(kal.maanden(*kal.venster(date(2026, 12, 17)))) == 18
 
 
-def test_een_week_loopt_van_maandag_tot_zondag_en_bevat_de_maand_die_erin_begint():
-    weken = kal.bouw(
-        date(2026, 12, 1), date(2026, 12, 31), [regel("activiteit", date(2026, 12, 6), tekst="a")]
-    )
-    assert weken[0].maandag == date(2026, 11, 30)
-    assert weken[0].maand == date(2026, 12, 1)
-    assert [r.tekst for r in weken[0].regels] == ["a"]  # zondag 6 december
-    assert weken[1].regels == []
-    assert weken[-1].maandag == date(2026, 12, 28)
+def test_een_maand_begint_op_de_juiste_weekdag_en_telt_de_juiste_dagen():
+    maanden = kal.bouw(date(2026, 12, 1), date(2027, 2, 28), [])
+    assert [len(m.dagen) for m in maanden] == [31, 31, 28]
+    # 1 december 2026 is een dinsdag, 1 januari 2027 een vrijdag: de rijen beginnen met lege plaatsen.
+    assert maanden[0].weken[0][:2] == [None, maanden[0].dagen[0]]
+    assert maanden[1].weken[0][:5] == [None] * 4 + [maanden[1].dagen[0]]
+    assert all(len(w) == 7 for m in maanden for w in m.weken)
+    assert maanden[1].dagen[0].datum == date(2027, 1, 1)  # de maand over de jaargrens
 
 
-def test_een_regel_van_meer_dagen_staat_in_elke_week_die_hij_raakt():
-    weken = kal.bouw(
-        date(2026, 12, 1),
-        date(2026, 12, 31),
-        [regel("vakantie", date(2026, 12, 5), date(2026, 12, 14))],
-    )
-    assert [len(w.regels) for w in weken[:4]] == [1, 1, 1, 0]
+def test_een_regel_van_meer_dagen_staat_op_elke_dag_en_in_de_lijst_van_elke_maand():
+    vakantie = regel("vakantie", date(2026, 12, 28), date(2027, 1, 3))
+    activiteit = regel("activiteit", date(2027, 1, 31), date(2027, 2, 1), tekst="kamp")
+    dec, jan, feb = kal.bouw(date(2026, 12, 1), date(2027, 2, 28), [vakantie, activiteit])
+    assert [d.datum.day for d in dec.dagen if vakantie in d.regels] == [28, 29, 30, 31]
+    assert [d.datum.day for d in jan.dagen if vakantie in d.regels] == [1, 2, 3]
+    assert vakantie in dec.regels and vakantie in jan.regels and vakantie not in feb.regels
+    assert activiteit in jan.regels and activiteit in feb.regels
+    assert jan.dagen[30].klassen == ["idee"] and feb.dagen[0].klassen == ["idee"]
 
 
-def test_regels_buiten_het_venster_vallen_af_en_de_volgorde_op_een_dag_is_vast():
+def test_tochten_en_lange_weekenden_staan_alleen_in_het_raster():
+    regels = [
+        regel("tocht", date(2026, 12, 8), tekst="t"),
+        regel("lang_weekend", date(2026, 12, 25), date(2026, 12, 27), tekst="l"),
+    ]
+    (maand,) = kal.bouw(date(2026, 12, 1), date(2026, 12, 31), regels)
+    assert maand.regels == []
+    assert maand.dagen[7].klassen == ["tocht"]
+    assert [d.klassen for d in maand.dagen[24:27]] == [["lang_weekend"]] * 3
+
+
+def test_regels_buiten_het_venster_vallen_af_en_de_volgorde_in_de_lijst_is_vast():
     dag = date(2026, 12, 25)
     regels = [
-        regel("tocht", dag, tekst="t"),
         regel("activiteit", dag, tekst="a"),
         regel("feestdag", dag, tekst="f"),
         regel("activiteit", date(2026, 11, 20)),
         regel("activiteit", date(2027, 1, 5)),
     ]
-    weken = kal.bouw(date(2026, 12, 1), date(2026, 12, 31), regels)
-    assert [r.tekst for w in weken for r in w.regels] == ["f", "a", "t"]
+    (maand,) = kal.bouw(date(2026, 12, 1), date(2026, 12, 31), regels)
+    assert [r.tekst for r in maand.regels] == ["f", "a"]
 
 
 def test_een_cursus_geeft_vier_lessen_met_dezelfde_activiteit():

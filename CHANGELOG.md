@@ -2,6 +2,11 @@
 
 Per versie de wijzigingen, gelijk aan de releasenotes op GitHub (https://github.com/reinoud/dajaksplanner/releases). De nieuwste versie staat bovenaan.
 
+## Onuitgebracht
+
+**Gewijzigd**
+- De kalender toont elke maand als raster van zeven kolommen met daaronder een lijst van die maand, op elk scherm en op een telefoon één maand per rij (#82, ADR-002 v1.3.0). Het raster markeert feestdag, vakantie, activiteit naar status, idee, wekelijkse tocht, lang weekend en vandaag, met een legenda; tochten en lange weekenden staan alleen in het raster, voor een schermlezer als verborgen tekst per dag. Een dag in het raster is geen link; de activiteiten staan als link in de lijst. Een activiteit over twee maanden toont haar waarschuwingen in beide maanden.
+
 ## 0.2.0 (2026-12-26)
 
 Milestone 2 (plannen en livegang): vaste gegevens, vaste activiteiten met ideeën, de kalender, activiteiten met waarschuwingen en het planningslog. Daarnaast de opbouw voor de uitrol achter de gedeelde Traefik, met een gescand image en een SBOM in ghcr.io. De installatie op de server volgt met #11. Inloggen, sessies en rechten per rol zijn door een mens beoordeeld (#31, goedgekeurd).

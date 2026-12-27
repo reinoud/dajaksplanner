@@ -83,11 +83,11 @@ def _na_weigering(activiteit_id, **uitleg):
 
 @bp.get("/kalender")
 def kalender():
-    maanden, weken = kal.kalender(ideeen.vandaag())
+    vandaag = ideeen.vandaag()
     return render_template(
         "kalender.html",
-        maanden=maanden,
-        weken=weken,
+        maanden=kal.kalender(vandaag),
+        vandaag=vandaag,
         statussen=kal.STATUSSEN,
         meldingen=get_flashed_messages(),
     )

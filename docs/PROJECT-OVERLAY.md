@@ -2,10 +2,10 @@
 
 **Project:** Dajaks jaarplanner
 **Geldt voor:** alle agents in dit project
-**Versie overlay:** v0.6.15
+**Versie overlay:** v0.6.16
 **Beheer:** regie (hoofdsessie), na akkoord van de stakeholder
 **Status:** concept
-**Bijgewerkt:** 2026-12-26
+**Bijgewerkt:** 2026-12-27
 
 Sjabloon: `/Users/reinoud/Projects/AI/Prompt Pack/00c. Project Overlay Template - v1.14.0.md`. Opzet en regels komen uit de overlay van botenloodsbeheer (`/Users/reinoud/git/botenloods/docs/PROJECT-OVERLAY.md` v0.6.73); alleen wat voor de planner geldt, staat hier.
 
@@ -31,7 +31,7 @@ Bronnen: de ADR's in `docs/architecture/adr/` (leidend), daarna het functionele 
 | Gevoeligheid | Accountgegevens en namen van organisatoren. De naam van een organisator gaat er 5 jaar na de einddatum af (ADR-006). |
 | Externe systemen | WordPress op dajaks.nl (ADR-012), schoolvakanties van de rijksoverheid en evenementen van Uit Dordrecht (ADR-017), elk via een eigen integratiecontainer die alleen via de API werkt. Uit Dordrecht hooguit één keer per week (besluit stakeholder 2026-12-23). Geen mail en geen e-boekhouden in de eerste versie. |
 | Uitrol | `INSTALLATIE=dajaks_planner` op de server van botenloodsbeheer, sleutelbeheer en Nextcloud. |
-| Stand | ADR-001, 002, 006, 007, 009, 010, 011, 013, 015, 016 en 017 vastgesteld, de rest in voorstel (2026-12-24). Milestone 1 (basis): M1-01 tot en met M1-08 gemerged, release 0.1.0 op 2026-12-24; backlog in `werk/backlog/milestone-1-basis.md`. Milestone 2 (plannen en livegang) afgestemd op 2026-12-24; backlog in `werk/backlog/milestone-2-plannen.md`; M2-01 tot en met M2-09 gemerged op 2026-12-24; statische analyse na M2 door aegis: geen hoog of middel (`werk/review/2026-12-24-aegis-milestone-2.md`); #31 door de stakeholder goedgekeurd op 2026-12-26 zonder bevindingen; repositorydeel van M2-11 gemerged (#64, #68); draaiboek en besluiten in `werk/uitrol/2026-12-25-draaiboek-m2-11.md`. #72 (`relatief` vanaf de tijdwissel) en #76 (SBOM bij een release) gemerged op 2026-12-25; prereleases v0.2.0-rc.1 en rc.2 gebouwd. #79 (eigen CSS in `planner.css`, basis 2.0.0) gemerged op 2026-12-26. Release 0.2.0 klaargezet op 2026-12-26; pakket in ghcr.io nog privé. |
+| Stand | ADR-001, 002, 006, 007, 009, 010, 011, 013, 015, 016 en 017 vastgesteld, de rest in voorstel (2026-12-24). Milestone 1 (basis): M1-01 tot en met M1-08 gemerged, release 0.1.0 op 2026-12-24; backlog in `werk/backlog/milestone-1-basis.md`. Milestone 2 (plannen en livegang) afgestemd op 2026-12-24; backlog in `werk/backlog/milestone-2-plannen.md`; M2-01 tot en met M2-09 gemerged op 2026-12-24; statische analyse na M2 door aegis: geen hoog of middel (`werk/review/2026-12-24-aegis-milestone-2.md`); #31 door de stakeholder goedgekeurd op 2026-12-26 zonder bevindingen; repositorydeel van M2-11 gemerged (#64, #68); draaiboek en besluiten in `werk/uitrol/2026-12-25-draaiboek-m2-11.md`. #72 (`relatief` vanaf de tijdwissel) en #76 (SBOM bij een release) gemerged op 2026-12-25; prereleases v0.2.0-rc.1 en rc.2 gebouwd. #79 (eigen CSS in `planner.css`, basis 2.0.0) gemerged op 2026-12-26. Release 0.2.0 gepubliceerd op 2026-12-26 (image en SBOM in ghcr.io, pakket openbaar); stap B van het draaiboek gedaan (Traefik bijgewerkt naar v3.7.20, eisen in orde); #82 (kalender als maandraster) gemerged op 2026-12-27. |
 
 ## 4. Werkwijze
 
@@ -180,6 +180,10 @@ De regie loopt deze lijst na bij elke agentopdracht. Nieuwe lessen uit terugblik
 - Reproducties draaien direct vanuit de scratchpad met `uv run env PYTHONPATH=.:tests pytest -p conftest -p no:cacheprovider --rootdir=. <pad>`; een POST naar een route zonder eigen formulier krijgt `formpad` mee in `tests.hulp.post`.
 - Noem bij een CI-review van de imagescan een lokaal image met een bekende kwetsbaarheid (bijvoorbeeld een oudere basisimage), zodat de reviewer een waiver echt kan laten werken.
 - De CSP staat in de Traefik-labels van `docker-compose.yml` en `compose.dev.yml`, niet in de app. Eigen opmaak van de planner staat in `app/static/planner.css` met voorvoegsel `pl-`; `app/static/ds` en `app/static/dj` komen uit het designsystem en worden niet met de hand gewijzigd (#79).
+- Bij een visuele wijziging: screenshots van de volledige viewport op 360 en 1280 px als bewijs, contrast met een script tegen de tokens (3:1 voor vormen in een raster of grafiek, WCAG 1.4.11, ook als een lijst dezelfde informatie geeft; 4,5:1 voor tekst), en een e2e op het nieuwe element (#82).
+- Markeringen in een raster: elke soort een eigen vorm (rand, streep, stip), niet alleen een eigen achtergrondkleur; combinaties op één dag blijven zichtbaar, met ruimte tussen de cellen. Toets boven- en onderstrepen apart, op een tocht direct boven een lang weekend (19 en 26 maart 2027) (#82).
+- Een gerichte testrun in een review draait op de achtergrond met een time-out van tien minuten en een eigen testdatabase; meld het als de run niet klaar is voor het oordeel. Een renderscript voor screenshots in de scratchpad laadt `-p e2e.conftest` naast `-p conftest` (#82).
+- Na een rebase op `main`: controleer dat een regel in `CHANGELOG.md` onder `Onuitgebracht` staat en niet in de paragraaf van een uitgebrachte versie.
 
 ## 5. Projectcontracten
 
@@ -226,6 +230,7 @@ Elke overdracht noemt de geraakte bestanden, de uitgevoerde tests met het aantal
 
 | Versie | Datum | Wijziging | Reden |
 |--------|-------|-----------|-------|
+| v0.6.16 | 2026-12-27 | Briefingchecklist: visuele wijziging (screenshots, contrast, e2e), vormen in een raster, gerichte testrun met time-out, changelog na een rebase; stand #82 (#82) | Terugblikken #82 |
 | v0.6.15 | 2026-12-26 | Stand: #31 goedgekeurd, #79 gemerged, release 0.2.0 klaargezet | Akkoord stakeholder #31 |
 | v0.6.14 | 2026-12-26 | Briefingchecklist: CSP in de Traefik-labels; eigen opmaak in `planner.css`, designsystem niet met de hand (#79) | Terugblik #79, designsystem |
 | v0.6.13 | 2026-12-25 | Briefingchecklist: image met bekende kwetsbaarheid bij een CI-review; prereleases v0.2.0-rc.1 en rc.2, SBOM (#76) | Terugblik #76 |

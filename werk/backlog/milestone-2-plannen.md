@@ -156,7 +156,7 @@ Kandidaat, aanbevolen om mee te nemen: na de uitrol raakt een verkeerde sleutel 
 
 | # | Gegeven | Wanneer | Dan |
 |---|---------|---------|-----|
-| 1 | Kees | Kalender openen | 18 maanden op één pagina als lijst per week, met activiteiten, vakanties, feestdagen, lange weekenden en wekelijkse tochten; status als tekst en kleur |
+| 1 | Kees | Kalender openen | 18 maanden op één pagina als maandraster met een lijst per maand, met activiteiten, vakanties, feestdagen, lange weekenden en wekelijkse tochten; status als tekst en kleur |
 | 2 | Wies | Een eigen activiteit toevoegen | Status idee; logregel in het planningslog |
 | 3 | Wies | Een idee nakijken en op klaar zetten, en terug | Status wisselt; elke wissel een logregel |
 | 4 | Een cursus | Kalender | Vier lessen, elk opent dezelfde activiteit |

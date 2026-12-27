@@ -41,7 +41,7 @@ Elke wijziging staat met oud en nieuw in het log (`vaste_activiteit.*`); het aan
 
 ## Kalender en activiteiten
 
-**Kalender.** Kies **Kalender** bovenaan. De pagina toont 18 maanden, vanaf de eerste van deze maand, als lijst per week. Bovenaan staan links naar elke maand. Je ziet activiteiten, vakanties, feestdagen, lange weekenden en wekelijkse tochten; evenementen staan er niet in. Elke activiteit toont haar status als tekst en als kleur: idee (oranje), klaar en concept (groen), op de site (blauw). Een cursus of training staat als vier lessen, en elke les opent dezelfde activiteit.
+**Kalender.** Kies **Kalender** bovenaan. De pagina toont 18 maanden, vanaf de eerste van deze maand, als maandraster: elke maand een raster van zeven kolommen (maandag tot en met zondag) met daaronder een lijst van die maand. Op een telefoon staat één maand per rij. Bovenaan staan een legenda en links naar elke maand. In het raster zie je vakanties (streep links van de dag), feestdagen (streep rechts, vet nummer), lange weekenden (streep boven), wekelijkse tochten (streep onder), activiteiten (gekleurd vlak, groen bij klaar en concept, blauw bij op de site), ideeën (gestippelde rand) en vandaag (onderstreept nummer). De vormen staan naast elkaar, zodat een dag met meer markeringen ze allemaal toont. Een dag in het raster is geen knop; kies een activiteit in de lijst eronder. De lijst toont feestdagen, vakanties met begin en einde, activiteiten en hun waarschuwingen. Tochten en lange weekenden staan alleen in het raster; een schermlezer leest ze bij de dag mee. Evenementen staan er niet in. Elke activiteit toont haar status als tekst en als kleur: idee (oranje), klaar en concept (groen), op de site (blauw). Een cursus of training staat als vier lessen, en elke les opent dezelfde activiteit.
 
 **Een activiteit lezen.** Kies de naam in de kalender. Iedereen met een account leest de activiteit; alleen bewerkers en beheerders wijzigen.
 
@@ -80,7 +80,7 @@ Bewerkers en beheerders zien bovenaan **Vakanties**, **Evenementen** en **Feestd
 
 **Feestdagen.** De worker voegt elke nacht de ontbrekende feestdagen toe, tot 18 maanden vooruit. Zelf toevoegen kan niet. Wijzig je naam of datum (binnen hetzelfde jaar), dan blijft dat zo. De lijsten tonen rijen vanaf 1 januari van dit jaar.
 
-**Tochten (beheerder).** Vul naam, weekdag, begin, eind en periode in: het hele jaar of alleen in de zomertijd. De kalender toont ze als achtergrond, één regel per week.
+**Tochten (beheerder).** Vul naam, weekdag, begin, eind en periode in: het hele jaar of alleen in de zomertijd. De kalender toont ze als streep onder de dag in het raster.
 
 Elke wijziging staat met oud en nieuw in het planningslog (zie Kalender en activiteiten).
 

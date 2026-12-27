@@ -2,7 +2,7 @@
 {% from "_waarschuwingen.html" import waarschuwingen_lijst %}
 {% block titel %}Kalender · Dajaks jaarplanner{% endblock %}
 {% block inhoud %}
-{% set soorten = {'feestdag': 'Feestdag', 'lang_weekend': 'Lang weekend', 'vakantie': 'Vakantie', 'tocht': 'Wekelijkse tocht'} %}
+{% set soorten = {'feestdag': 'Feestdag', 'lang_weekend': 'Lang weekend', 'vakantie': 'Vakantie', 'tocht': 'Wekelijkse tocht', 'activiteit': 'Activiteit'} %}
 <section class="dj-section">
   <div class="dj-section__head">
     <h1 class="dj-section__title">Kalender</h1>
@@ -16,22 +16,47 @@
     <p class="ds-notice__body" role="status">{{ melding }}</p>
   </div>
   {% endfor %}
+  <ul class="pl-legenda" aria-label="Legenda">
+    <li><span class="pl-dag pl-dag--feestdag" aria-hidden="true">1</span> Feestdag</li>
+    <li><span class="pl-dag pl-dag--vakantie" aria-hidden="true">1</span> Vakantie</li>
+    <li><span class="pl-dag pl-dag--klaar" aria-hidden="true">1</span> Activiteit (klaar of concept)</li>
+    <li><span class="pl-dag pl-dag--op_de_site" aria-hidden="true">1</span> Activiteit (op de site)</li>
+    <li><span class="pl-dag pl-dag--idee" aria-hidden="true">1</span> Idee</li>
+    <li><span class="pl-dag pl-dag--tocht" aria-hidden="true">1</span> Wekelijkse tocht</li>
+    <li><span class="pl-dag pl-dag--lang_weekend" aria-hidden="true">1</span> Lang weekend</li>
+    <li><span class="pl-dag pl-dag--vandaag" aria-hidden="true">1</span> Vandaag</li>
+  </ul>
   <nav aria-label="Maanden">
     <ul class="pl-kal__maanden">
       {% for m in maanden %}
-      <li><a href="#maand-{{ m.strftime('%Y-%m') }}">{{ m | maand }}</a></li>
+      <li><a href="#maand-{{ m.eerste.strftime('%Y-%m') }}">{{ m.eerste | maand }}</a></li>
       {% endfor %}
     </ul>
   </nav>
-  {% for week in weken %}
-  {% if week.maand %}
-  <h2 class="pl-kal__maand" id="maand-{{ week.maand.strftime('%Y-%m') }}">{{ week.maand | maand }}</h2>
-  {% endif %}
-  {% if week.regels %}
-  <section class="pl-kal__week" aria-labelledby="week-{{ week.maandag.isoformat() }}">
-    <h3 class="pl-kal__weekkop" id="week-{{ week.maandag.isoformat() }}">Week {{ week.nummer }}, vanaf {{ week.maandag | dag }}</h3>
+  <div class="pl-kal__raster">
+  {% for m in maanden %}
+  <section class="pl-maand" aria-labelledby="maand-{{ m.eerste.strftime('%Y-%m') }}">
+    <h2 class="pl-kal__maand" id="maand-{{ m.eerste.strftime('%Y-%m') }}">{{ m.eerste | maand }}</h2>
+    {# Het raster is een tabel; wat de lijst niet toont (tocht, lang weekend) staat per dag als verborgen tekst. #}
+    <table class="pl-raster" aria-labelledby="maand-{{ m.eerste.strftime('%Y-%m') }}">
+      <thead><tr>{% for d in ('ma', 'di', 'wo', 'do', 'vr', 'za', 'zo') %}<th scope="col">{{ d }}</th>{% endfor %}</tr></thead>
+      <tbody>
+        {% for week in m.weken %}
+        <tr>
+          {% for d in week %}
+          {% if d %}
+          <td class="pl-dag{% for k in d.klassen %} pl-dag--{{ k }}{% endfor %}{% if d.datum == vandaag %} pl-dag--vandaag{% endif %}"{% if d.datum == vandaag %} aria-current="date"{% endif %}>{{ d.datum.day }}{% if d.datum == vandaag %}<span class="dj-sr-only">, vandaag</span>{% endif %}{% for r in d.regels %}<span class="dj-sr-only">, {{ soorten[r.soort] | lower }}{% if r.soort == 'activiteit' %} ({{ statussen[r.status] | lower }}){% endif %}: {{ r.tekst }}{% if r.tijd %}, {{ r.tijd }}{% endif %}</span>{% endfor %}</td>
+          {% else %}
+          <td></td>
+          {% endif %}
+          {% endfor %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% if m.regels %}
     <ul class="pl-kal__lijst">
-      {% for r in week.regels %}
+      {% for r in m.regels %}
       <li class="pl-kal__regel pl-kal__regel--{{ r.soort }}">
         <span class="pl-kal__dag">{{ r.van | dag }}{% if r.tot > r.van %} t/m {{ r.tot | dag }}{% endif %}</span>
         {% if r.soort == 'activiteit' %}
@@ -45,8 +70,9 @@
       </li>
       {% endfor %}
     </ul>
+    {% endif %}
   </section>
-  {% endif %}
   {% endfor %}
+  </div>
 </section>
 {% endblock %}

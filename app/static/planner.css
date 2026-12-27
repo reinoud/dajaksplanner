@@ -4,14 +4,29 @@
 .pl-textarea:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .pl-textarea[aria-invalid="true"] { border-color: var(--danger); }
 
-/* Kalender (M2-08): een lijst per week; de status staat als tekst en als kleur */
+/* Kalender (M2-08, #82): per maand een raster met de lijst eronder; de status staat als tekst en als kleur */
 .pl-kal__maanden { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin: 0 0 var(--space-5); padding: 0; list-style: none; }
-.pl-kal__maand { margin: var(--space-6) 0 var(--space-2); font: var(--type-title); }
-.pl-kal__week { margin-bottom: var(--space-4); }
-.pl-kal__weekkop { margin: 0 0 var(--space-1); color: var(--ink-muted); font: var(--type-label); letter-spacing: var(--tracking-label); text-transform: uppercase; }
+.pl-legenda { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin: 0 0 var(--space-4); padding: 0; list-style: none; font: var(--type-caption); }
+.pl-legenda li { display: flex; align-items: center; gap: var(--space-2); }
+.pl-kal__raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: var(--space-6) var(--space-5); }
+.pl-kal__maand { margin: 0 0 var(--space-2); font: var(--type-title); scroll-margin-top: var(--space-4); }
+.pl-raster { width: 100%; margin-bottom: var(--space-3); border-collapse: separate; border-spacing: 2px 6px; table-layout: fixed; }
+.pl-raster th { padding: var(--space-1) 0; color: var(--ink-muted); font: var(--type-caption); font-weight: 700; text-align: center; }
+/* Elke soort heeft een eigen vorm, zodat alle combinaties op één dag zichtbaar blijven (WCAG 1.4.11, 3:1 tegen de cel):
+   vakantie een streep links, feestdag rechts, lang weekend boven, tocht onder; activiteit een vlak; idee een stippelrand om het vlak. */
+.pl-dag { box-sizing: border-box; height: 2.5rem; padding: 3px; border: 4px solid transparent; background-clip: content-box; color: var(--ink); font: var(--type-body-sm); font-variant-numeric: tabular-nums; text-align: center; vertical-align: middle; }
+.pl-dag--vakantie { border-left-color: var(--warning); }
+.pl-dag--feestdag { border-right-color: var(--danger); font-weight: 700; }
+.pl-dag--lang_weekend { border-top-color: var(--ink-muted); }
+.pl-dag--tocht { border-bottom-color: var(--accent); }
+.pl-dag--klaar, .pl-dag--concept { background-color: var(--success); color: var(--surface-raised); }
+.pl-dag--op_de_site { background-color: var(--accent); color: var(--on-accent); }
+.pl-dag--idee { outline: var(--stroke-2) dotted var(--warning); outline-offset: -7px; }
+.pl-dag--vandaag { font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.pl-legenda .pl-dag { display: inline-block; width: 2.5rem; height: 2.25rem; line-height: 1.5rem; }
 .pl-kal__lijst { margin: 0; padding: 0; list-style: none; border-top: var(--stroke-1) solid var(--line-strong); }
 .pl-kal__regel { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); padding: var(--space-2) 0; border-bottom: var(--stroke-1) solid var(--line-strong); font: var(--type-body-sm); }
-.pl-kal__regel--tocht, .pl-kal__regel--lang_weekend { color: var(--ink-muted); }
+.pl-kal__regel--feestdag { color: var(--danger); }
 .pl-kal__regel--feestdag, .pl-kal__regel--vakantie { background: var(--surface); padding-inline: var(--space-2); }
 .pl-kal__dag { min-width: 6.5rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .pl-kal__tijd { color: var(--ink-muted); font: var(--type-caption); }
@@ -22,6 +37,7 @@
 .pl-status--waarschuwing { color: var(--danger); background: var(--danger-tint); }
 .pl-waarschuwingen { margin: var(--space-1) 0 0; padding: 0; list-style: none; flex-basis: 100%; font: var(--type-body-sm); }
 .pl-waarschuwingen li { padding: var(--space-1) 0; }
+
 .pl-gegevens { display: grid; grid-template-columns: max-content 1fr; gap: var(--space-2) var(--space-4); margin: 0 0 var(--space-4); }
 .pl-gegevens dt { color: var(--ink-muted); font: var(--type-label); }
 .pl-gegevens dd { margin: 0; overflow-wrap: anywhere; }
