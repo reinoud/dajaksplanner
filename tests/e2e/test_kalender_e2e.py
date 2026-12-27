@@ -109,3 +109,9 @@ def test_het_raster_is_een_tabel_met_kolomkoppen_vandaag_en_verborgen_tekst(live
     expect(page.locator("td.pl-dag--tocht").first.locator(".dj-sr-only")).to_contain_text(
         "wekelijkse tocht: Dinsdagtocht, 19:00 tot 21:00"
     )
+    # variant F (#84): een tocht is een lichtblauw vlak, de legenda toont de vormen
+    kleur = page.locator("td.pl-dag--tocht").first.evaluate(
+        "e => getComputedStyle(e).backgroundColor"
+    )
+    assert kleur == "rgb(207, 227, 247)"
+    expect(page.locator(".pl-legenda li")).to_have_count(11)
