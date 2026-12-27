@@ -5,6 +5,7 @@ Per versie de wijzigingen, gelijk aan de releasenotes op GitHub (https://github.
 ## Onuitgebracht
 
 **Gewijzigd**
+- Het maandraster van de kalender krijgt de kleuren van variant F (#84, ADR-002 v1.3.2): een activiteit is een donkerblauw vlak met wit vet cijfer (de status staat alleen in de lijst), met een gele hoek linksboven in een vakantie en een lichtblauwe hoek rechtsonder op een tochtdag, een schoolvakantie geel, een wekelijkse tocht lichtblauw en een tocht in een vakantie half geel, half lichtblauw. Een idee heeft een gestippelde rand, een feestdag een donkerrood vet cijfer (op een activiteit wit met rode onderstreep) en een lang weekend een dunne grijze rand. De legenda toont dezelfde vormen. Geel en lichtblauw halen tegen wit geen 3:1; de informatie staat ook als tekst in de lijst en in de verborgen tekst per dag.
 - De kalender toont elke maand als raster van zeven kolommen met daaronder een lijst van die maand, op elk scherm en op een telefoon één maand per rij (#82, ADR-002 v1.3.0). Het raster markeert feestdag, vakantie, activiteit naar status, idee, wekelijkse tocht, lang weekend en vandaag, met een legenda; tochten en lange weekenden staan alleen in het raster, voor een schermlezer als verborgen tekst per dag. Een dag in het raster is geen link; de activiteiten staan als link in de lijst. Een activiteit over twee maanden toont haar waarschuwingen in beide maanden.
 
 ## 0.2.0 (2026-12-26)

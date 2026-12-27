@@ -2,7 +2,7 @@
 
 **Project:** Dajaks jaarplanner
 **Geldt voor:** alle agents in dit project
-**Versie overlay:** v0.6.16
+**Versie overlay:** v0.6.17
 **Beheer:** regie (hoofdsessie), na akkoord van de stakeholder
 **Status:** concept
 **Bijgewerkt:** 2026-12-27
@@ -184,6 +184,9 @@ De regie loopt deze lijst na bij elke agentopdracht. Nieuwe lessen uit terugblik
 - Markeringen in een raster: elke soort een eigen vorm (rand, streep, stip), niet alleen een eigen achtergrondkleur; combinaties op één dag blijven zichtbaar, met ruimte tussen de cellen. Toets boven- en onderstrepen apart, op een tocht direct boven een lang weekend (19 en 26 maart 2027) (#82).
 - Een gerichte testrun in een review draait op de achtergrond met een time-out van tien minuten en een eigen testdatabase; meld het als de run niet klaar is voor het oordeel. Een renderscript voor screenshots in de scratchpad laadt `-p e2e.conftest` naast `-p conftest` (#82).
 - Na een rebase op `main`: controleer dat een regel in `CHANGELOG.md` onder `Onuitgebracht` staat en niet in de paragraaf van een uitgebrachte versie.
+- Zet vóór de bouw per element in de opdracht welke contrastnorm geldt: tekst en cijfers 4,5:1, randen en vormen 3:1, vlakken die de stakeholder aanvaardt onder 3:1 met de tekst die de informatie ook draagt (#84).
+- Laat bij gecombineerde markeringen per combinatie een uitsnede van één dag op minstens 2x schaal maken, naast de volledige viewport (#84).
+- Elke volledige testrun van de regie krijgt een nieuwe testdatabase; geef een reviewer nooit de naam van die database (#85).
 
 ## 5. Projectcontracten
 
@@ -230,6 +233,7 @@ Elke overdracht noemt de geraakte bestanden, de uitgevoerde tests met het aantal
 
 | Versie | Datum | Wijziging | Reden |
 |--------|-------|-----------|-------|
+| v0.6.17 | 2026-12-27 | Briefingchecklist: contrastnorm per element, uitsneden per combinatie, eigen testdatabase per run (#84, #85) | Terugblikken #84 |
 | v0.6.16 | 2026-12-27 | Briefingchecklist: visuele wijziging (screenshots, contrast, e2e), vormen in een raster, gerichte testrun met time-out, changelog na een rebase; stand #82 (#82) | Terugblikken #82 |
 | v0.6.15 | 2026-12-26 | Stand: #31 goedgekeurd, #79 gemerged, release 0.2.0 klaargezet | Akkoord stakeholder #31 |
 | v0.6.14 | 2026-12-26 | Briefingchecklist: CSP in de Traefik-labels; eigen opmaak in `planner.css`, designsystem niet met de hand (#79) | Terugblik #79, designsystem |

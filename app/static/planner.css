@@ -12,17 +12,25 @@
 .pl-kal__maand { margin: 0 0 var(--space-2); font: var(--type-title); scroll-margin-top: var(--space-4); }
 .pl-raster { width: 100%; margin-bottom: var(--space-3); border-collapse: separate; border-spacing: 2px 6px; table-layout: fixed; }
 .pl-raster th { padding: var(--space-1) 0; color: var(--ink-muted); font: var(--type-caption); font-weight: 700; text-align: center; }
-/* Elke soort heeft een eigen vorm, zodat alle combinaties op één dag zichtbaar blijven (WCAG 1.4.11, 3:1 tegen de cel):
-   vakantie een streep links, feestdag rechts, lang weekend boven, tocht onder; activiteit een vlak; idee een stippelrand om het vlak. */
-.pl-dag { box-sizing: border-box; height: 2.5rem; padding: 3px; border: 4px solid transparent; background-clip: content-box; color: var(--ink); font: var(--type-body-sm); font-variant-numeric: tabular-nums; text-align: center; vertical-align: middle; }
-.pl-dag--vakantie { border-left-color: var(--warning); }
-.pl-dag--feestdag { border-right-color: var(--danger); font-weight: 700; }
-.pl-dag--lang_weekend { border-top-color: var(--ink-muted); }
-.pl-dag--tocht { border-bottom-color: var(--accent); }
-.pl-dag--klaar, .pl-dag--concept { background-color: var(--success); color: var(--surface-raised); }
-.pl-dag--op_de_site { background-color: var(--accent); color: var(--on-accent); }
-.pl-dag--idee { outline: var(--stroke-2) dotted var(--warning); outline-offset: -7px; }
-.pl-dag--vandaag { font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+/* Variant F (#84): vlakken. Een activiteit is een vol blauw vlak (de status staat alleen in de lijst), een vakantie geel, een
+   wekelijkse tocht lichtblauw, een tocht in een vakantie half en half. Geel en lichtblauw halen tegen wit geen 3:1; de informatie staat
+   ook als tekst (lijst en verborgen tekst per dag). Idee: gestippelde rand om de dag. Lang weekend: dunne grijze rand binnen de dag. */
+:root { --pl-geel: #FFE79A; --pl-lichtblauw: #CFE3F7; --pl-feestdag-lijn: #FC8181; --pl-feestdag-cijfer: #9B2C2C; }
+.pl-dag { box-sizing: border-box; height: 2.5rem; padding: 3px; border: var(--stroke-2) solid transparent; background-clip: content-box; color: #1A202C; font: var(--type-body-sm); font-variant-numeric: tabular-nums; text-align: center; vertical-align: middle; }
+.pl-dag--vakantie { background-color: var(--pl-geel); }
+.pl-dag--tocht { background-color: var(--pl-lichtblauw); }
+.pl-dag--tocht.pl-dag--vakantie { background-image: linear-gradient(135deg, var(--pl-geel) 50%, var(--pl-lichtblauw) 50%); }
+.pl-dag--feestdag { color: var(--pl-feestdag-cijfer); font-weight: 700; }
+.pl-dag--lang_weekend { box-shadow: inset 0 0 0 1px var(--line-strong); }
+/* Activiteit: donkerblauw midden met wit cijfer; een gele hoek linksboven in een vakantie, een lichtblauwe hoek rechtsonder op een tochtdag.
+   Meer klassen dan het geel, de gradient en het lichtblauw hierboven, zodat een activiteit die altijd overstemt. */
+.pl-dag:is(.pl-dag--klaar, .pl-dag--concept, .pl-dag--op_de_site) { background-color: var(--accent); background-image: none; box-shadow: none; color: var(--on-accent); font-weight: 700; }
+.pl-dag.pl-dag--vakantie:is(.pl-dag--klaar, .pl-dag--concept, .pl-dag--op_de_site) { background-image: linear-gradient(135deg, var(--pl-geel) 0 27%, var(--accent) 27%); }
+.pl-dag.pl-dag--tocht:is(.pl-dag--klaar, .pl-dag--concept, .pl-dag--op_de_site) { background-image: linear-gradient(135deg, var(--accent) 0 73%, var(--pl-lichtblauw) 73%); }
+.pl-dag.pl-dag--vakantie.pl-dag--tocht:is(.pl-dag--klaar, .pl-dag--concept, .pl-dag--op_de_site) { background-image: linear-gradient(135deg, var(--pl-geel) 0 27%, var(--accent) 27% 73%, var(--pl-lichtblauw) 73%); }
+.pl-dag.pl-dag--feestdag.pl-dag--klaar, .pl-dag.pl-dag--feestdag.pl-dag--concept, .pl-dag.pl-dag--feestdag.pl-dag--op_de_site { text-decoration: underline var(--pl-feestdag-lijn) 3px; text-underline-offset: 3px; }
+.pl-dag--idee { border-color: var(--accent); border-style: dotted; }
+.pl-dag--vandaag { text-decoration: underline; text-underline-offset: 3px; }
 .pl-legenda .pl-dag { display: inline-block; width: 2.5rem; height: 2.25rem; line-height: 1.5rem; }
 .pl-kal__lijst { margin: 0; padding: 0; list-style: none; border-top: var(--stroke-1) solid var(--line-strong); }
 .pl-kal__regel { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); padding: var(--space-2) 0; border-bottom: var(--stroke-1) solid var(--line-strong); font: var(--type-body-sm); }
