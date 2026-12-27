@@ -4,10 +4,11 @@ verkeerde weekdag geeft een melding bij het veld; Kees leest de kalender maar ma
 Alle namen zijn verzonnen.
 """
 
-from datetime import date, timedelta
+from datetime import date, time, timedelta
 
 from playwright.sync_api import expect
 
+from app.models import WekelijkseTocht, db
 from tests.e2e.hulp import nodig_uit, stel_in
 from tests.e2e.test_accounts_e2e import nodig_uit_in_scherm
 
@@ -89,3 +90,22 @@ def test_wies_plant_een_activiteit_en_kees_leest_alleen(live, page, browser):
     expect(kees.get_by_role("link", name="Planningslog")).to_have_count(0)
     assert kees.goto(f"{base}/planningslog").status == 403
     assert kees.goto(f"{base}/activiteiten/nieuw").status == 403
+
+
+def test_het_raster_is_een_tabel_met_kolomkoppen_vandaag_en_verborgen_tekst(live, page):
+    app, base = live
+    stel_in(page, nodig_uit(app, "Bram"), "Bram")
+    with app.app_context():
+        db.session.add(
+            WekelijkseTocht(
+                naam="Dinsdagtocht", weekdag=1, begin=time(19), eind=time(21), periode="hele_jaar"
+            )
+        )
+        db.session.commit()
+    page.goto(f"{base}/kalender")
+    expect(page.locator("table.pl-raster")).to_have_count(18)
+    expect(page.locator("table.pl-raster").first.locator('th[scope="col"]')).to_have_count(7)
+    expect(page.locator('td[aria-current="date"]')).to_have_count(1)
+    expect(page.locator("td.pl-dag--tocht").first.locator(".dj-sr-only")).to_contain_text(
+        "wekelijkse tocht: Dinsdagtocht, 19:00 tot 21:00"
+    )

@@ -1,7 +1,7 @@
-"""De kalender (M2-08, ADR-002, ADR-016): 18 maanden als lijst per week.
+"""De kalender (M2-08, ADR-002, ADR-016): 18 maanden als raster met een lijst per maand.
 
-`bouw` is zuiver: regels in, weken uit. `laad` haalt de regels uit de database en geeft ze aan
-`bouw`. Evenementen staan er niet in; rijen met herkomst `verwijderd` tellen niet mee. Een cursus of
+`bouw` is zuiver: regels in, maanden uit. `laad` haalt de regels uit de database en geeft ze aan
+`bouw`. Wekelijkse tochten en lange weekenden staan alleen in het raster. Evenementen staan er niet in; rijen met herkomst `verwijderd` tellen niet mee. Een cursus of
 training is vier lessen op vier weken die elk dezelfde activiteit openen.
 """
 
@@ -41,15 +41,33 @@ class Regel:
     waarschuwingen: tuple = ()  # W1 tot en met W8 van deze regel (M2-09)
 
 
+# Wat in de lijst onder het raster staat; tochten en lange weekenden alleen in het raster (#82).
+IN_LIJST = ("feestdag", "vakantie", "activiteit")
+
+
 @dataclass
-class Week:
-    maandag: date
-    regels: list = field(default_factory=list)
-    maand: date | None = None  # de eerste van de maand die in deze week begint
+class Dag:
+    datum: date
+    regels: list = field(default_factory=list)  # alle regels die deze dag raken, in vaste volgorde
 
     @property
-    def nummer(self):
-        return self.maandag.isocalendar().week
+    def klassen(self):
+        """De soorten en statussen van de dag, voor de opmaak."""
+        return sorted({r.status if r.soort == "activiteit" else r.soort for r in self.regels})
+
+
+@dataclass
+class Maand:
+    eerste: date
+    dagen: list = field(default_factory=list)
+    regels: list = field(default_factory=list)  # de lijst onder het raster
+
+    @property
+    def weken(self):
+        """De dagen in rijen van zeven (ma tot en met zo); lege plaatsen zijn `None`."""
+        rij = [None] * self.eerste.weekday() + self.dagen
+        rij += [None] * (-len(rij) % 7)
+        return [rij[i : i + 7] for i in range(0, len(rij), 7)]
 
 
 def dag_tekst(dag):
@@ -117,23 +135,26 @@ def activiteit_regels(a, waarschuwingen=()):
 
 
 def bouw(van, tot, regels):
-    """De weken van `van` tot en met `tot` (maandag tot zondag), met de regels die erin vallen.
+    """De maanden van `van` tot en met `tot`, met per maand de dagen en de lijst.
 
-    Een regel van meer dagen staat in elke week die hij raakt; regels buiten het venster vallen af.
+    Een regel van meer dagen staat op elke dag die hij raakt en in de lijst van elke maand die hij
+    raakt; regels buiten het venster vallen af.
     """
-    maandag = van - timedelta(days=van.weekday())
-    weken = []
-    while maandag <= tot:
-        week = Week(maandag)
-        zondag = maandag + timedelta(days=6)
-        week.regels = sorted(
-            (r for r in regels if r.van <= min(zondag, tot) and r.tot >= max(maandag, van)),
-            key=lambda r: (max(r.van, maandag), VOLGORDE[r.soort], r.tijd, r.tekst, r.les or 0),
+    maanden_ = []
+    for eerste in maanden(van, tot):
+        laatste = (eerste + timedelta(days=31)).replace(day=1) - timedelta(days=1)
+        maand = Maand(eerste)
+        maand.dagen = [Dag(eerste + timedelta(days=i)) for i in range(laatste.day)]
+        in_maand = sorted(
+            (r for r in regels if r.van <= laatste and r.tot >= eerste),
+            key=lambda r: (max(r.van, eerste), VOLGORDE[r.soort], r.tijd, r.tekst, r.les or 0),
         )
-        week.maand = next((m for m in maanden(van, tot) if maandag <= m <= zondag), None)
-        weken.append(week)
-        maandag += timedelta(days=7)
-    return weken
+        for r in in_maand:
+            for dag in maand.dagen[max(r.van, eerste).day - 1 : min(r.tot, laatste).day]:
+                dag.regels.append(r)
+        maand.regels = [r for r in in_maand if r.soort in IN_LIJST]
+        maanden_.append(maand)
+    return maanden_
 
 
 def laad(van, tot):
@@ -167,6 +188,6 @@ def laad(van, tot):
 
 
 def kalender(dag):
-    """De kalender vanaf de eerste van de maand van `dag`: de maanden en de weken."""
+    """De kalender vanaf de eerste van de maand van `dag`: de 18 maanden."""
     van, tot = venster(dag)
-    return maanden(van, tot), bouw(van, tot, laad(van, tot))
+    return bouw(van, tot, laad(van, tot))

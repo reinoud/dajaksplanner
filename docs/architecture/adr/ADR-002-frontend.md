@@ -2,7 +2,7 @@
 
 **Status:** Vastgesteld, 2026-12-23
 **Datum:** 2026-12-23
-**Versie:** v1.2.0
+**Versie:** v1.3.0
 **Bron:** afgeleid van botenloodsbeheer ADR-002 v1.2.7; besluiten van de stakeholder van 2026-12-23
 
 ## Context
@@ -15,7 +15,7 @@ De schermen zijn server-rendered met Jinja en gewone HTML-formulieren, zonder Ja
 
 - **Huisstijl.** De Dajaks-basis met tokens en componenten, zoals in botenloodsbeheer. Lettertypen staan als woff2 onder `/static`. Alleen een licht thema.
 - **Status.** Elke activiteit toont haar status als tekst en als kleur: idee oranje, klaar en concept groen, op de site blauw (ADR-016). De tekst staat er altijd bij, zodat kleur niet de enige drager is.
-- **Responsive.** Mobile first met grid en flexbox. De kalender is op elk scherm een lijst per week, met alle 18 maanden op één pagina en links naar elke maand (besluit van de stakeholder, 2026-12-24); tabellen worden onder 40rem kaarten.
+- **Responsive.** Mobile first met grid en flexbox. De kalender toont op elk scherm elke maand als raster van zeven kolommen (ma tot en met zo) met daaronder een lijst van die maand, met alle 18 maanden op één pagina en links naar elke maand; op een telefoon staat één maand per rij. Een dag in het raster is geen link; activiteiten zijn links in de lijst. Wekelijkse tochten en lange weekenden staan alleen in het raster, voor een schermlezer als verborgen tekst per dag (besluit van de stakeholder, 2026-12-26); tabellen worden onder 40rem kaarten.
 - **Formulieren.** Elk formulier heeft een CSRF-token en volgt post/redirect/get. De server berekent na het verzenden de waarschuwingen en toont ze bij het veld; ze houden niets tegen.
 - **Script.** Twee bestanden: `passkey.js` voor WebAuthn (ADR-001) en `waarschuwing.js`. Dat laatste vraagt na een wijziging van datum of tijd `GET /activiteiten/waarschuwingen` op met datum, tijden en soort als querystring en toont de tekst in een veld met `role="status"`. Dezelfde functie uit `planregels` (ADR-016) levert de waarschuwingen voor het script en na het verzenden. Zonder script werkt alles; de waarschuwingen verschijnen dan na het verzenden.
 - **Toegankelijkheid.** Semantische HTML, een label bij elk veld, contrast volgens de basis.
@@ -43,3 +43,4 @@ De schermen zijn server-rendered met Jinja en gewone HTML-formulieren, zonder Ja
 | v1.0.0 | 2026-12-23 | Eerste versie |
 | v1.1.0 | 2026-12-23 | Vastgesteld door de stakeholder |
 | v1.2.0 | 2026-12-24 | Kalender op elk scherm een lijst per week (besluit stakeholder 2026-12-24, #35) |
+| v1.3.0 | 2026-12-26 | Kalender als maandraster met een lijst per maand; vervangt de lijst per week (besluit stakeholder 2026-12-26, #82) |
