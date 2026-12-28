@@ -232,6 +232,7 @@ def test_de_container_api_kent_alleen_health_en_de_api(api):
         "health.ready",
         "api.ik",
         "api.vakanties_importeren",
+        "api.evenementen_importeren",
         "api.lezen_mislukt",
     }  # geen static, geen schermen
     assert roep(api, "/static/ds/tokens/dajaks.css").status_code == 404

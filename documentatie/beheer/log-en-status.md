@@ -30,6 +30,7 @@ Bewerkers en beheerders lezen het planningslog: de acties `activiteit.*`, `vaste
 | Hartslag van de worker | Het laatste tijdstip waarop de worker liet weten dat hij draait |
 | Laatste opschoning | Wanneer ze draaide en of ze slaagde, met de aantallen in het JSON |
 | Laatste lezing vakanties | Wanneer de laatste aanroep van `integratie-rijksoverheid` kwam, of ze slaagde, en bij een mislukte lezing de reden; in het JSON onder `laatste_lezing_vakanties` (`gestart_op`, `status`, `aantallen`, `reden`). De aantallen (nieuw, bijgewerkt, overgeslagen, ongeldig) zijn die van de laatste aanroep, dus van het laatste schooljaar. `Nog niet gelezen` zolang de container niet heeft doorgegeven |
+| Laatste lezing evenementen | Hetzelfde voor `integratie-uitdordrecht`, in het JSON onder `laatste_lezing_evenementen`. De aantallen zijn die van de laatste aanroep |
 | Concepten naar WordPress | De stand van `CONCEPTEN_INGESCHAKELD` (`aan` of `uit`, standaard `uit`) |
 | Robottokens | Per token dat niet is ingetrokken: naam, vervaldatum en laatst gebruikt (zie [Robottokens](tokens.md)); in het JSON onder `robottokens`, zonder waarde of hash |
 
@@ -43,6 +44,8 @@ Onder de titel staan de waarschuwingen, of "Geen waarschuwingen".
 | Het robottoken X verloopt binnen 31 dagen, of is verlopen | Maak een nieuw token (`flask token robot`, zie [Robottokens](tokens.md)), zet de waarde in de container en trek het oude token in. Een verlopen token waarschuwt tot je het intrekt |
 | De laatste lezing van de vakanties is mislukt (reden) | De reden staat in de tekst: `site_onbereikbaar` (de rijksoverheid antwoordt niet of met een 5xx), `site_geweigerd` (een andere status dan 200 of 404, ook een omleiding), `site_onleesbaar` (het antwoord is geen geldige lijst van vakanties) of `site_leeg` (geen schooljaar, of een schooljaar zonder vakantie voor midden). Er is niets veranderd; de container probeert het de volgende dag opnieuw. Zie [Integratiecontainers](integratiecontainers.md) |
 | De vakanties zijn langer dan 3 dagen niet gelezen | De container draait niet, kan de planner niet bereiken of zijn token is verlopen of ingetrokken. Kijk met `docker compose logs integratie-rijksoverheid` en controleer het token op `/tokens` |
+| De laatste lezing van de evenementen is mislukt (reden) | Dezelfde redenen als bij de vakanties, behalve `site_leeg`: een lezing zonder evenementen telt als geslaagd, met nul aantallen. `site_geweigerd` is ook een onbekende categorie. Zie [Integratiecontainers](integratiecontainers.md#evenementen-van-uit-dordrecht) |
+| De evenementen zijn langer dan 8 dagen niet gelezen | De container leest eens per week en wacht na een start een week. Na een herstart verdwijnt de waarschuwing na de eerste lezing; anders zoals bij de vakanties, met `docker compose logs integratie-uitdordrecht` |
 | Migratieversie wijkt af (fout) | De database loopt voor of achter op de applicatie. Loopt ze achter, draai dan de container `migrate` opnieuw; loopt ze voor, start dan het image dat bij de database hoort |
 
 De pagina toont geen omgevingswaarden, behalve de stand van `CONCEPTEN_INGESCHAKELD`, en nooit een wachtwoord, token of sleutel. Is de database niet bereikbaar, of mag `web` de tabellen niet lezen, dan meldt de pagina dat de database niet bereikbaar is en geeft `/status.json` 503. De foutklasse staat dan in het containerlog van `web`.

@@ -219,6 +219,35 @@ services:
     depends_on:
       api: {condition: service_healthy}
 
+  # De integratiecontainer voor de evenementen van Uit Dordrecht (ADR-017): hetzelfde image, BRON uitdordrecht. Hij
+  # leest hooguit eens per week (een lagere LEES_INTERVAL wordt 10080) en wacht na een start eerst een volle week.
+  # BRON_CATEGORIEEN kiest de categorieën (slugs, gescheiden door komma's). Het robottoken staat in
+  # secrets/api_token_uitdordrecht (`flask token robot integratie-uitdordrecht --recht evenementen:importeren`);
+  # leesbaar voor uid 10001. Start met `--profile integratie`; de uitrol op de server volgt met M3-11.
+  integratie-uitdordrecht:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.integratie
+    image: dajaks-planner-integratie
+    profiles: [integratie]
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    environment:
+      TZ: ${TZ:-Europe/Amsterdam}
+      BRON: uitdordrecht
+      BRON_URL: ${UITDORDRECHT_URL:-https://uitdordrecht.com}
+      BRON_CATEGORIEEN: ${BRON_CATEGORIEEN:-festival,braderie-en-jaarmarkt,dorpsfeest}
+      LEES_INTERVAL: "10080"
+    secrets:
+      - source: api_token_uitdordrecht
+        target: api_token
+    networks: [koppeling, buiten]
+    depends_on:
+      api: {condition: service_healthy}
+
 # ADR-013. voorkant maakt de beheerder eenmalig aan met `docker network create --internal`, zodat de
 # gedeelde Traefik het kan opnemen. Op voorkant staan alleen Traefik, web en api.
 networks:
@@ -238,6 +267,8 @@ networks:
 secrets:
   api_token_rijksoverheid:
     file: ./secrets/api_token_rijksoverheid
+  api_token_uitdordrecht:
+    file: ./secrets/api_token_uitdordrecht
 
 volumes:
   dbdata:

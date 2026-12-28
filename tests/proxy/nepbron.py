@@ -1,11 +1,13 @@
-"""Een nepbron voor de proef van de integratiecontainer rijksoverheid in tests/proxy/draai.sh (M3-03, #91).
+"""Een nepbron voor de proef van de integratiecontainers in tests/proxy/draai.sh (rijksoverheid: M3-03, #91;
+Uit Dordrecht: M3-05, #92).
 
 Draait in het app-image (`python -I`), op poort 8000, en schrijft elk verzoek naar stdout. `GEDRAG`:
 - `goed`: levert de eerste twee schooljaren die de container vraagt (verzonnen vakanties voor midden en heel
-  Nederland), daarna 404;
+  Nederland), daarna 404. Op het pad van The Events Calendar verzonnen evenementen per categorie: `festival`
+  twee, `dorpsfeest` één nieuw en één dat ook in `festival` staat, de andere categorieën geen;
 - `druppel`: antwoordt met 200 en `Content-Length: 1000000`, en stuurt daarna om de 5 seconden één byte
   (een bron die de container laat hangen als de totale tijdgrens ontbreekt);
-- `omleiding`: antwoordt op het eerste verzoek met een 302 naar /elders. Het log laat zien of de container
+- `omleiding`: antwoordt op het eerste verzoek (schooljaar of evenementen) met een 302 naar /elders. Het log laat zien of de container
   die omleiding volgde.
 """
 
@@ -13,11 +15,38 @@ import json
 import os
 import re
 import time
+from datetime import date, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 GEDRAG = os.environ.get("GEDRAG", "goed")
 GELEVERD = []  # de schooljaren die al zijn geleverd
 PAD = re.compile(r"/v1/infotypes/schoolholidays/schoolyear/(\d{4})-(\d{4})\?output=json")
+EVENEMENTEN = re.compile(r"/wp-json/tribe/events/v1/events\?.*\bcategories=([a-z0-9-]+)\b.*")
+
+
+def evenement(bron_id, titel, dag):
+    """Een evenement van de hele dag `dag` (JJJJ-MM-DD), zoals The Events Calendar het geeft: `utc_*` zonder zone."""
+    begin = date.fromisoformat(dag) - timedelta(
+        days=1
+    )  # middernacht in de zomer is 22:00 UTC de dag ervoor
+    return {
+        "id": bron_id,
+        "title": titel,
+        "utc_start_date": f"{begin} 22:00:00",
+        "utc_end_date": f"{dag} 21:59:59",
+    }
+
+
+CATEGORIE = {
+    "festival": [
+        evenement(9001, "Proeffestival &amp; markt", "2027-06-05"),
+        evenement(9002, "Proefpop", "2027-07-10"),
+    ],
+    "dorpsfeest": [
+        evenement(9002, "Proefpop", "2027-07-10"),
+        evenement(9003, "Proefdorp", "2027-08-21"),
+    ],
+}
 
 
 def schooljaar(jaar):
@@ -51,7 +80,7 @@ def schooljaar(jaar):
 class Verzoek(BaseHTTPRequestHandler):
     def do_GET(self):
         print("GET", self.path, flush=True)
-        gevonden = PAD.fullmatch(self.path)
+        gevonden = PAD.fullmatch(self.path) or EVENEMENTEN.fullmatch(self.path)
         if gevonden and GEDRAG == "druppel":
             self.send_response(200)
             self.send_header("Content-Length", "1000000")
@@ -68,6 +97,15 @@ class Verzoek(BaseHTTPRequestHandler):
             self.send_response(302)
             self.send_header("Location", "/elders")
             self.end_headers()
+        elif gevonden and gevonden.re is EVENEMENTEN:
+            lijst = CATEGORIE.get(gevonden[1], [])
+            data = json.dumps(
+                {"events": lijst, "total": len(lijst), "total_pages": 1 if lijst else 0}
+            ).encode()
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
         elif gevonden and (gevonden[1] in GELEVERD or len(GELEVERD) < 2):
             GELEVERD.append(gevonden[1])
             data = schooljaar(int(gevonden[1]))
