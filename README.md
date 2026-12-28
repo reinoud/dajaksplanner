@@ -45,6 +45,7 @@ Python, Flask, Gunicorn en PostgreSQL in docker-compose, achter de gedeelde Trae
 - De integratiecontainers voor de vakanties en de evenementen: `documentatie/beheer/integratiecontainers.md`; de testopstelling: `testopstelling/wordpress/README.md`
 - Pakketten en images bijwerken: `documentatie/beheer/bijwerken.md`
 - Beoordeling van inloggen, sessies en rechten vóór de uitrol: `documentatie/beheer/beoordeling-inloggen-en-rechten.md`
+- Beoordeling van robottokens en de API vóór de uitrol: `documentatie/beheer/beoordeling-tokens-en-api.md`
 - Wijzigingen per release: `CHANGELOG.md`
 
 ## Licentie
