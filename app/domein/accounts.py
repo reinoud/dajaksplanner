@@ -130,13 +130,13 @@ def uitnodigen(naam, rol, actor):
             f"Dit account heeft al de rol {gebruiker.rol}. Nodig opnieuw uit met die rol en "
             "wijzig de rol daarna bij Alle accounts."
         )
-    if not gebruiker:
-        gebruiker = Gebruiker(naam=naam, rol=rol)
-        db.session.add(gebruiker)
-        db.session.flush()
-    code = _nieuwe_code(gebruiker)
-    log.schrijf(actor, "gebruiker.uitgenodigd", [f"gebruiker:{gebruiker.id}"], {"rol": rol})
     try:
+        if not gebruiker:
+            gebruiker = Gebruiker(naam=naam, rol=rol)
+            db.session.add(gebruiker)
+            db.session.flush()
+        code = _nieuwe_code(gebruiker)
+        log.schrijf(actor, "gebruiker.uitgenodigd", [f"gebruiker:{gebruiker.id}"], {"rol": rol})
         db.session.commit()
     except IntegrityError:  # twee uitnodigingen voor dezelfde nieuwe naam tegelijk
         db.session.rollback()

@@ -18,6 +18,12 @@ Per versie de wijzigingen, gelijk aan de releasenotes op GitHub (https://github.
 
 - **Dashboard** (#96, ADR-016, ADR-002): de startpagina `/` toont drie blokken, voor elke rol en alleen lezen. **Ideeën** van vandaag tot en met 56 dagen vooruit, op datum, met een link. **Waarschuwingen** van activiteiten in elke status die de periode van vandaag tot en met dezelfde dag van de maand 6 maanden later raken (ook een activiteit die eerder begon en nog loopt), met code en tekst, bij een cursus of training per les; ze komen uit dezelfde planregels als het formulier. **Aantallen** per maand van de 18 maanden van de kalender, per status, geteld in de maand van de begindatum. Een idee met dit jaar niet en wekelijkse tochten tellen nergens mee; zonder ideeën of waarschuwingen staat er een zin in plaats van een leeg blok. Geen migratie, geen nieuwe route en geen nieuwe logactie. Planregel `plus_maanden` in `app/domein/ideeen.py`.
 
+**Hersteld**
+- Hervatten van een beheerhandeling met een account-id boven 2^31 − 1 geeft geen 500 meer maar de melding voor een account dat niet bestaat (#58). Andere opzoekingen met een id uit adres of sessie waren al begrensd.
+- Twee uitnodigingen voor dezelfde nieuwe naam tegelijk geven "Deze naam bestaat al." in plaats van een 500 (#38).
+- Het scherm Accounts toont een vergrendeld account als **Vergrendeld** (tot de vergrendeling verloopt), met een korte uitleg onder de lijst; de handleiding legt uit dat herstellen haar opheft en deblokkeren niet (#61).
+- De meldingspagina linkt een ingelogde gebruiker naar de startpagina (zoals bij een 403), een bezoeker naar inloggen (#62). Een melding vóór het laden van de gebruiker, zoals een verlopen formulier (400), wijst nog naar inloggen.
+
 **Onderhoud**
 - Traefik v3.8.1 in `compose.dev.yml` en `tests/proxy/compose.proef.yml` (Dependabot #41, #65); `tests/proxy/draai.sh` slaagt ermee. De gedeelde Traefik mag op v3.7.20 blijven of naar v3.8.1.
 - Trivy 0.77.0 voor de imagescan in `docker/Dockerfile.trivy` (Dependabot #66).

@@ -11,7 +11,8 @@ from types import SimpleNamespace
 
 import pyotp
 import pytest
-from sqlalchemy import func, select
+from sqlalchemy import event, func, select, text
+from sqlalchemy.orm import Session
 
 from app.domein import accounts, log
 from app.models import Gebruiker, Logregel, Uitnodiging, db
@@ -697,3 +698,119 @@ def test_een_nieuw_account_is_standaard_actief(db_sessie):
     db_sessie.commit()
 
     assert db_sessie.scalar(select(Gebruiker.actief)) is True
+
+
+# Kleine herstellen (#58, #38, #61, #62)
+
+
+@pytest.mark.parametrize(
+    ("gid", "tekst"),
+    [
+        (2**31 - 1, "een account dat niet meer bestaat"),
+        (2**31, "een account dat niet meer bestaat"),
+        (2**64, "een account dat niet meer bestaat"),
+    ],
+)
+def test_hervatten_met_een_te_groot_id_geeft_geen_500(web, bram, klok, gid, tekst):
+    klok.vooruit(minutes=11)
+    doe(bram.client, f"/gebruikers/{gid}/blokkeren")  # onthoudt de handeling met dit id
+    log_in(bram.client, bram.account, klok)
+
+    antwoord = bram.client.get("/gebruikers/hervat")
+
+    assert antwoord.status_code == 200
+    assert tekst in antwoord.text
+
+
+def test_een_botsing_op_de_unieke_naam_bij_de_flush_geeft_een_melding(web, bram):
+    """Een andere verbinding legt dezelfde naam vast net voor de INSERT van het nieuwe account."""
+
+    def andere_beheerder(_sessie, _context, _instanties):
+        with db.engine.begin() as verbinding:
+            verbinding.execute(text("INSERT INTO gebruiker (naam, rol) VALUES ('Wies', 'kijker')"))
+
+    event.listen(Session, "before_flush", andere_beheerder, once=True)
+    try:
+        antwoord = doe(bram.client, "/gebruikers/uitnodigen", {"naam": "wies", "rol": "kijker"})
+    finally:  # once=True haalt hem pas weg als hij vuurt
+        if event.contains(Session, "before_flush", andere_beheerder):
+            event.remove(Session, "before_flush", andere_beheerder)
+
+    assert antwoord.status_code == 422
+    assert "Deze naam bestaat al." in antwoord.text
+    assert len(regels(web, "gebruiker.uitgenodigd")) == 1  # alleen die van Bram zelf
+
+
+def status_van(html, naam):
+    """De status in de rij van dit account op het scherm Accounts."""
+    return re.search(
+        rf'<th scope="row">{naam}\b.*?</th>\s*<td>[^<]*</td>\s*<td>([^<]*)</td>', html, re.DOTALL
+    ).group(1)
+
+
+def _vergrendel_wies(web, maak_account, klok):
+    maak_account("Wies", "kijker")
+    with web.app_context():
+        wies = db.session.scalar(select(Gebruiker).filter_by(naam="Wies"))
+        wies.geblokkeerd_tot = klok.tijd + accounts.VERGRENDELTIJD
+        db.session.commit()
+
+
+def test_een_vergrendeling_staat_als_vergrendeld_op_het_scherm_en_verloopt(
+    web, bram, maak_account, klok
+):
+    _vergrendel_wies(web, maak_account, klok)
+
+    assert status_van(bram.client.get(LIJST).text, "Wies") == "Vergrendeld"
+    klok.vooruit(seconds=accounts.VERGRENDELTIJD.total_seconds() - 1)
+    assert status_van(bram.client.get(LIJST).text, "Wies") == "Vergrendeld"
+    klok.vooruit(seconds=1)
+    assert status_van(bram.client.get(LIJST).text, "Wies") == "Actief"
+
+
+def test_de_uitleg_over_de_vergrendeling_staat_er_alleen_bij_een_vergrendeld_account(
+    web, bram, maak_account, klok
+):
+    assert "Herstellen heft de vergrendeling op" not in bram.client.get(LIJST).text
+    _vergrendel_wies(web, maak_account, klok)
+    assert "Herstellen heft de vergrendeling op" in bram.client.get(LIJST).text
+    klok.vooruit(seconds=accounts.VERGRENDELTIJD.total_seconds())
+    assert "Herstellen heft de vergrendeling op" not in bram.client.get(LIJST).text
+
+
+def test_herstellen_heft_de_vergrendeling_op_het_scherm_op(web, bram, maak_account, klok):
+    _vergrendel_wies(web, maak_account, klok)
+
+    doe(bram.client, f"/gebruikers/{rij(web, 'Wies').id}/herstellen")
+
+    assert "Vergrendeld" not in bram.client.get(LIJST).text
+
+
+def test_een_geblokkeerd_en_vergrendeld_account_toont_geblokkeerd(web, bram, maak_account, klok):
+    _vergrendel_wies(web, maak_account, klok)
+    doe(bram.client, f"/gebruikers/{rij(web, 'Wies').id}/blokkeren")
+
+    lijst = bram.client.get(LIJST).text
+
+    assert "Geblokkeerd" in lijst
+    assert "Vergrendeld" not in lijst
+
+
+def test_een_melding_voor_een_ingelogde_gebruiker_linkt_naar_de_startpagina(
+    web, maak_account, klok
+):
+    wies = inloggen_als(web, maak_account, klok, "Wies", "kijker")
+
+    antwoord = wies.client.get(LIJST)  # 403
+
+    assert antwoord.status_code == 403
+    assert 'href="/">Naar de startpagina' in antwoord.text
+    assert "Naar inloggen" not in antwoord.text
+
+
+def test_een_melding_voor_een_bezoeker_linkt_naar_inloggen(web):
+    antwoord = web.test_client().post("/inloggen", data={})  # geen CSRF-token: 400
+
+    assert antwoord.status_code == 400
+    assert "Naar inloggen" in antwoord.text
+    assert "Naar de startpagina" not in antwoord.text

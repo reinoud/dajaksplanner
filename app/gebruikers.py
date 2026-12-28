@@ -23,6 +23,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
 from app.domein import accounts
+from app.domein.vaste_gegevens import MAX_ID
 from app.models import Gebruiker, db
 
 bp = Blueprint("gebruikers", __name__, url_prefix="/gebruikers")
@@ -68,6 +69,8 @@ MET_LINK = frozenset({"uitnodigen", "herstellen"})
 def _status(gebruiker):
     if not gebruiker.actief:
         return "Geblokkeerd"
+    if gebruiker.geblokkeerd_tot and gebruiker.geblokkeerd_tot > accounts.nu():
+        return "Vergrendeld"
     return "Actief" if accounts.heeft_methode(gebruiker) else "Wacht op instellen"
 
 
@@ -188,7 +191,7 @@ def hervat():
         return _handel(wacht["actie"], wacht["id"], wacht["waarden"])
     doel = wacht["waarden"].get("naam")
     if wacht["id"] is not None:
-        doel = db.session.get(Gebruiker, wacht["id"])
+        doel = db.session.get(Gebruiker, wacht["id"]) if 0 < wacht["id"] <= MAX_ID else None
         doel = doel.naam if doel else "een account dat niet meer bestaat"
     return render_template(
         "gebruiker_hervat.html",
