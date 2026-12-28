@@ -2,7 +2,7 @@
 
 **Status:** Vastgesteld, 2026-12-23
 **Datum:** 2026-12-23
-**Versie:** v1.3.0
+**Versie:** v1.4.0
 **Bron:** afgeleid van botenloodsbeheer ADR-010 v1.4.0; besluiten van de stakeholder van 2026-12-23
 
 ## Context
@@ -30,7 +30,7 @@ Docker heeft healthchecks nodig, en een beheerder wil zonder servertoegang zien 
 | Laatste keer site gelezen: tijdstip, resultaat, aantallen, reden uit de vaste lijst | Mislukt, of geslaagd langer dan 3 keer `LEES_INTERVAL` geleden |
 | Concepten: open, mislukt en onzeker | Open langer dan 10 minuten; elke mislukte of onzekere |
 | Concepten die op concept staan | Langer dan 30 dagen niet gepubliceerd (ADR-012) |
-| Laatste lezing van vakanties en van evenementen: tijdstip, resultaat, aantallen, reden | Mislukt, of geslaagd langer dan 3 dagen geleden |
+| Laatste lezing van vakanties en van evenementen: tijdstip, resultaat, aantallen, reden | Mislukt, of geslaagd langer dan 3 dagen geleden (vakanties) of 8 dagen geleden (evenementen, die eens per week gelezen worden, ADR-017) |
 | `CONCEPTEN_INGESCHAKELD` | Geen |
 | Laatste aanroep per robottoken; tokens die binnen 31 dagen verlopen | Een token dat binnen 31 dagen verloopt |
 | Opgeslagen TOTP-geheimen | Een of meer die niet met `TOTP_SLEUTEL` te ontsleutelen zijn: alleen het aantal accounts, geen sleutel, geheim of naam. De pagina probeert ze bij het openen te ontsleutelen; er is geen opgeslagen toestand (M2-04, #19) |
@@ -59,3 +59,4 @@ Docker heeft healthchecks nodig, en een beheerder wil zonder servertoegang zien 
 | v1.1.0 | 2026-12-23 | Kalenderbronnen, concept ouder dan 30 dagen, betekenis van de vakantiewaarschuwing |
 | v1.2.0 | 2026-12-23 | Vastgesteld door de stakeholder |
 | v1.3.0 | 2026-12-24 | Waarschuwing bij onleesbare TOTP-geheimen, zonder opgeslagen toestand (M2-04) |
+| v1.4.0 | 2026-12-28 | Drempel van 8 dagen voor de evenementen: bij een bron die eens per week leest, zou 3 dagen steeds waarschuwen (M3-05, #92) |
