@@ -1,6 +1,6 @@
 # Architectuurbesluiten
 
-**Versie:** v1.4.0
+**Versie:** v1.5.0
 
 De ADR's van de jaarplanner volgen de nummering van botenloodsbeheer waar het onderwerp overeenkomt. Nieuwe onderwerpen beginnen bij 016. Elke ADR noemt de versie van botenloodsbeheer waarvan hij is afgeleid.
 
@@ -38,3 +38,4 @@ De ADR's van de jaarplanner volgen de nummering van botenloodsbeheer waar het on
 | v1.2.0 | 2026-12-23 | ADR-001, 002, 006, 007, 009, 010, 011, 013 en 015 vastgesteld voor milestone 1 |
 | v1.3.0 | 2026-12-24 | ADR-016 en ADR-017 vastgesteld voor milestone 2 |
 | v1.4.0 | 2026-12-28 | ADR-005 vastgesteld, ADR-012 deels, voor milestone 3 |
+| v1.5.0 | 2026-12-28 | Ontwerppunten milestone 3: ADR-016 v1.12.0 (V4, V5, M3-04, M3-07), ADR-007 v1.4.0, ADR-006 v1.5.0 |
