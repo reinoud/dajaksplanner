@@ -362,7 +362,7 @@ class Activiteit(db.Model):
 class Robottoken(db.Model):
     """Een token voor een integratiecontainer (ADR-005). De waarde staat nergens: alleen de prefix en
     de SHA-256 van het hele token. Naam, rechten en whitelist veranderen niet; alleen `ingetrokken_op`
-    (web) en `laatst_gebruikt_op` (de API, M3-02) worden later bijgewerkt."""
+    (web) en `laatst_gebruikt_op` (de API, M3-02) worden bijgewerkt."""
 
     __tablename__ = "robottoken"
     __table_args__ = (

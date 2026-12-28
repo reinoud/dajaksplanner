@@ -53,7 +53,7 @@ def test_db_url():
             c.execute(text(f'CREATE DATABASE "{doel.database}"'))
         # Rollen zijn clusterbreed. docker/db-init.sh maakt ze met een wachtwoord; de tests loggen niet
         # in als deze rollen maar gebruiken SET ROLE, dus een rol zonder wachtwoord volstaat.
-        for rol in ("planner_web", "planner_taken"):
+        for rol in ("planner_web", "planner_taken", "planner_api"):
             if not c.scalar(text("SELECT 1 FROM pg_roles WHERE rolname = :n"), {"n": rol}):
                 c.execute(text(f"CREATE ROLE {rol}"))
     beheer.dispose()

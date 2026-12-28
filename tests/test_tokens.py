@@ -702,3 +702,16 @@ def test_de_downgrade_werkt_met_tokens_in_de_tabel(alembic_config):
 
 def test_de_actiecodes_zijn_technisch():
     assert {"token.aangemaakt", "token.ingetrokken"} <= log.TECHNISCH
+
+
+@pytest.mark.parametrize("waarde", [None, "", " ", "djp_", 12, b"djp_"])
+def test_controleer_geeft_onbekend_bij_een_ontbrekende_of_lege_waarde(web, klok, waarde):
+    with web.app_context():
+        assert tokens.controleer(waarde, "10.207.0.9", RECHT, klok.tijd) == (None, "onbekend")
+
+
+def test_controleer_zonder_recht_vraagt_geen_recht(web, klok):
+    waarde = maak_via_cli(web)
+    with web.app_context():
+        assert tokens.controleer(waarde, "10.207.0.9", None, klok.tijd)[1] is None
+        assert tokens.controleer(waarde, "10.207.0.9", "site:importeren", klok.tijd)[1] == "recht"

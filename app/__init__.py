@@ -1,4 +1,4 @@
-"""De Dajaks jaarplanner: één Flask-applicatie voor de containers web en worker."""
+"""De Dajaks jaarplanner: één Flask-applicatie voor de containers web, api en worker."""
 
 import logging
 import sys
@@ -7,6 +7,7 @@ from flask import Flask, abort, request
 from flask_wtf.csrf import CSRFProtect
 from werkzeug.middleware.proxy_fix import ProxyFix
 
+from app import api
 from app.beheer import bp as beheer_bp
 from app.cli import gebruiker, token
 from app.config import ConfigFout, laad
@@ -20,7 +21,7 @@ from app.taken import groep
 from app.toegangslog import _MASKER
 from app.vaste_activiteiten import bp as vaste_activiteiten
 from app.vaste_gegevens import bp as vaste_gegevens
-from app.web import web
+from app.web import health, web
 
 
 def create_app():
@@ -30,7 +31,8 @@ def create_app():
         # Eén duidelijke regel in plaats van een traceback; de container stopt.
         sys.exit(f"Configuratiefout: {fout}")
     logging.basicConfig(level=instellingen["LOG_NIVEAU"])
-    app = Flask(__name__)
+    # Alleen web serveert bestanden uit app/static; de API en de worker niet.
+    app = Flask(__name__, static_folder="static" if instellingen["DIENST"] == "web" else None)
     app.config.update(instellingen)
     db.init_app(app)
     app.cli.add_command(groep)
@@ -53,6 +55,7 @@ def create_app():
             if "%" in pad or "//" in pad:
                 abort(400)
 
+        app.register_blueprint(health)
         app.register_blueprint(inloggen)
         app.register_blueprint(gebruikers)
         app.register_blueprint(profiel)
@@ -64,4 +67,7 @@ def create_app():
         app.register_blueprint(robottokens)
         app.cli.add_command(gebruiker)
         app.cli.add_command(token)
+    elif instellingen["DIENST"] == "api":
+        app.register_blueprint(health)
+        api.registreer(app)
     return app

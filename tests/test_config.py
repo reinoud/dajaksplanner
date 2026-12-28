@@ -28,7 +28,7 @@ def test_ontbrekende_verplichte_waarde_noemt_de_variabele(omgeving, naam):
         ("SECRET_KEY", "te-kort-geheim", "SECRET_KEY"),
         ("TOTP_SLEUTEL", "geen-fernet-sleutel", "TOTP_SLEUTEL"),
         ("APP_OMGEVING", "acceptatie", "APP_OMGEVING"),
-        ("DIENST", "api", "DIENST"),
+        ("DIENST", "bot", "DIENST"),
         ("LOG_NIVEAU", "luid", "LOG_NIVEAU"),
         ("DOMEIN", "anders.example", "DOMEIN"),
         ("PROXY_HOPS", "-1", "PROXY_HOPS"),
@@ -173,3 +173,54 @@ def test_koppelnet_uit_de_omgeving(omgeving):
     omgeving.setenv("KOPPELNET", "172.20.0.0/16")
 
     assert str(laad()["KOPPELNET"]) == "172.20.0.0/16"
+
+
+@pytest.fixture
+def api_omgeving(omgeving):
+    """De omgeving van de container api: geen sleutels voor sessies of TOTP, wel het proxygeheim."""
+    omgeving.setenv("DIENST", "api")
+    omgeving.setenv("API_PROXY_GEHEIM", "g" * 32)
+    for naam in ("SECRET_KEY", "TOTP_SLEUTEL", "BASIS_URL", "DOMEIN"):
+        omgeving.delenv(naam)
+    return omgeving
+
+
+def test_api_start_met_alleen_database_en_proxygeheim(api_omgeving):
+    instellingen = laad()
+    assert instellingen["DIENST"] == "api"
+    assert instellingen["API_PROXY_GEHEIM"] == "g" * 32
+    assert instellingen["PROXY_HOPS"] == 1
+    assert "SECRET_KEY" not in instellingen and "KOPPELNET" not in instellingen
+
+
+@pytest.mark.parametrize("naam", ["DATABASE_URL", "API_PROXY_GEHEIM"])
+def test_api_zonder_verplichte_waarde_noemt_de_variabele(api_omgeving, naam):
+    api_omgeving.delenv(naam)
+    with pytest.raises(ConfigFout, match=naam):
+        laad()
+
+
+@pytest.mark.parametrize(
+    ("naam", "waarde"),
+    [("API_PROXY_GEHEIM", "g" * 31), ("API_PROXY_GEHEIM", ""), ("PROXY_HOPS", "-1")],
+)
+def test_api_met_een_ongeldige_waarde_stopt_zonder_de_waarde_te_noemen(api_omgeving, naam, waarde):
+    api_omgeving.setenv(naam, waarde)
+    with pytest.raises(ConfigFout, match=naam) as fout:
+        laad()
+    assert "ggggg" not in str(fout.value)
+
+
+def test_api_leest_het_proxygeheim_ook_uit_een_bestand(api_omgeving, tmp_path):
+    bestand = tmp_path / "geheim"
+    bestand.write_text("h" * 40 + "\n")
+    api_omgeving.delenv("API_PROXY_GEHEIM")
+    api_omgeving.setenv("API_PROXY_GEHEIM_FILE", str(bestand))
+    assert laad()["API_PROXY_GEHEIM"] == "h" * 40
+
+
+def test_web_en_worker_hebben_het_proxygeheim_niet_nodig(omgeving):
+    omgeving.delenv("API_PROXY_GEHEIM", raising=False)
+    assert laad()["DIENST"] == "web"
+    omgeving.setenv("DIENST", "worker")
+    assert "API_PROXY_GEHEIM" not in laad()

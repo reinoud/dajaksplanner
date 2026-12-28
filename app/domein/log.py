@@ -71,6 +71,7 @@ TECHNISCH = frozenset(
         "opschoning.uitgevoerd",
         "token.aangemaakt",
         "token.ingetrokken",
+        "api.geweigerd",
     }
 )
 

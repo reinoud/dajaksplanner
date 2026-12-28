@@ -2,13 +2,15 @@
 # dev-stack (dajaks-planner-app) niet overschrijft, en een losse Traefik volgens de eisen aan de
 # gedeelde Traefik (ADR-013): exposedByDefault=false, entrypoints web en websecure, geen
 # forwardedHeaders.trustedIPs of insecure, aliasHeadersStrategy=delete. Zonder certificaat: Traefik
-# toont zijn eigen standaardcertificaat. Dezelfde versie en digest als compose.dev.yml.
+# toont zijn eigen standaardcertificaat. Dezelfde versie en digest als compose.dev.yml. Het entrypoint
+# `intern` (8081) en het netwerk koppeling (KOPPELNET) voor de API zijn die van de gedeelde Traefik.
 x-image: &image
   image: dajaks-planner-proxytest
 
 services:
   migrate: *image
   web: *image
+  api: *image
   worker: *image
   traefik:
     image: traefik:v3.8.1@sha256:e7db1d52872c35deece0a5094549bd49ff8f63f940b88b92b9fc6a48a80c729a
@@ -21,6 +23,8 @@ services:
       - --entrypoints.websecure.address=:8443
       - --entrypoints.web.http.aliasheadersstrategy=delete
       - --entrypoints.websecure.http.aliasheadersstrategy=delete
+      - --entrypoints.intern.address=:8081
+      - --entrypoints.intern.http.aliasheadersstrategy=delete
       # Toegangslog aan: de routers van web zetten hem voor zichzelf uit; de proef kijkt of dat klopt.
       - --accesslog=true
       - --log.level=ERROR
@@ -30,8 +34,12 @@ services:
     networks:
       voorkant: {}
       klant: {ipv4_address: "${PROEF_TRAEFIK_KLANT}"}
+      koppeling: {ipv4_address: "${PROEF_TRAEFIK_KOPPELING}"}
 
 networks:
   klant:
     name: ${INSTALLATIE}_klant
+    external: true
+  koppeling:
+    name: ${INSTALLATIE}_koppeling
     external: true
