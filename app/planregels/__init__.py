@@ -27,9 +27,12 @@ Contract per functie (aanroepers: M2-06 worker en feestdagen, M2-07 taak `ideeen
   (`Plan`), getoetst tegen de vakanties, evenementen, wekelijkse tochten en andere activiteiten van
   de `Context`. Zie `waarschuwingen.py`.
 
+- `voorstellen(plan, context, vanaf) -> list[Voorstel]`: hooguit drie andere datums voor een idee, zes weken
+  voor en na de oude datum, zonder vakantie, lang weekend of waarschuwing, met een reden. Zie `voorstellen.py`.
+
 `dicht` is de lijst die de aanroeper uit de database haalt: vakanties plus `lange_weekenden` van elk
 jaar dat de datums raken. Overslaan is aan de aanroeper per vaste activiteit; deze laag past het alleen
-toe als `dicht` is meegegeven. De voorstellen komen later.
+toe als `dicht` is meegegeven.
 """
 
 from .kalender import (
@@ -49,12 +52,13 @@ from .kalender import (
 )
 from .lessen import AANTAL_LESSEN, CURSUSTIJDEN, LESSOORTEN, VARIANTEN, lessen
 from .tochten import PERIODEN, TIJDWISSELS, is_zomertijd, tijdwissel, tocht_datums
+from .voorstellen import AANTAL_VOORSTELLEN, VENSTER_DAGEN, Voorstel, voorstellen
 from .vormen import eerste_vrije_dag, eigen_datum, maanddag, reeks, relatief
 from .waarschuwingen import Context, Evenement, Plan, Tocht, Waarschuwing, waarschuwingen_van
 
 __all__ = [
-    "AANTAL_LESSEN", "CURSUSTIJDEN", "DI", "DO", "LESSOORTEN", "MA", "PERIODEN", "TIJDWISSELS", "VARIANTEN", "VR",
-    "WO", "ZA", "ZO", "Context", "Evenement", "Feestdag", "Periode", "Plan", "Tocht", "Waarschuwing",
+    "AANTAL_LESSEN", "AANTAL_VOORSTELLEN", "CURSUSTIJDEN", "DI", "DO", "LESSOORTEN", "MA", "PERIODEN", "TIJDWISSELS", "VARIANTEN", "VENSTER_DAGEN", "VR",
+    "WO", "ZA", "ZO", "Context", "Evenement", "Feestdag", "Periode", "Plan", "Tocht", "Voorstel", "Waarschuwing",
     "eerste_vrije_dag", "eigen_datum", "feestdagen", "is_zomertijd", "koningsdag", "lange_weekenden",
-    "lessen", "maanddag", "pasen", "reeks", "relatief", "tijdwissel", "tocht_datums", "waarschuwingen_van",
+    "lessen", "maanddag", "pasen", "reeks", "relatief", "tijdwissel", "tocht_datums", "voorstellen", "waarschuwingen_van",
 ]  # fmt: skip

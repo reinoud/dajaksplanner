@@ -1,0 +1,15 @@
+{# Het vinkje om ideeën mee te schuiven die via `relatief` van deze activiteit afhangen (M3-06, ADR-016). de aanroeper (`call`) levert de ideeën als `<li>`; het vinkje staat standaard uit tenzij `aan`. #}
+{% macro meeschuiven(id, aan, uitleg) %}
+<div class="ds-field">
+  <label class="ds-check" for="{{ id }}">
+    <input type="checkbox" id="{{ id }}" name="meeschuiven" value="ja"{% if aan %} checked{% endif %} aria-describedby="{{ id }}-lijst">
+    <span>Schuif de ideeën mee die van deze activiteit afhangen</span>
+  </label>
+  <div id="{{ id }}-lijst">
+    <p class="ds-field__hint">{{ uitleg }}</p>
+    <ul class="pl-meeschuiven">
+      {{ caller() }}
+    </ul>
+  </div>
+</div>
+{% endmacro %}
