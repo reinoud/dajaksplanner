@@ -21,6 +21,10 @@ Pakketten, GitHub-actions en images staan vast op een versie of digest. Dependab
 2. Draai `uv lock --upgrade` en daarna `uv audit --frozen`.
 3. Draai ruff en de tests, en open een pull request met `uv.lock` en `pyproject.toml`.
 
+## Een melding van de wekelijkse audit
+
+`.github/workflows/audit.yml` draait elke maandag `uv audit` op `uv.lock` (#59). Faalt hij, dan heeft een vastgepind pakket een bekende kwetsbaarheid en meldt GitHub dat aan wie de planning van de workflow het laatst wijzigde (volgens diens meldinginstellingen voor Actions). Na 60 dagen zonder activiteit in de repository zet GitHub de geplande run uit; zet hem dan weer aan onder Actions. Werk het pakket bij zoals hierboven, of wacht op het pull request van Dependabot als dat binnen de cooldown komt. Een melding over een lek in de planner zelf komt binnen via het tabblad Security (`SECURITY.md`).
+
 ## Een pull request van Dependabot beoordelen
 
 Lees de releasenotes in het pull request, let op een grote sprong in versie en op nieuwe afhankelijkheden. Wacht tot de testworkflow groen is. Een pull request voor de docker-ingangen verandert een digest of tag: bekijk de diff op die regels. Dependabot stelt ook een nieuwe hoofdversie voor, zoals Postgres 17 naar 18 of Python 3.14 naar 3.15. Merge die niet zonder plan: een nieuwe hoofdversie van Postgres start niet op het bestaande datavolume en vraagt een dump en terugzetten. Merge de rest met een gewone squash-merge.
