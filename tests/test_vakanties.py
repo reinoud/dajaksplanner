@@ -179,13 +179,13 @@ def test_een_bewerker_die_tussen_lezen_en_schrijven_wijzigt_wint_van_de_import(a
     """De import zag herkomst `import`, maar de rij is inmiddels `aangepast`: het WHERE van de UPDATE vangt dat."""
     zet(api, [rij()])
     with api.web.app_context():
-        oud = bronnen._bestaand(["2026-2027:testvakantie"])
+        oud = bronnen._bestaand(Vakantie, ["2026-2027:testvakantie"])
     zet_rij_aangepast = text("UPDATE vakantie SET herkomst = 'aangepast', naam = 'Door bewerker'")
     with api.web.app_context():
         db.session.execute(zet_rij_aangepast)
         db.session.commit()
     monkeypatch.setattr(
-        bronnen, "_bestaand", lambda sleutels: oud
+        bronnen, "_bestaand", lambda model, sleutels: oud
     )  # de stand van vóór de wijziging
 
     antwoord = zet(api, [rij(tot="2026-10-30")])
@@ -199,7 +199,9 @@ def test_een_rij_die_tussen_lezen_en_schrijven_is_bijgekomen_telt_als_overgeslag
 ):
     """Twee imports tegelijk: de tweede INSERT botst op de sleutel en voegt niets toe."""
     zet(api, [rij()])
-    monkeypatch.setattr(bronnen, "_bestaand", lambda sleutels: {})  # de eerste zag de rij nog niet
+    monkeypatch.setattr(
+        bronnen, "_bestaand", lambda model, sleutels: {}
+    )  # de eerste zag de rij nog niet
 
     antwoord = zet(api, [rij(tot="2026-10-30")])
 
@@ -481,7 +483,7 @@ def test_een_onbekende_bron_geeft_403_voor_elk_geldig_token(api):
 
     for rechten in (("site:importeren",), (RECHT,)):
         waarde = maak_token(api, f"token-{len(rechten[0])}", rechten=rechten)
-        for bron in ("uitdordrecht", "wordpress", "onbekend"):
+        for bron in ("wordpress", "onbekend"):
             pad = f"/api/v1/bronnen/{bron}/lezen-mislukt"
             antwoord = roep(api, pad, token=waarde, methode="POST", data=body)
             assert antwoord.status_code == 403, (rechten, bron)

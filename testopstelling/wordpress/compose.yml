@@ -1,0 +1,54 @@
+# De testopstelling van ADR-012 en ADR-017: WordPress met The Events Calendar op een vaste versie, alleen op 127.0.0.1,
+# met verzonnen evenementen. Start met ./start.sh (zie README.md). Wachtwoorden: wegwerpwaarden die alleen hier gelden,
+# of eigen waarden uit een .env naast dit bestand (staat niet in git).
+name: planner-testwp
+
+x-db: &db
+  WORDPRESS_DB_HOST: db
+  WORDPRESS_DB_NAME: wordpress
+  WORDPRESS_DB_USER: wordpress
+  WORDPRESS_DB_PASSWORD: ${TESTWP_DB_WACHTWOORD:-wegwerp-alleen-lokaal}
+
+services:
+  db:
+    image: mariadb:11.8@sha256:2b25eed044d8a905fc485627cd479a424b44561ae5f5a39b63cc3e89edbb20d8
+    environment:
+      MARIADB_DATABASE: wordpress
+      MARIADB_USER: wordpress
+      MARIADB_PASSWORD: ${TESTWP_DB_WACHTWOORD:-wegwerp-alleen-lokaal}
+      MARIADB_RANDOM_ROOT_PASSWORD: "1"
+    volumes: [db:/var/lib/mysql]
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 2s
+      retries: 30
+
+  wordpress:
+    image: wordpress:6.9-php8.3-apache@sha256:5d2c212561c4b5442ebc4d98933a9cbadcf3dee8888ed3fd9ed44667c27cc905
+    environment: *db
+    ports: ["127.0.0.1:${TESTWP_POORT:-8090}:80"]
+    volumes: [wp:/var/www/html]
+    depends_on:
+      db: {condition: service_healthy}
+
+  # wp-cli voor de inrichting; ./start.sh draait hem eenmalig.
+  cli:
+    image: wordpress:cli-php8.3@sha256:50ab25a2d8495c847057edad73787e26b8246c984d238090efe0cc001e93897c
+    profiles: [cli]
+    user: "33:33"  # www-data zoals in het WordPress-image, zodat de bestanden van beide zijn
+    environment:
+      <<: *db
+      TESTWP_URL: http://127.0.0.1:${TESTWP_POORT:-8090}
+      TESTWP_BEHEER_WACHTWOORD: ${TESTWP_BEHEER_WACHTWOORD:-wegwerp-alleen-lokaal}
+      TEC_VERSIE: 6.18.7.1
+      WP_CLI_CACHE_DIR: /tmp/wp-cli-cache
+    volumes:
+      - wp:/var/www/html
+      - ./vul.sh:/vul/vul.sh:ro
+      - ./evenementen.php:/vul/evenementen.php:ro
+    depends_on:
+      wordpress: {condition: service_started}
+
+volumes:
+  db: {}
+  wp: {}

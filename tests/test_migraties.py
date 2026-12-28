@@ -550,7 +550,7 @@ def test_api_rol_rechten_voor_de_import_en_de_downgrade_naar_0014(alembic_config
         ("vakantie", "id", "SELECT"), ("vakantie", "id", "INSERT"), ("vakantie", "id", "UPDATE"),
         ("taakrun", "taak", "SELECT"), ("taakrun", "aantallen", "SELECT"),
         ("taakrun", "status", "UPDATE"), ("taakrun", "bijgewerkt_op", "INSERT"),
-        ("evenement", "naam", "SELECT"), ("evenement", "naam", "INSERT"),
+        ("evenement", "naam", "SELECT"), ("evenement", "naam", "INSERT"),  # dat komt met 0016
     ]  # fmt: skip
     geen_tabelrecht = [
         ("vakantie", "SELECT"), ("vakantie", "INSERT"), ("vakantie", "UPDATE"),
@@ -585,7 +585,92 @@ def test_api_rol_rechten_voor_de_import_en_de_downgrade_naar_0014(alembic_config
     engine.dispose()
 
 
-def test_de_migraties_hebben_een_head_en_0015_volgt_op_0014(alembic_config):
+def test_de_migraties_hebben_een_head_en_0016_volgt_op_0015(alembic_config):
     script = ScriptDirectory.from_config(alembic_config)
     assert len(script.get_heads()) == 1
     assert script.get_revision("0015").down_revision == "0014"
+    assert script.get_revision("0016").down_revision == "0015"
+
+
+def test_api_rol_rechten_voor_de_evenementen_en_de_downgrade_naar_0015(alembic_config):
+    """0016 geeft planner_api per kolom wat de import van evenementen gebruikt; de downgrade neemt het terug.
+
+    Getoetst als de rol zelf (SET ROLE), niet alleen met has_column_privilege: een INSERT zonder `zeker` krijgt
+    de standaardwaarde, en bijwerken van `zeker`, `herkomst` of `bron_sleutel` en verwijderen mag niet.
+    """
+    kolom = "SELECT has_column_privilege('planner_api', 'evenement', :kolom, :recht)"
+    toegestaan = [
+        *[(k, "SELECT") for k in ("naam", "van", "tot", "herkomst", "bron_sleutel")],
+        *[(k, "INSERT") for k in ("naam", "van", "tot", "herkomst", "bron_sleutel")],
+        *[(k, "UPDATE") for k in ("naam", "van", "tot")],
+    ]
+    geweigerd = [
+        ("id", "SELECT"), ("zeker", "SELECT"), ("id", "INSERT"), ("zeker", "INSERT"),
+        ("id", "UPDATE"), ("zeker", "UPDATE"), ("herkomst", "UPDATE"), ("bron_sleutel", "UPDATE"),
+    ]  # fmt: skip
+
+    def stand(c):
+        return (
+            [c.scalar(text(kolom), {"kolom": k, "recht": r}) for k, r in toegestaan],
+            [c.scalar(text(kolom), {"kolom": k, "recht": r}) for k, r in geweigerd],
+            c.scalar(text("SELECT has_table_privilege('planner_api', 'evenement', 'DELETE')")),
+        )
+
+    def als_api(c, sql):
+        """Voert sql uit als planner_api; geeft True als het mocht."""
+        c.execute(text("SAVEPOINT s"))
+        c.execute(text("SET LOCAL ROLE planner_api"))
+        try:
+            c.execute(text(sql))
+            return True
+        except ProgrammingError:
+            return False
+        finally:
+            c.execute(text("ROLLBACK TO SAVEPOINT s"))
+
+    insert = (
+        "INSERT INTO evenement (naam, van, tot, herkomst, bron_sleutel) "
+        "VALUES ('Testfeest', '2027-06-05', '2027-06-05', 'import', 'uitdordrecht:1') "
+        "RETURNING bron_sleutel"
+    )
+    engine = create_engine(alembic_config.get_main_option("sqlalchemy.url"))
+    command.upgrade(alembic_config, "0016")
+    with engine.connect() as c:
+        ja, nee, verwijderen = stand(c)
+        assert all(ja) and not any(nee) and not verwijderen
+        c.execute(
+            text(insert.replace("RETURNING bron_sleutel", ""))
+        )  # als eigenaar, voor de UPDATE's
+        assert als_api(c, insert.replace("uitdordrecht:1", "uitdordrecht:2"))
+        assert als_api(
+            c,
+            "UPDATE evenement SET naam = 'x', van = van, tot = tot WHERE bron_sleutel = 'uitdordrecht:1'",
+        )
+        for verboden in (
+            "UPDATE evenement SET zeker = false",
+            "UPDATE evenement SET herkomst = 'hand', bron_sleutel = NULL",
+            "DELETE FROM evenement",
+            "SELECT id FROM evenement",
+            insert.replace("herkomst,", "zeker, herkomst,").replace("'import'", "false, 'import'"),
+        ):
+            assert not als_api(c, verboden), verboden
+        assert c.scalar(text("SELECT zeker FROM evenement WHERE bron_sleutel = 'uitdordrecht:1'"))
+        c.rollback()
+
+    command.downgrade(alembic_config, "0015")
+    with engine.connect() as c:
+        ja, nee, verwijderen = stand(c)
+        assert not any(ja) and not any(nee) and not verwijderen
+        assert not als_api(c, insert)
+        # De rechten van 0015 blijven.
+        assert c.scalar(
+            text("SELECT has_column_privilege('planner_api', 'vakantie', 'naam', 'INSERT')")
+        )
+        assert c.scalar(
+            text("SELECT has_column_privilege('planner_api', 'taakrun', 'taak', 'INSERT')")
+        )
+
+    command.upgrade(alembic_config, "head")  # en weer omhoog
+    with engine.connect() as c:
+        assert all(stand(c)[0])
+    engine.dispose()

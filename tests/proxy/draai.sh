@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Proeven van ADR-013 die web en api raken, via een losse Traefik (M2-11, #11; de API: M3-02, #90; de integratiecontainer
-# rijksoverheid: M3-03, #91). Draai na elke wijziging aan
+# Proeven van ADR-013 die web en api raken, via een losse Traefik (M2-11, #11; de API: M3-02, #90; de integratiecontainers
+# rijksoverheid: M3-03, #91, en uitdordrecht: M3-05, #92). Draai na elke wijziging aan
 # de labels van web in docker-compose.yml, aan het toegangslog of aan de Traefik-versie:
 #   tests/proxy/draai.sh
 # Start db, migrate, web en api uit docker-compose.yml met tests/proxy/compose.proef.yml (een losse
@@ -37,13 +37,15 @@ integratie_adres=10.214.62.20  # staat in KOPPELNET; het token van de proef geld
 nepbron_adres=10.214.63.10
 geheimvolume="$INSTALLATIE"_geheim
 geheimvolume2="$INSTALLATIE"_geheim2  # een tokenbestand met twee regels
+geheimvolume3="$INSTALLATIE"_geheim3  # het token van uitdordrecht
+geheimvolume4="$INSTALLATIE"_geheim4  # het token van uitdordrecht, met twee regels
 
 c=(docker compose -p planner-proxy --env-file /dev/null -f docker-compose.yml -f tests/proxy/compose.proef.yml)
 netwerken=("$INSTALLATIE"_voorkant "$INSTALLATIE"_klant "$INSTALLATIE"_koppeling "$INSTALLATIE"_buiten)
 stack_weg() {
   docker rm -f "$integratie" "$nepbron" >/dev/null 2>&1 || true
   "${c[@]}" down -v --remove-orphans >/dev/null 2>&1 || true
-  docker volume rm "$geheimvolume" "$geheimvolume2" >/dev/null 2>&1 || true
+  docker volume rm "$geheimvolume" "$geheimvolume2" "$geheimvolume3" "$geheimvolume4" >/dev/null 2>&1 || true
   docker network rm "${netwerken[@]}" >/dev/null 2>&1 || true
 }
 stack_weg  # resten van een afgebroken run
@@ -278,15 +280,18 @@ docker run --rm --user root -v "$geheimvolume2":/s -e T="$robot" --entrypoint py
   'import os; open("/s/api_token", "w").write(os.environ["T"] + "\nnog-een-regel\n")'
 
 sql() { "${c[@]}" exec -T db psql -U postgres -d planner -tA -c "$1"; }
-integratie_start() {  # integratie_start <gedrag van de nepbron: goed, omleiding of druppel> [volume met het tokenbestand]
+# integratie_start <gedrag van de nepbron: goed, omleiding of druppel> [volume met het tokenbestand] [bron] [commando...]
+# Zonder commando draait het CMD van het image (de eindeloze lus).
+integratie_start() {
+  local bron=${3:-rijksoverheid}
   docker rm -f "$integratie" "$nepbron" >/dev/null 2>&1 || true
   docker run -d --name "$nepbron" --network "$INSTALLATIE"_buiten --ip "$nepbron_adres" -e GEDRAG="$1" \
     -v "$PWD/tests/proxy:/proef:ro" --entrypoint python "$beeld" -I /proef/nepbron.py >/dev/null
   docker create --name "$integratie" --network "$INSTALLATIE"_koppeling --ip "$integratie_adres" \
     --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges:true \
-    -e BRON=rijksoverheid -e BRON_URL="http://$nepbron_adres:8000" -e LEES_INTERVAL=1440 \
+    -e BRON="$bron" -e BRON_URL="http://$nepbron_adres:8000" -e LEES_INTERVAL="${LEES_INTERVAL:-1440}" \
     -e API_URL="http://$PROEF_TRAEFIK_KOPPELING:8081/api/v1" -e WP_APP_WACHTWOORD=nepgeheim-proef-niet-tonen \
-    -v "${2:-$geheimvolume}":/run/secrets:ro "$integratiebeeld" >/dev/null
+    -v "${2:-$geheimvolume}":/run/secrets:ro "$integratiebeeld" "${@:4}" >/dev/null
   docker network connect --ip 10.214.63.20 "$INSTALLATIE"_buiten "$integratie"
   docker start "$integratie" >/dev/null
 }
@@ -366,6 +371,102 @@ integratie_tokenbestand_met_twee_regels() {
   echo "OK  een tokenbestand met twee regels: het token staat niet in het log en de container blijft draaien"
 }
 controle "integratie-rijksoverheid: tokenbestand met twee regels lekt niet" integratie_tokenbestand_met_twee_regels
+
+# De integratiecontainer uitdordrecht (M3-05, #92, ADR-017): hetzelfde image met BRON=uitdordrecht en een eigen token met
+# alleen evenementen:importeren. Hij leest pas een week na de start (criterium 3); de proef laat dat eerst zien met het
+# CMD van het image en roept daarna lees_en_stuur één keer aan in dezelfde container (zonder root, alleen-lezen, op
+# koppeling en buiten). De nepbron geeft evenementen in festival en dorpsfeest, één in allebei, en een lege categorie.
+robot2=$(maak_token proef-uitdordrecht "$integratie_adres/32" evenementen:importeren)
+[[ -n $robot2 ]] || { echo "FOUT token voor uitdordrecht maken mislukt"; cat "$fout" >&2; exit 1; }
+docker volume create "$geheimvolume3" >/dev/null
+docker run --rm --user root -v "$geheimvolume3":/s -e T="$robot2" --entrypoint python "$beeld" -I -c \
+  'import os; open("/s/api_token", "w").write(os.environ["T"])'
+docker volume create "$geheimvolume4" >/dev/null
+docker run --rm --user root -v "$geheimvolume4":/s -e T="$robot2" --entrypoint python "$beeld" -I -c \
+  'import os; open("/s/api_token", "w").write(os.environ["T"] + "\nnog-een-regel\n")'
+eenmalig=(python -c 'import logging, os, sys
+from datetime import date
+from integratie.__main__ import instellingen, lees_en_stuur
+logging.basicConfig(level=logging.INFO, stream=sys.stdout, format="%(message)s")
+lees_en_stuur(instellingen(os.environ), date.today())')
+uitdordrecht_klaar() {  # uitdordrecht_klaar: wacht tot de eenmalige lezing stopt en geeft de exitcode
+  local _
+  for _ in $(seq 60); do
+    [[ $(docker inspect -f '{{.State.Running}}' "$integratie") == false ]] && break
+    sleep 0.5
+  done
+  docker inspect -f '{{.State.ExitCode}}' "$integratie"
+}
+
+uitdordrecht_wacht_een_week() {
+  LEES_INTERVAL=60 integratie_start goed "$geheimvolume3" uitdordrecht
+  wacht_op_log "De eerste lezing volgt over 10080 minuten" 1 || return 1
+  sleep 3
+  if docker logs "$nepbron" 2>&1 | grep -q 'GET '; then
+    echo "FOUT de container las de bron direct na de start"; return 1
+  fi
+  echo "OK  met LEES_INTERVAL 60 wacht de container 10080 minuten en leest niet direct na de start"
+}
+controle "integratie-uitdordrecht: na een start eerst een week wachten" uitdordrecht_wacht_een_week
+
+uitdordrecht_goed() {
+  integratie_start goed "$geheimvolume3" uitdordrecht "${eenmalig[@]}"
+  [[ $(uitdordrecht_klaar) == 0 ]] || { echo "FOUT de lezing stopte niet met exitcode 0"; docker logs "$integratie" 2>&1 | tail -5; return 1; }
+  docker logs "$integratie" 2>&1 | grep -qF "Doorgegeven aan de planner: /bronnen/evenementen, status 200" \
+    || { echo "FOUT geen geslaagde PUT op /bronnen/evenementen:"; docker logs "$integratie" 2>&1 | tail -5; return 1; }
+  local n s z
+  n=$(sql "SELECT string_agg(bron_sleutel, ',' ORDER BY bron_sleutel) FROM evenement WHERE herkomst = 'import'")
+  z=$(sql "SELECT bool_and(zeker) FROM evenement WHERE herkomst = 'import'")
+  s=$(sql "SELECT count(*) FROM taakrun WHERE taak = 'lezen_uitdordrecht' AND status = 'geslaagd'")
+  [[ $n == uitdordrecht:9001,uitdordrecht:9002,uitdordrecht:9003 && $z == t && $s == 1 ]] \
+    || { echo "FOUT evenementen '$n', zeker '$z', $s runs"; return 1; }
+  echo "OK  de container las drie categorieën van de nepbron en gaf drie evenementen één keer door via intern, zeker, 1 run"
+}
+controle "integratie-uitdordrecht: lezen en doorgeven via intern (evenement en taakrun)" uitdordrecht_goed
+
+uitdordrecht_zonder_root_en_alleen_lezen() {
+  local uid ro
+  uid=$(docker inspect -f '{{.Config.User}}' "$integratie"); ro=$(docker inspect -f '{{.HostConfig.ReadonlyRootfs}}' "$integratie")
+  [[ $uid == 10001 && $ro == true ]] || { echo "FOUT gebruiker $uid, alleen-lezen $ro"; return 1; }
+  echo "OK  de container draait als gebruiker $uid (geen root) op een alleen-lezen bestandssysteem"
+}
+controle "integratie-uitdordrecht: zonder root en alleen-lezen" uitdordrecht_zonder_root_en_alleen_lezen
+
+uitdordrecht_omleiding() {
+  integratie_start omleiding "$geheimvolume3" uitdordrecht "${eenmalig[@]}"
+  uitdordrecht_klaar >/dev/null
+  wacht_op_log "Mislukte lezing gemeld: site_geweigerd, status 201" 1 || return 1
+  local nepbronlog
+  nepbronlog=$(docker logs "$nepbron" 2>&1)
+  grep -q 'GET /wp-json/tribe/events/v1/events' <<<"$nepbronlog" \
+    || { echo "FOUT positieve controle: de nepbron zag geen verzoek"; return 1; }
+  grep -q 'GET /elders' <<<"$nepbronlog" && { echo "FOUT de container volgde de omleiding naar /elders"; return 1; }
+  [[ $(sql "SELECT foutmelding FROM taakrun WHERE taak = 'lezen_uitdordrecht' ORDER BY id DESC LIMIT 1") == site_geweigerd ]] \
+    || { echo "FOUT geen site_geweigerd in taakrun"; return 1; }
+  echo "OK  een 302 van de bron wordt niet gevolgd en geeft site_geweigerd in taakrun (taak lezen_uitdordrecht)"
+}
+controle "integratie-uitdordrecht: volgt geen omleiding" uitdordrecht_omleiding
+
+uitdordrecht_druppel() {
+  integratie_start druppel "$geheimvolume3" uitdordrecht "${eenmalig[@]}"
+  wacht_op_log "Lezen mislukt: site_onbereikbaar" 1 90 || return 1
+  if docker logs "$integratie" 2>&1 | grep -qF "Doorgegeven aan de planner: /bronnen/evenementen"; then
+    echo "FOUT na een mislukte lezing volgde toch een PUT op /bronnen/evenementen"; return 1
+  fi
+  echo "OK  een bron die druppelt, houdt de container niet vast: site_onbereikbaar binnen de tijdgrens en geen PUT"
+}
+controle "integratie-uitdordrecht: een bron die druppelt geeft site_onbereikbaar" uitdordrecht_druppel
+
+uitdordrecht_tokenbestand_met_twee_regels() {
+  integratie_start goed "$geheimvolume4" uitdordrecht "${eenmalig[@]}"
+  [[ $(uitdordrecht_klaar) == 0 ]] || { echo "FOUT de lezing stopte met een uitzondering"; return 1; }
+  wacht_op_log "De planner is niet bereikt" 1 || return 1
+  if grep -qF -e "$robot2" -e nepgeheim-proef <<<"$(docker logs "$integratie" 2>&1)$(sql "SELECT * FROM taakrun")"; then
+    echo "FOUT het token of het nepgeheim staat in het log van de container of in taakrun"; return 1
+  fi
+  echo "OK  een tokenbestand met twee regels: geen uitzondering naar buiten, het token staat niet in het log of in taakrun"
+}
+controle "integratie-uitdordrecht: tokenbestand met twee regels lekt niet" uitdordrecht_tokenbestand_met_twee_regels
 
 echo "Klaar in $((SECONDS - start)) s."
 if ((${#fouten[@]})); then
