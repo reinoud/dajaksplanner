@@ -3,14 +3,14 @@
 # de labels van web in docker-compose.yml, aan het toegangslog of aan de Traefik-versie:
 #   tests/proxy/draai.sh
 # Start db, migrate en web uit docker-compose.yml met tests/proxy/compose.proef.yml (een losse
-# Traefik op dezelfde versie en digest als compose.dev.yml en de gedeelde Traefik). Upstream is de
+# Traefik op dezelfde versie en digest als compose.dev.yml; zie installatie.md voor de gedeelde Traefik). Upstream is de
 # echte web. Clients draaien in containers met een vast adres.
 #
 # Draait niet in de standaard pytest-run: het vraagt Docker en duurt een paar minuten.
 # Eigen compose-project planner-proxy, INSTALLATIE=proxytest, eigen netwerken op 10.214.60-61.0/24 en
 # een eigen imagetag dajaks-planner-proxytest; geen poorten op de host. De dev-stack blijft
 # ongemoeid. Ruimt containers, volume en netwerken altijd op. Het script draait niet twee keer tegelijk.
-# De verwachte uitkomsten zijn die van Traefik v3.7.20.
+# De verwachte uitkomsten zijn die van Traefik v3.8.1; ze golden ook voor v3.7.20.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 start=$SECONDS

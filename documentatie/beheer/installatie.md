@@ -19,7 +19,7 @@ De API (`api`), de integratiecontainers en de netwerken `koppeling` en `buiten` 
 
 ## Eisen aan de gedeelde Traefik
 
-De labels zijn getest met `traefik:v3.7.20`. Een andere versie vraagt dat `tests/proxy/draai.sh` opnieuw slaagt (zie [bijwerken](bijwerken.md)). De Traefik moet:
+De labels zijn getest met `traefik:v3.8.1` en `traefik:v3.7.20`; de gedeelde Traefik mag op een van beide staan. Na een wijziging aan de labels van `web` geldt de regel onder [Proxyproeven](bijwerken.md#proxyproeven). Een andere versie vraagt dat `tests/proxy/draai.sh` opnieuw slaagt (zie [bijwerken](bijwerken.md)). De Traefik moet:
 
 - de Docker-provider gebruiken met `exposedByDefault=false`;
 - de entrypoints `web` (80) en `websecure` (443) hebben, met precies die namen;
