@@ -4,6 +4,10 @@ Per versie de wijzigingen, gelijk aan de releasenotes op GitHub (https://github.
 
 ## Onuitgebracht
 
+**Onderhoud**
+- Traefik v3.8.1 in `compose.dev.yml` en `tests/proxy/compose.proef.yml` (Dependabot #41, #65); `tests/proxy/draai.sh` slaagt ermee. De gedeelde Traefik mag op v3.7.20 blijven of naar v3.8.1.
+- Trivy 0.77.0 voor de imagescan in `docker/Dockerfile.trivy` (Dependabot #66).
+
 ## 0.3.0 (2026-12-28)
 
 De kalender als maandraster met de kleuren van variant F. Geen migratie en geen nieuwe instelling: bijwerken vanaf 0.2.0 is alleen een nieuw image (zie `documentatie/beheer/bijwerken.md`).

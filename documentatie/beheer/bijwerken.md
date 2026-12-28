@@ -8,7 +8,7 @@ Pakketten, GitHub-actions en images staan vast op een versie of digest. Dependab
 | GitHub-actions | `.github/workflows/` | Dependabot |
 | Images in `docker/Dockerfile`, `docker-compose.yml` en `compose.dev.yml` | digest in de `FROM`- en `image:`-regel | Dependabot |
 | Trivy in `docker/Dockerfile.trivy` | digest in de `FROM`-regel | Dependabot |
-| Traefik in `tests/proxy/compose.proef.yml` | digest in `image:` | Dependabot; houd hem gelijk aan `compose.dev.yml` en aan de gedeelde Traefik |
+| Traefik in `tests/proxy/compose.proef.yml` | digest in `image:` | Dependabot; houd hem gelijk aan `compose.dev.yml`; voor de gedeelde Traefik zie [Proxyproeven](#proxyproeven) |
 | Postgres-image in `.github/workflows/test.yml` | digest in `image:` | handmatig |
 | OpenSSL-image in `tests/proxy/draai.sh` | digest in `openssl_image` | handmatig, Dependabot leest geen shellscript |
 | uv in `.github/workflows/test.yml` | `pipx install uv==<versie>` | handmatig, gelijk aan de uv-stage in `docker/Dockerfile` |
@@ -43,13 +43,15 @@ Dependabot past de digest aan in `docker/Dockerfile`, `docker-compose.yml` en `c
    `migrate` draait de databasemigraties vóór `web` en `worker` starten.
 4. Controleer: `docker compose ps -a` (`migrate` op `Exited (0)`, de rest `healthy`), `curl -s https://planner.dajaks.nl/health/ready` en `/status` als beheerder.
 
-Een herstart van Traefik is niet nodig: hij volgt de containers via de labels. Vraagt de release nieuwe labels of een andere Traefik-versie, draai dan eerst `tests/proxy/draai.sh`.
+Een herstart van Traefik is niet nodig: hij volgt de containers via de labels. Vraagt de release nieuwe labels of een andere Traefik-versie, draai dan eerst `tests/proxy/draai.sh` (zie [Proxyproeven](#proxyproeven)).
 
 **Terug naar de vorige versie.** Zonder databasemigratie in de nieuwe release zet je de vorige `VERSIE` terug in `.env` en draait `docker compose up -d`. Met een migratie zet je de back-up van vóór de update terug op de vorige versie ([back-up en terugzetten](back-up.md)): de oudere versie start niet op een nieuwere database. Of de release een migratie heeft, staat in `CHANGELOG.md`.
 
 ## Proxyproeven
 
-`tests/proxy/draai.sh` voert de proeven van ADR-013 uit die `web` raken, tegen een wegwerpstack met een losse Traefik op dezelfde versie als de gedeelde Traefik: TLS 1.3 en de terugval, de doorverwijzing van 80, de koppen, de rem op inloggen (`/inloggen`, `/uitnodiging`, `/herstel`; GET nooit), de 404 op `/api/`, de 400 op een gecodeerd pad, de grens van 1 MB, `/health/*` zonder rem, het toegangslog zonder querystring of code, en dat Traefik zelf geen verzoek aan `web` logt. Draai het vanuit de repository na elke wijziging aan de labels van `web`, aan het toegangslog of aan de Traefik-versie:
+Na een wijziging aan de labels van `web` geldt alleen de versie in `tests/proxy/compose.proef.yml`: zet de gedeelde Traefik dan op die versie, of draai `tests/proxy/draai.sh` ook met de versie van de gedeelde Traefik. Voor dat laatste zet je tijdelijk de regel `image:` van `traefik` in `tests/proxy/compose.proef.yml` op de versie en digest van de gedeelde Traefik, draai je het script en zet je de regel terug, zonder te committen.
+
+`tests/proxy/draai.sh` voert de proeven van ADR-013 uit die `web` raken, tegen een wegwerpstack met een losse Traefik op de versie van `tests/proxy/compose.proef.yml`: TLS 1.3 en de terugval, de doorverwijzing van 80, de koppen, de rem op inloggen (`/inloggen`, `/uitnodiging`, `/herstel`; GET nooit), de 404 op `/api/`, de 400 op een gecodeerd pad, de grens van 1 MB, `/health/*` zonder rem, het toegangslog zonder querystring of code, en dat Traefik zelf geen verzoek aan `web` logt. Draai het vanuit de repository na elke wijziging aan de labels van `web`, aan het toegangslog of aan de Traefik-versie:
 
 ```sh
 tests/proxy/draai.sh

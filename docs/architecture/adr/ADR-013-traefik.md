@@ -2,7 +2,7 @@
 
 **Status:** Vastgesteld, 2026-12-23
 **Datum:** 2026-12-23
-**Versie:** v1.4.0
+**Versie:** v1.5.0
 **Bron:** afgeleid van botenloodsbeheer ADR-013 v1.7.3; besluiten van de stakeholder van 2026-12-23
 
 ## Context
@@ -44,7 +44,7 @@ Op de server is op 2026-12-23 vastgesteld dat `10.207.0.0/24` vrij is.
 
 **Eisen aan de gedeelde Traefik.** Docker-provider met `exposedByDefault=false`; entrypoints `web` (80), `websecure` (443) en `intern` (8081, niet gepubliceerd); geen `forwardedHeaders.trustedIPs` of `insecure`; `http.aliasHeadersStrategy=delete`; aangesloten op beide netwerken; een certresolver bij Let's Encrypt; dashboard en API van Traefik niet open, want die tonen de waarde van `proxykop`.
 
-**Versie.** De proeven draaien op dezelfde Traefik-versie als de gedeelde Traefik. Een andere versie vraagt dat de proeven opnieuw slagen; `tests/proxy/` herhaalt ze met één commando.
+**Versie.** De proeven draaien op de Traefik-versie in `tests/proxy/compose.proef.yml`. De gedeelde Traefik draait een versie waarmee de proeven geslaagd zijn. Na een wijziging aan de labels van `web` geldt alleen de versie van de proef, of de proeven slagen opnieuw met de versie van de server; `tests/proxy/` herhaalt ze met één commando.
 
 **Lokaal.** `compose.dev.yml` heeft een eigen Traefik op 127.0.0.1:8080 zonder TLS, met de constraint `traefik.docker.network=${INSTALLATIE}_voorkant`, zodat hij geen andere stack ziet.
 
@@ -73,3 +73,4 @@ Op de server is op 2026-12-23 vastgesteld dat `10.207.0.0/24` vrij is.
 | v1.2.0 | 2026-12-23 | Vastgesteld door de stakeholder |
 | v1.3.0 | 2026-12-24 | Gecodeerd pad: ook `//` geeft 400, zodat de rem niet afhangt van de padnormalisatie van Traefik (review #11) |
 | v1.4.0 | 2026-12-28 | `/herstel` bestaat niet; rem en masker dekken het pad vooraf (#60) |
+| v1.5.0 | 2026-12-28 | Versie van de proeven los van de gedeelde Traefik: proef op v3.8.1, server op v3.7.20 (Dependabot #41, #65; opdracht stakeholder) |
