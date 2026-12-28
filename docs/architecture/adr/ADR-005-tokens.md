@@ -1,8 +1,8 @@
 # ADR-005 Tokens voor de API
 
-**Status:** Voorstel, 2026-12-23
+**Status:** Vastgesteld, 2026-12-28
 **Datum:** 2026-12-23
-**Versie:** v1.1.0
+**Versie:** v1.2.0
 **Bron:** afgeleid van botenloodsbeheer ADR-005 v1.7.1; besluiten van de stakeholder van 2026-12-23
 
 ## Context
@@ -52,3 +52,4 @@ De API `/api/v1` bestaat alleen voor de integratiecontainers (ADR-012, ADR-017).
 |--------|-------|-----------|
 | v1.0.0 | 2026-12-23 | Eerste versie |
 | v1.1.0 | 2026-12-23 | Rechten voor de externe kalenderbronnen (ADR-017) |
+| v1.2.0 | 2026-12-28 | Vastgesteld door de stakeholder, ongewijzigd (milestone 3, V2) |

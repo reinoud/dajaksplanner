@@ -1,7 +1,7 @@
 # Backlog milestone 2: plannen en livegang
 
 **Project:** Dajaks jaarplanner
-**Versie:** v0.5.0
+**Versie:** v0.5.1
 **Datum:** 2026-12-24
 **Opgesteld door:** apex
 **Status:** afgestemd met de stakeholder op 2026-12-24; issues in GitHub-milestone M2
@@ -215,7 +215,7 @@ De criteria uit #11 blijven. Daarbij:
 
 | # | Gegeven | Wanneer | Dan |
 |---|---------|---------|-----|
-| 5 | Een toegangslog dat aangaat, in Traefik of Gunicorn | Verzoek naar `/uitnodiging/<code>` of `/herstel/<code>` | Code gemaskeerd (aegis-opmerking in #11) |
+| 5 | Een toegangslog dat aangaat, in Traefik of Gunicorn | Verzoek naar `/uitnodiging/<code>` of `/herstel/<code>` | Code gemaskeerd (aegis-opmerking in #11). `/herstel` bestaat niet; de proef toetst `/uitnodiging/<code>` (#60) |
 | 6 | De productie-images | Vóór de uitrol | Imagescan zonder bekende hoge kwetsbaarheid, of een waiver met einddatum (M2-01) |
 | 7 | De beheerdocumentatie | Een beheerder volgt bijwerken en back-up en terugzetten op een schone map | Het werkt, ook het terugzetten |
 
@@ -277,3 +277,4 @@ Alle vragen zijn op 2026-12-24 beantwoord volgens de aanbeveling van apex.
 | v0.3.0 | 2026-12-24 | M2-07: duur in dagen, `relatief` vanaf de berekende datum, verwijderen, herrekenen vanaf vandaag (besluiten stakeholder, ADR-016 v1.6.0) |
 | v0.4.0 | 2026-12-24 | M2-08: kalender als lijst per week, elke wijziging met de hand beschermt, klaar alleen te lezen, eigen activiteit verwijderen, `actor_rol` (besluiten stakeholder) |
 | v0.5.0 | 2026-12-24 | M2-09: W4 en W6 (besluiten stakeholder, ADR-016 v1.9.0) |
+| v0.5.1 | 2026-12-28 | Criterium 5 van M2-11: `/herstel` bestaat niet (#60) |
