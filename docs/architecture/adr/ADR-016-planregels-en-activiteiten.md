@@ -2,7 +2,7 @@
 
 **Status:** Vastgesteld, 2026-12-24
 **Datum:** 2026-12-23
-**Versie:** v1.11.0
+**Versie:** v1.12.0
 **Bron:** nieuw; functioneel ontwerp van de planner, planregels uit de voorbereiding, besluiten van de stakeholder van 2026-12-23
 
 ## Context
@@ -53,9 +53,35 @@ Een idee gaat nooit rechtstreeks naar WordPress. Klaar kan terug naar idee. Een 
 
 **18 maanden vooruit.** De taak `ideeen` (ADR-007) maakt voor elke vaste activiteit een idee voor elke datum tussen vandaag en 18 maanden vooruit, als dat idee er nog niet is. Een unieke sleutel op vaste activiteit, jaar en volgnummer voorkomt dubbele ideeën. Wijzigt een vaste activiteit, dan rekent de planner haar ideeën vanaf vandaag opnieuw uit, behalve ideeën die een bewerker met de hand wijzigde en alles vanaf klaar. Elke wijziging met de hand beschermt het idee, niet alleen een andere datum (besluit van de stakeholder, 2026-12-24). Ideeën in het verleden blijven zoals ze waren.
 
-**Andere datum.** Wie een idee niet wil op deze datum, krijgt drie voorstellen met een reden erbij, zoals "zelfde weekdag, een week later, geen botsing". Kandidaten liggen tot zes weken voor of na de oude datum. Ze vallen niet in een vakantie of lang weekend en geven geen waarschuwing. Volgorde: eerst dezelfde weekdag, dan de kleinste afstand, bij gelijke afstand de latere datum. Bij een cursus of training gaan de voorstellen over de begindatum en gelden de voorwaarden voor alle vier lessen. Een eigen datum kiezen kan ook; de waarschuwingen verschijnen dan wel. Hangt een andere activiteit met de vorm `relatief` van deze datum af, dan vraagt het formulier of haar ideeën mee schuiven.
+**Herrekenen na een vakantie.** Een nieuwe, gewijzigde of verwijderde vakantie verschuift ideeën met overslaan via `herreken`: voor elke vaste activiteit met overslaan en wat er via `relatief` van afhangt, met dezelfde grenzen als hierboven (ontwerppunt M3-04, #46). Wijzigt een bewerker of beheerder een vakantie, dan herrekent `web` direct, in dezelfde transactie. Na een import via de API (ADR-017) herrekent de taak `ideeen` bij haar volgende dagelijkse run, na het aanvullen. Zo heeft `planner_api` geen recht op `activiteit` nodig; tot die run toont W6 de botsing. De taak verwijdert geen idee: valt een idee door het schuiven buiten het venster, dan blijft het staan. `planner_taken` houdt zo de rechten uit ADR-007.
+
+**Eén slot voor ideeën.** Elke transactie in `web` die een vaste activiteit, een vakantie of een idee van een vaste activiteit wijzigt, neemt eerst `pg_advisory_xact_lock(2)`, de sleutel van de taak `ideeen`, en leest pas daarna. Na 10 seconden wachten (`SET LOCAL lock_timeout`) volgt 409. Zo lopen `web` en de taak na elkaar, en overschrijft de taak geen idee dat een bewerker net wijzigde. Voor de races uit #47 betekent dat:
+
+- X verwijderen terwijl Y op `relatief` naar X gaat: de tweede transactie ziet de eerste en meldt dat X weg is of nog nodig is (422);
+- de taak zet een net verwijderd idee terug: de taak leest pas na de wijziging, of `web` ruimt na de taak op;
+- X opslaan terwijl een bewerker Y verwijdert: `herreken` laadt Y pas na de verwijdering, of Y gaat pas daarna weg.
+
+Als vangnet geven `IntegrityError` en `StaleDataError` op deze routes 409 met de vraag opnieuw op te slaan, nooit 500. Elke race krijgt een test.
+
+**Andere datum.** Wie een idee niet wil op deze datum, krijgt drie voorstellen met een reden erbij, zoals "zelfde weekdag, een week later, geen botsing". Kandidaten liggen tot zes weken voor of na de oude datum. Ze vallen niet in een vakantie of lang weekend en geven geen waarschuwing. Volgorde: eerst dezelfde weekdag, dan de kleinste afstand, bij gelijke afstand de latere datum. Bij een cursus of training gaan de voorstellen over de begindatum en gelden de voorwaarden voor alle vier lessen. Een eigen datum kiezen kan ook; de waarschuwingen verschijnen dan wel.
+
+**Meeschuiven bij `relatief`.** Krijgt het idee van vaste activiteit X een andere datum, via **Andere datum** of in het formulier, en hangt een vaste activiteit met de vorm `relatief` van X af, dan vraagt het formulier of haar ideeën meeschuiven. Het toont een vinkje, standaard uit, met de ideeën die zouden schuiven en hun nieuwe datum. Besluit van de stakeholder, 2026-12-28 (V5). De regel `relatief` zelf blijft rekenen vanaf de berekende datum.
+
+| Vraag | Keuze |
+|-------|-------|
+| Wanneer | Alleen bij het idee van X met volgnummer 1, want `relatief` rekent vanaf de eerste datum |
+| Welke ideeën | Van elke vaste activiteit die direct of via een keten van `relatief` van X afhangt, met hetzelfde `jaar` als het idee van X; alleen status idee, niet beschermd, niet **dit jaar niet** en met een datum vanaf vandaag |
+| Hoeveel | Evenveel dagen als het idee van X, ook verder in de keten. Bij een cursus of training schuift de begindatum daarna naar de eerstvolgende dag van de variant |
+| Daarna | Elk meegeschoven idee telt als wijziging met de hand: beschermd en met W6 |
+| Log | Per meegeschoven idee `activiteit.meegeschoven` in het planningslog, met verwijzingen naar dat idee en naar het idee van X en de oude en nieuwe datum, in dezelfde transactie |
+
+Een beschermd idee schuift niet mee: dat was al een bewuste keuze. Is het vinkje uit, dan blijft alles staan.
 
 **Dit jaar niet.** Het idee verdwijnt uit de kalender en blijft grijs in de lijst met mogelijkheden, met wie dat koos, wanneer en een eventuele reden. Het volgende jaar komt er weer een idee. **Toch plannen** zet het terug als idee, met de oude datum als die nog vrij is en anders het eerste voorstel.
+
+Wie, wanneer en reden staan in drie kolommen van `activiteit`: `niet_dit_jaar_op` (tijdstip), `niet_dit_jaar_door` (verwijzing naar het account, `ON DELETE SET NULL`) en `niet_dit_jaar_reden` (hooguit 200 tekens, mag leeg). Het idee houdt status idee; een gevulde `niet_dit_jaar_op` haalt het uit de kalender en van het dashboard. Bij herrekenen en meeschuiven telt het als beschermd, en zijn sleutel blijft bezet, zodat de taak `ideeen` er geen tweede idee naast zet. **Toch plannen** maakt de drie kolommen leeg. Beide handelingen schrijven een logregel in het planningslog: `activiteit.dit_jaar_niet` met de reden en `activiteit.toch_gepland`. Het log houdt de geschiedenis bij, de kolommen de stand van nu (ontwerppunt M3-07, #94).
+
+Kolommen en geen logregel als bron, omdat de lijst de stand van nu toont, ook aan een kijker, die geen log ziet (ADR-006). De lijst toont de naam via het account; na het verwijderen van het account staat er "verwijderd account". De opschoning (ADR-006, stap 2) maakt `niet_dit_jaar_door` en `niet_dit_jaar_reden` leeg bij een activiteit waarvan de einddatum meer dan 5 jaar geleden ligt. De naam blijft dus hooguit 5 jaar na de activiteit bewaard, net als in het log.
 
 **Waarschuwingen.** Ze houden niemand tegen en verschijnen in het formulier, in de kalender en op het dashboard. De lijst staat in code:
 
@@ -71,6 +97,16 @@ Een idee gaat nooit rechtstreeks naar WordPress. Klaar kan terug naar idee. Een 
 | W8 | Activiteit op een dag en tijd van een wekelijkse tocht; een activiteit van een hele dag telt op elk tijdstip |
 
 Bij een cursus of training toetst de planner elke waarschuwing per les. W4 en W6 zijn besluiten van de stakeholder van 2026-12-24. Verder geldt: een week is maandag tot en met zondag; W1 geldt ook voor een geschat evenement, met "geschat" in de tekst; W2 en W3 vergelijken met alle andere activiteiten, in elke status; een meerdaagse activiteit telt voor W8 als hele dag op elke dag; W7 geldt na de einddatum van de laatst bekende vakantie. Rijen met herkomst `verwijderd` tellen nergens mee. De uitzondering op W6 geldt ook voor zo'n activiteit met status klaar. Een wijziging met de hand, ook alleen van de naam, telt als eigen datum en geeft dus W6 (besluit van de stakeholder, 2026-12-24).
+
+**Dashboard.** Het dashboard is de startpagina `/`. Die staat al achter de inlog en is open voor elke rol (`web.start`, ADR-015). Het dashboard leest alleen en laadt als volledige pagina (ADR-002). Besluit van de stakeholder, 2026-12-28 (V4).
+
+| Blok | Inhoud |
+|------|--------|
+| Ideeën | Elke activiteit met status idee van vandaag tot en met 56 dagen vooruit, op datum, met een link |
+| Waarschuwingen | Elke activiteit in elke status van vandaag tot 6 maanden vooruit met minstens één waarschuwing; per waarschuwing code en tekst, bij een cursus of training per les, uit dezelfde functie in `planregels` als het formulier |
+| Aantallen | Per maand van de kalender (18 maanden vanaf de huidige maand) het aantal activiteiten per status, geteld in de maand van de begindatum |
+
+Een idee met **dit jaar niet** telt nergens mee. Wekelijkse tochten staan er niet op. Elke rol volgt de links naar een activiteit; een kijker ziet geen knop om te wijzigen. Lessen met `wp_id` en statuswaarschuwingen voor concepten volgen in milestone 4.
 
 **Eenmalige import.** De bestaande planning komt over met `flask planning importeren <bestand>`, op de server, één keer. Het bestand is JSON in de vorm van de planning uit de voorbereiding. Alleen records met status idee worden activiteiten; de rest telt als overgeslagen. Wat al op de site staat, komt binnen via het lezen van WordPress. Daarom draait de import na de eerste geslaagde lezing, zodat categorieën, locaties en organisatoren op naam te koppelen zijn; een onbekende naam blijft leeg. Een tweede import weigert de CLI. De uitkomst is één logregel `planning.geimporteerd` met aantallen, zonder inhoud. Het bestand komt nooit in de repository. Vaste activiteiten uit de voorbereiding voert een bewerker met de hand in; een tweede import komt er niet.
 
@@ -106,3 +142,4 @@ Bij een cursus of training toetst de planner elke waarschuwing per les. W4 en W6
 | v1.10.0 | 2026-12-24 | W6: uitzondering ook bij status klaar; elke wijziging met de hand geeft W6 (besluit stakeholder 2026-12-24, #36) |
 | v1.9.0 | 2026-12-24 | W4 van 24 december tot en met 1 januari, W6 voor elke activiteit behalve een vaste die niet overslaat (besluiten stakeholder 2026-12-24, #36); uitleg van week, geschat, W2, W3, W7 en W8 |
 | v1.11.0 | 2026-12-25 | `relatief` ook vanaf het begin van de zomertijd of de wintertijd (besluit stakeholder 2026-12-25, #72) |
+| v1.12.0 | 2026-12-28 | Meeschuiven bij `relatief` (V5) en het dashboard (V4), besluiten stakeholder 2026-12-28; ontwerppunten van foundation voor milestone 3: herrekenen na een vakantie en één slot voor ideeën (M3-04, #46, #47), kolommen voor **dit jaar niet** (M3-07, #94) |

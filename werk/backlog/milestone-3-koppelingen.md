@@ -1,7 +1,7 @@
 # Backlog milestone 3: koppelingen
 
 **Project:** Dajaks jaarplanner
-**Versie:** v0.2.0
+**Versie:** v0.2.1
 **Datum:** 2026-12-28
 **Opgesteld door:** apex
 **Status:** afgestemd met de stakeholder op 2026-12-28; issues in GitHub-milestone M3
@@ -25,7 +25,7 @@ De milestone is af als:
 ## 2. Uitgangspunten
 
 - Rollen volgens ADR-015: beheerder Bram, bewerker Wies, kijker Kees. Omvang volgens overlay §3.
-- ADR-005 is vastgesteld op 2026-12-28 (V2). Van ADR-012 zijn het image, de grenzen en de testopstelling vastgesteld (V3); de rest volgt bij milestone 4. ADR-002, 006, 009, 010, 013, 015, 016 en 017 zijn vastgesteld. Foundation verwerkt V5 in ADR-016 vóór de bouw van M3-06, en legt de inhoud van het dashboard (V4) vast in een ADR vóór M3-09.
+- ADR-005 is vastgesteld op 2026-12-28 (V2). Van ADR-012 zijn het image, de grenzen en de testopstelling vastgesteld (V3); de rest volgt bij milestone 4. ADR-002, 006, 009, 010, 013, 015, 016 en 017 zijn vastgesteld. V5, de inhoud van het dashboard (V4) en de ontwerppunten van M3-04 en M3-07 staan in ADR-016 v1.12.0, met ADR-007 v1.4.0 en ADR-006 v1.5.0.
 - Al gebouwd: `vakantie` en `evenement` met `herkomst` en `bron_sleutel`, `taakrun`, `/status`, recente inlog, de waarschuwingen in `app/planregels/`, de Traefik-labels voor `voorkant` en `tests/proxy/`.
 - Niet gebouwd: `app/api/`, de rol `planner_api`, het netwerk `koppeling`, het entrypoint `intern`, een integratie-image en de testopstelling met The Events Calendar.
 - Elke nieuwe tabel krijgt een model en een migratie met rechten per rol, getoetst als die rol.
@@ -94,11 +94,11 @@ Twee lijnen: de koppeling (M3-01 tot en met M3-05, M3-10, M3-11) en de planfunct
 
 | # | Gegeven | Wanneer | Dan |
 |---|---------|---------|-----|
-| 1 | Een idee van een vaste activiteit met overslaan | Import of Wies zet "Testvakantie" over die datum | Het idee schuift per week naar een vrije dag |
+| 1 | Een idee van een vaste activiteit met overslaan | Wies zet "Testvakantie" over die datum; of een import, gevolgd door de taak `ideeen` | Het idee schuift per week naar een vrije dag: na Wies direct, na een import bij de volgende run |
 | 2 | Een idee dat met de hand is gewijzigd, klaar is of in het verleden ligt | Hetzelfde | Blijft staan |
 | 3 | Elk van de drie races uit #47 | Tegelijk | Een melding of 409, of het slaagt; nooit 500; een test per race |
 
-**Ontwerppunt voor foundation, vóór de bouw:** waar de herrekening draait. Apex adviseert de taak `ideeen` na een gewijzigde vakantie; dan heeft `planner_api` geen recht op `activiteit` nodig.
+**Ontwerp:** ADR-016 v1.12.0, "Herrekenen na een vakantie" en "Eén slot voor ideeën": `web` herrekent direct, de taak `ideeen` na een import, zonder te verwijderen; `planner_api` en `planner_taken` krijgen geen nieuwe rechten.
 
 ### M3-05 Evenementen van Uit Dordrecht (#92)
 
@@ -128,7 +128,7 @@ Twee lijnen: de koppeling (M3-01 tot en met M3-05, M3-10, M3-11) en de planfunct
 | 2 | Een cursus | **Andere datum** | Voorstellen voor de begindatum; de voorwaarden gelden voor alle vier lessen |
 | 3 | Minder dan drie kandidaten | **Andere datum** | Wat er is, met uitleg |
 | 4 | Wies kiest een eigen datum | Opslaan | Waarschuwingen verschijnen; het idee is beschermd |
-| 5 | Een `relatief` hangt van deze activiteit af | Een datum kiezen | Het formulier vraagt of haar ideeën meeschuiven (V5) |
+| 5 | Een `relatief` hangt van deze activiteit af | Een datum kiezen | Het formulier vraagt of haar ideeën meeschuiven, volgens "Meeschuiven bij `relatief`" in ADR-016 v1.12.0 (V5) |
 | 6 | Kees | **Andere datum** | 403 |
 
 **Tabellen en rollen:** `activiteit`, `logregel`; bewerker en beheerder. Unittests in `planregels` voor elk jaar in de kalender.
@@ -148,7 +148,7 @@ Twee lijnen: de koppeling (M3-01 tot en met M3-05, M3-10, M3-11) en de planfunct
 | 5 | Kees | Lijst openen; **Toch plannen** | 200; 403 |
 
 "Vrij" leest apex als: voldoet aan de voorwaarden van een voorstel uit M3-06.
-**Tabellen en rollen:** `activiteit`, `logregel`. Wie koos is een accountnaam; foundation kiest log of kolom, en noemt de opschoning (ADR-006).
+**Tabellen en rollen:** `activiteit` met drie nieuwe kolommen (`niet_dit_jaar_op`, `_door`, `_reden`), `logregel`; de opschoning maakt wie en reden na 5 jaar leeg (ADR-016 v1.12.0, ADR-006 v1.5.0). Raakt `herreken`: een idee met dit jaar niet telt als beschermd.
 
 ### M3-08 Waarschuwing tijdens het invullen (#95)
 
@@ -170,7 +170,7 @@ Twee lijnen: de koppeling (M3-01 tot en met M3-05, M3-10, M3-11) en de planfunct
 
 **Label:** `feature` · **Aegis:** nee
 **Story:** Als kijker of bewerker wil ik op één pagina zien wat aandacht vraagt, zodat ik niet de hele kalender doorloop.
-**ADR's:** 002, 015, 016. De inhoud volgt besluit V4; foundation legt hem vóór de bouw vast in een ADR.
+**ADR's:** 002, 015, 016 ("Dashboard", v1.12.0). Het dashboard is de startpagina `/`.
 
 | # | Gegeven | Wanneer | Dan |
 |---|---------|---------|-----|
@@ -212,7 +212,7 @@ Twee lijnen: de koppeling (M3-01 tot en met M3-05, M3-10, M3-11) en de planfunct
 | M3-01 | V2 | M3-06 |
 | M3-02 | M3-01 | M3-06 |
 | M3-03 | M3-02, V3 | M3-07 |
-| M3-04 | M3-03, ontwerppunt foundation | M3-08 |
+| M3-04 | M3-03 | M3-08 |
 | M3-05 | M3-02, V3 | M3-08 |
 | M3-06 | V5 voor criterium 5 | M3-01, M3-02 |
 | M3-07 | M3-06 | M3-03 |
@@ -269,3 +269,4 @@ Elke story raakt `app/rollen.py` en de keten van migraties. Bouwen twee lijnen t
 |--------|-------|-----------|
 | v0.1.0 | 2026-12-28 | Eerste voorstel |
 | v0.2.0 | 2026-12-28 | Afgestemd: alle aanbevelingen V1 tot en met V7 en het voorstel per issue overgenomen; ADR-005 vastgesteld, ADR-012 deels |
+| v0.2.1 | 2026-12-28 | Ontwerppunten van foundation verwerkt (ADR-016 v1.12.0): M3-04 criterium 1 met het moment van herrekenen, verwijzingen bij M3-06, M3-07 en M3-09 |
