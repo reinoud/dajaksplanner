@@ -93,6 +93,7 @@ def test_route_buiten_de_lijsten_geeft_403_voor_kijker_en_bewerker(web, maak_acc
         "/activiteiten/<int:activiteit_id>/verzetten",  # M3-06: een datum kiezen
         "/activiteiten/<int:activiteit_id>/dit-jaar-niet",  # M3-07
         "/activiteiten/<int:activiteit_id>/toch-plannen",  # M3-07
+        "/activiteiten/waarschuwingen",  # M3-08: lezen, maar alleen voor wie het formulier heeft
         "/activiteiten/<int:activiteit_id>/status",
         "/activiteiten/<int:activiteit_id>/verwijderen",
         "/planningslog",

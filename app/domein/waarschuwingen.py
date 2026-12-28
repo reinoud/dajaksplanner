@@ -5,6 +5,7 @@ kalender gebruiken dezelfde functie. Rijen met herkomst `verwijderd` en ideeën 
 tellen niet mee.
 """
 
+from dataclasses import replace
 from datetime import timedelta
 
 from sqlalchemy import select
@@ -75,3 +76,11 @@ def van_activiteit(a):
     plan = plan_van(a, vaste)
     context, _ = laad_context(plan.dagen[0], plan.dagen[-1])
     return waarschuwingen_van(plan, context)
+
+
+def van_plan(plan):
+    """De waarschuwingen van een `Plan` dat (nog) niet is opgeslagen, voor het formulier. De opgeslagen
+    rij met hetzelfde id telt niet mee: na het opslaan neemt het plan haar plaats in."""
+    context, _ = laad_context(plan.dagen[0], plan.dagen[-1])
+    anderen = tuple(p for p in context.anderen if plan.id is None or p.id != plan.id)
+    return waarschuwingen_van(plan, replace(context, anderen=anderen))
