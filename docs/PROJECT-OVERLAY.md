@@ -2,7 +2,7 @@
 
 **Project:** Dajaks jaarplanner
 **Geldt voor:** alle agents in dit project
-**Versie overlay:** v0.6.19
+**Versie overlay:** v0.6.20
 **Beheer:** regie (hoofdsessie), na akkoord van de stakeholder
 **Status:** concept
 **Bijgewerkt:** 2026-12-28
@@ -189,6 +189,8 @@ De regie loopt deze lijst na bij elke agentopdracht. Nieuwe lessen uit terugblik
 - Elke volledige testrun van de regie krijgt een nieuwe testdatabase; geef een reviewer nooit de naam van die database (#85).
 - Noem bij een backlogvoorstel per onderdeel dat een vorige milestone doorschoof of een ADR de inhoud beschrijft; zo niet, dan is het een open vraag vóór de stories (M3).
 - Geef bij meer dan acht stories een woordbudget per story (bijvoorbeeld 180 woorden met tabel) naast het totaal (M3).
+- Laat een ontwerpopdracht nieuw gedrag van de worker toetsen op races met `web` en op de rechten van `planner_taken` (ADR-007), en noem de functies in `app/domein/` die het al doen (M3).
+- Laat een agent de woorden per onderdeel tellen na het eerste blok, niet pas aan het eind (M3).
 
 ## 5. Projectcontracten
 
@@ -235,6 +237,7 @@ Elke overdracht noemt de geraakte bestanden, de uitgevoerde tests met het aantal
 
 | Versie | Datum | Wijziging | Reden |
 |--------|-------|-----------|-------|
+| v0.6.20 | 2026-12-28 | Briefingchecklist: races en rechten van de worker in een ontwerpopdracht, woorden tellen per onderdeel | Terugblik foundation M3 |
 | v0.6.19 | 2026-12-28 | Briefingchecklist: bron per onderdeel en woordbudget per story in een backlogvoorstel; stand milestone 3 | Terugblik apex M3 |
 | v0.6.18 | 2026-12-28 | Stand: uitrol 0.2.0 (stap C en D), terugzettoets open, milestone 3 in voorbereiding | Uitrol #11 |
 | v0.6.17 | 2026-12-27 | Briefingchecklist: contrastnorm per element, uitsneden per combinatie, eigen testdatabase per run (#84, #85) | Terugblikken #84 |
