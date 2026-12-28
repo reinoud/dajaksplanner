@@ -47,11 +47,16 @@ def vandaag():
     return accounts.nu().astimezone(current_app.config["TZ"]).date()
 
 
+def plus_maanden(dag, aantal):
+    """Dezelfde dag van de maand `aantal` maanden later; bestaat die niet, dan de laatste dag."""
+    maand = dag.month - 1 + aantal
+    jaar, maand = dag.year + maand // 12, maand % 12 + 1
+    return date(jaar, maand, min(dag.day, calendar.monthrange(jaar, maand)[1]))
+
+
 def venster(dag):
     """De datum van `dag` tot 18 maanden vooruit, beide inclusief."""
-    maand = dag.month - 1 + VOORUIT_MAANDEN
-    jaar, maand = dag.year + maand // 12, maand % 12 + 1
-    return dag, date(jaar, maand, min(dag.day, calendar.monthrange(jaar, maand)[1]))
+    return dag, plus_maanden(dag, VOORUIT_MAANDEN)
 
 
 def _jaren(dag, tot):

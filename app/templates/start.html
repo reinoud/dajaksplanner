@@ -1,8 +1,69 @@
 {% extends "base.html" %}
+{% from "_waarschuwingen.html" import waarschuwingen_lijst %}
 {% block inhoud %}
 <section class="dj-section">
-  <h1 class="dj-section__title">Dajaks jaarplanner</h1>
-  <p>De planner is in opbouw. Het dashboard volgt.</p>
-  <p><a href="{{ url_for('planning.kalender') }}">Naar de kalender</a></p>
+  <div class="dj-section__head">
+    <h1 class="dj-section__title">Dajaks jaarplanner</h1>
+    <a href="{{ url_for('planning.kalender') }}">Naar de kalender</a>
+  </div>
+
+  <section class="pl-blok" aria-labelledby="blok-ideeen">
+    <h2 class="pl-blok__titel" id="blok-ideeen">Ideeën in de komende 8 weken</h2>
+    {% if ideeen %}
+    <ul class="pl-kal__lijst">
+      {% for a in ideeen %}
+      <li class="pl-kal__regel">
+        <span class="pl-kal__dag">{{ a.datum | dag }}</span>
+        <a class="pl-kal__naam" href="{{ url_for('planning.activiteit', activiteit_id=a.id) }}">{{ a.naam }}</a>
+        <span class="pl-status pl-status--idee">Idee</span>
+        <span class="pl-kal__tijd">{{ a.commissie }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p>Er staan geen ideeën in de komende 8 weken.</p>
+    {% endif %}
+  </section>
+
+  <section class="pl-blok" aria-labelledby="blok-waarschuwingen">
+    <h2 class="pl-blok__titel" id="blok-waarschuwingen">Waarschuwingen in de komende 6 maanden</h2>
+    {% if regels %}
+    <ul class="pl-kal__lijst">
+      {% for r in regels %}
+      <li class="pl-kal__regel">
+        <span class="pl-kal__dag">{{ r.van | dag }}{% if r.tot > r.van %} t/m {{ r.tot | dag }}{% endif %}</span>
+        <a class="pl-kal__naam" href="{{ url_for('planning.activiteit', activiteit_id=r.activiteit_id) }}">{{ r.tekst }}{% if r.les %}, les {{ r.les }} van 4{% endif %}</a>
+        <span class="pl-status pl-status--{{ r.status }}">{{ statussen[r.status] }}</span>
+        {{ waarschuwingen_lijst(r.waarschuwingen, not r.les) }}
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p>Er zijn geen waarschuwingen in de komende 6 maanden.</p>
+    {% endif %}
+  </section>
+
+  <section class="pl-blok" aria-labelledby="blok-aantallen">
+    <h2 class="pl-blok__titel" id="blok-aantallen">Aantallen per maand</h2>
+    <div class="pl-tabel-wrap">
+      <table class="pl-tabel">
+        <caption class="dj-sr-only">Aantal activiteiten per status in de maand van de begindatum</caption>
+        <thead>
+          <tr>
+            <th scope="col">Maand</th>
+            {% for naam in statussen.values() %}<th scope="col">{{ naam }}</th>{% endfor %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for maand, aantal in aantallen %}
+          <tr>
+            <th scope="row"><a href="{{ url_for('planning.kalender') }}#maand-{{ maand.strftime('%Y-%m') }}">{{ maand | maand }}</a></th>
+            {% for n in aantal %}<td>{{ n }}</td>{% endfor %}
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
 </section>
 {% endblock %}

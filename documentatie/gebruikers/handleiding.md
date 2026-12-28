@@ -39,6 +39,16 @@ Bij een relatieve vorm rekent de planner vanaf de berekende datum van de andere 
 
 Elke wijziging staat met oud en nieuw in het log (`vaste_activiteit.*`); het aanvullen van ideeën staat als `idee.aangevuld` met aantallen.
 
+## Dashboard
+
+De startpagina (`/`, ook de naam **Dajaks jaarplanner** bovenaan) is het dashboard. Elke rol ziet het en kan er niets wijzigen; wel volg je de links naar een activiteit. Het heeft drie blokken.
+
+- **Ideeën in de komende 8 weken.** Elk idee van vandaag tot en met 56 dagen vooruit, op datum.
+- **Waarschuwingen in de komende 6 maanden.** Elke activiteit, in elke status, die in de periode van vandaag tot en met dezelfde dag een half jaar later valt en minstens één waarschuwing heeft, met de code (W1 tot en met W8) en de tekst. Een cursus of training staat per les. Een activiteit van meerdere dagen die eerder begon en nog loopt, telt mee en toont al haar waarschuwingen.
+- **Aantallen per maand.** Per maand van de kalender (18 maanden vanaf deze maand) het aantal activiteiten per status, geteld in de maand van de begindatum. Kies een maand om naar de kalender te gaan.
+
+Een idee dat dit jaar niet staat en een wekelijkse tocht tellen nergens mee. Is er niets te melden, dan staat er een zin in plaats van een lijst.
+
 ## Kalender en activiteiten
 
 **Kalender.** Kies **Kalender** bovenaan. De pagina toont 18 maanden, vanaf de eerste van deze maand, als maandraster: elke maand een raster van zeven kolommen (maandag tot en met zondag) met daaronder een lijst van die maand. Op een telefoon staat één maand per rij. Bovenaan staan een legenda en links naar elke maand. In het raster zie je activiteiten (donkerblauw vlak met wit nummer, ongeacht de status; met een gele hoek linksboven in een vakantie en een lichtblauwe hoek rechtsonder op een dag met een wekelijkse tocht), schoolvakanties (geel vlak), wekelijkse tochten (lichtblauw vlak), een tocht in een vakantie (schuin half geel, half lichtblauw), ideeën (gestippelde rand om de dag), feestdagen (rood vet nummer; op een activiteit wit met een rode streep eronder), lange weekenden (dunne grijze rand binnen de dag) en vandaag (onderstreept nummer). Een dag met meer markeringen toont ze samen. De legenda bovenaan laat elke vorm zien. Een dag in het raster is geen knop; kies een activiteit in de lijst eronder. De lijst toont feestdagen, vakanties met begin en einde, activiteiten en hun waarschuwingen. Tochten en lange weekenden staan alleen in het raster; een schermlezer leest ze bij de dag mee. Evenementen staan er niet in. In de lijst toont elke activiteit haar status als tekst en als kleur: idee (oranje), klaar en concept (groen), op de site (blauw); in het raster zijn klaar, concept en op de site hetzelfde blauwe vlak. Een cursus of training staat als vier lessen, en elke les opent dezelfde activiteit.
@@ -146,7 +156,7 @@ Elk account heeft één rol. De beheerder wijst de rol toe (zie Accounts beheren
 | Wekelijkse tochten instellen, concepten naar WordPress zetten | nee | nee | ja |
 | Accounts, tokens, technisch log en status | nee | nee | ja |
 
-Nu werken de startpagina, de kalender, Profiel en uitloggen voor iedereen, het wijzigen van activiteiten, het planningslog, Vaste activiteiten, Vakanties, Evenementen en Feestdagen voor bewerker en beheerder, en Tochten, Accounts, Tokens, het technische log en de status voor de beheerder (`documentatie/beheer/log-en-status.md`). De lijst met mogelijkheden (**Mogelijkheden**, `/mogelijkheden`) werkt voor iedereen. Het dashboard en de andere onderdelen volgen met latere stories; een onderdeel is voor bewerkers en kijkers pas open als het bewust voor hun rol is vrijgegeven.
+Nu werken de startpagina, de kalender, Profiel en uitloggen voor iedereen, het wijzigen van activiteiten, het planningslog, Vaste activiteiten, Vakanties, Evenementen en Feestdagen voor bewerker en beheerder, en Tochten, Accounts, Tokens, het technische log en de status voor de beheerder (`documentatie/beheer/log-en-status.md`). De lijst met mogelijkheden (**Mogelijkheden**, `/mogelijkheden`) werkt voor iedereen. Het dashboard (de startpagina) werkt voor iedereen. De andere onderdelen volgen met latere stories; een onderdeel is voor bewerkers en kijkers pas open als het bewust voor hun rol is vrijgegeven.
 
 ## Robottokens bekijken en intrekken (beheerders)
 
