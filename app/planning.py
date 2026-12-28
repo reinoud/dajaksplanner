@@ -20,7 +20,7 @@ from flask import (
 from sqlalchemy import select
 
 from app.beheer import PER_PAGINA, lees_pagina
-from app.domein import accounts, ideeen, log
+from app.domein import accounts, ideeen, log, verzetten
 from app.domein import activiteiten as domein
 from app.domein import kalender as kal
 from app.domein.activiteiten import Geweigerd, Onbekend, Ongeldig
@@ -47,7 +47,7 @@ def _actor():
     return accounts.actor_van(g.gebruiker)
 
 
-def _scherm(a, fouten=None, invoer=None, fout=None, status=200):
+def _scherm(a, fouten=None, invoer=None, fout=None, status=200, verschuivingen=()):
     les = lessen(a.datum, a.variant) if a.soort in ideeen.LESSOORTEN and a.variant else []
     wijzigbaar = g.gebruiker.rol in ("bewerker", "beheerder")
     return (
@@ -60,6 +60,8 @@ def _scherm(a, fouten=None, invoer=None, fout=None, status=200):
             lesdatums=les,
             wijzigbaar=wijzigbaar,
             eigen=domein.is_eigen(a),
+            verschuivingen=verschuivingen,
+            meeschuiven_standaard=verzetten.MEESCHUIVEN_STANDAARD,
             waarschuwingen=[]
             if fouten
             else van_activiteit(a),  # bij foute invoer past ze niet bij het formulier
@@ -127,8 +129,18 @@ def activiteit(activiteit_id):
 
 @bp.post("/activiteiten/<int:activiteit_id>/opslaan")
 def opslaan(activiteit_id):
+    if "keuze" not in request.form:  # eerste verzending: vraag eerst of de ideeën meeschuiven
+        try:
+            a = domein.vind(activiteit_id)
+        except Onbekend:
+            abort(404)
+        verschuivingen = domein.meeschuivers_bij(a, request.form.get("datum", ""))
+        if verschuivingen:
+            return _scherm(a, invoer=request.form, verschuivingen=verschuivingen)
     try:
-        domein.wijzigen(_actor(), activiteit_id, request.form)
+        _, verschoven = domein.wijzigen(
+            _actor(), activiteit_id, request.form, request.form.get("meeschuiven") == "ja"
+        )
     except Onbekend:
         abort(404)
     except Geweigerd as fout:
@@ -137,7 +149,56 @@ def opslaan(activiteit_id):
     except Ongeldig as fout:
         db.session.rollback()
         return _na_weigering(activiteit_id, fouten=fout.fouten, invoer=request.form, status=422)
-    flash("De activiteit is opgeslagen.")
+    flash("De activiteit is opgeslagen." + _meegeschoven(verschoven))
+    return redirect(url_for("planning.activiteit", activiteit_id=activiteit_id))
+
+
+def _meegeschoven(verschoven):
+    if not verschoven:
+        return ""
+    return (
+        " Meegeschoven: "
+        + ", ".join(
+            f"{v.idee.naam} naar {kal.dag_tekst(v.datum)} {v.datum.year}" for v in verschoven
+        )
+        + "."
+    )
+
+
+@bp.get("/activiteiten/<int:activiteit_id>/andere-datum")
+def andere_datum(activiteit_id):
+    try:
+        a, voorstellen = domein.andere_datum(activiteit_id)
+    except Onbekend:
+        abort(404)
+    except Geweigerd as fout:
+        return _na_weigering(activiteit_id, fout=fout.uitleg, status=409)
+    return render_template(
+        "andere_datum.html",
+        a=a,
+        voorstellen=voorstellen,
+        meeschuiven_standaard=verzetten.MEESCHUIVEN_STANDAARD,
+    )
+
+
+@bp.post("/activiteiten/<int:activiteit_id>/verzetten")
+def verzet(activiteit_id):
+    try:
+        _, verschoven = domein.verzet(
+            _actor(),
+            activiteit_id,
+            request.form.get("datum", ""),
+            request.form.get("meeschuiven") == "ja",
+        )
+    except Onbekend:
+        abort(404)
+    except Geweigerd as fout:
+        db.session.rollback()
+        return _na_weigering(activiteit_id, fout=fout.uitleg, status=409)
+    except Ongeldig as fout:
+        db.session.rollback()
+        return _na_weigering(activiteit_id, fout=" ".join(fout.fouten.values()), status=422)
+    flash("De activiteit staat op de nieuwe datum." + _meegeschoven(verschoven))
     return redirect(url_for("planning.activiteit", activiteit_id=activiteit_id))
 
 

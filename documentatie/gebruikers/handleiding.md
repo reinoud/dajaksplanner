@@ -49,6 +49,10 @@ Elke wijziging staat met oud en nieuw in het log (`vaste_activiteit.*`); het aan
 
 **Een idee wijzigen.** Open het idee en kies **Opslaan**. Elke wijziging met de hand aan een idee van een vaste activiteit beschermt dat idee: de planner rekent het niet meer opnieuw uit als je de vaste activiteit wijzigt, ook als de datum gelijk bleef. Dat staat in het scherm bij het formulier.
 
+**Een andere datum kiezen.** Staat een idee op een datum die je niet wilt, open het idee en kies **Andere datum** (bewerker en beheerder). De planner toont hooguit drie voorstellen, elk met een reden, zoals "zelfde weekdag, een week later, geen botsing". De voorstellen liggen tot zes weken voor of na de oude datum en niet voor vandaag. Ze vallen niet in een vakantie of lang weekend en geven geen enkele waarschuwing. De volgorde is: eerst dezelfde weekdag, dan de kleinste afstand, bij gelijke afstand de latere datum. Bij een cursus of training gaan de voorstellen over de datum van de eerste les, op dezelfde weekdag, en gelden de voorwaarden voor alle vier de lessen. Zijn er minder dan drie datums zonder botsing, dan staan er minder voorstellen, met uitleg. Kies **Kies** bij een voorstel om de datum te zetten. Zo'n wijziging telt als een wijziging met de hand: het idee is daarna beschermd. Een eigen datum kiezen kan ook: wijzig het veld **Datum** en kies **Opslaan**. De waarschuwingen verschijnen dan, maar houden je niet tegen.
+
+**Meeschuiven.** Hangt een andere vaste activiteit met de vorm `relatief` van dit idee af, direct of via een tussenstap, dan vraagt de planner of ze meeschuiven. Bij **Andere datum** staat het vinkje **Schuif de ideeën mee die van deze activiteit afhangen** bij elk voorstel. Wijzig je zelf het veld **Datum** en kies je **Opslaan**, dan slaat de planner nog niets op: je ziet het formulier opnieuw, met je invoer, de lijst van ideeën met hun oude en nieuwe datum en het vinkje. Kies daarna nogmaals **Opslaan**. Heeft de wijziging geen andere datum of hangt er niets van af, dan is **Opslaan** één stap. Het vinkje staat standaard uit. Met het vinkje aan schuiven die ideeën evenveel dagen als dit idee mee, met de lijst en de nieuwe datums erbij. Alleen ideeën van hetzelfde jaar, met status idee, die je niet met de hand wijzigde en die niet voor vandaag liggen, schuiven mee, en alleen als je het eerste idee van de vaste activiteit verzet (bij een reeks het eerste van het jaar). Een cursus of training begint na het schuiven op de eerstvolgende dag van haar variant. Elk idee dat meeschuift, is daarna beschermd en kan een waarschuwing krijgen. Per idee staat er een regel `activiteit.meegeschoven` in het planningslog, ook onder het eerste idee. Met het vinkje uit blijft alles staan.
+
 **Waarschuwingen.** Botst een datum met iets anders, dan staat er een waarschuwing met haar code. Je ziet haar na het opslaan bij het datumveld van de activiteit, en iedereen ziet haar in de kalender, in tekst en niet alleen in kleur. Een waarschuwing houdt niemand tegen: opslaan gaat altijd door en jij kiest of je de datum houdt. Bij een cursus of training toetst de planner elke les apart; een activiteit van meer dagen per dag. De waarschuwingen:
 
 | Code | Wanneer |
@@ -132,7 +136,7 @@ Elk account heeft één rol. De beheerder wijst de rol toe (zie Accounts beheren
 | Kalender en een activiteit bekijken | ja | ja | ja |
 | Lijst met mogelijkheden en dashboard bekijken | ja | ja | ja |
 | Eigen inlogmethodes beheren in Profiel | ja | ja | ja |
-| Activiteiten plannen en wijzigen, vaste activiteiten aanpassen | nee | ja | ja |
+| Activiteiten plannen en wijzigen, een andere datum kiezen, vaste activiteiten aanpassen | nee | ja | ja |
 | Vakanties, evenementen en feestdagen aanpassen | nee | ja | ja |
 | Planningslog bekijken | nee | ja | ja |
 | Wekelijkse tochten instellen, concepten naar WordPress zetten | nee | nee | ja |
