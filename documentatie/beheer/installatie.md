@@ -16,7 +16,7 @@ Andere delen: [back-up en terugzetten](back-up.md), [bijwerken](bijwerken.md), [
 
 `achterkant` maakt compose zelf, als intern netwerk. `voorkant` maakt de beheerder vooraf, zodat de gedeelde Traefik het kan opnemen. Op `voorkant` staan alleen Traefik, `web` en `api`. Een andere dienst op de server bereikt `web` en `api` dus niet buiten Traefik om.
 
-`api` draait mee, maar niemand roept hem aan zolang de integratiecontainers ontbreken. Die en de netwerken `koppeling` en `buiten` volgen met M3-11. Deze installatie heeft ze niet nodig; de planner werkt zonder.
+`api` draait mee, maar niemand roept hem aan zolang de integratiecontainers ontbreken. `docker-compose.yml` bevat `integratie-rijksoverheid` onder het profiel `integratie`, dus hij start niet vanzelf; de uitrol met de netwerken `koppeling` en `buiten` en het token volgt met M3-11 (zie [Integratiecontainers](integratiecontainers.md)). Deze installatie heeft ze niet nodig; de planner werkt zonder.
 
 `api` is niet bereikbaar op `https://planner.dajaks.nl/api/...`: de publieke router kent `/api/` niet (404 van Traefik). Hij antwoordt alleen op het entrypoint `intern`, voor aanroepen vanaf het netwerk `koppeling`, en alleen als Traefik de kop `X-Planner-Proxy` zet. Een aanroep rechtstreeks naar `api:8000` krijgt 404; alleen `/health/live` en `/health/ready` antwoorden.
 

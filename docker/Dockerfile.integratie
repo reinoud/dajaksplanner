@@ -1,0 +1,13 @@
+# Het image van de integratiecontainers (ADR-011, ADR-012, ADR-017): alleen de standaardbibliotheek,
+# geen applicatiecode, zonder root. Elke container kiest zijn bron met BRON. Bouwen vanuit de root van de repository.
+# Hetzelfde basisimage en dezelfde digest als docker/Dockerfile; Dependabot houdt beide bij.
+FROM python:3.14-slim@sha256:6d1ef73b35eb9aa9e2e268517bc82e2e8ec7a74dbac397b46c70b020331084d0
+ARG APP_VERSIE=ontwikkeling
+ENV APP_VERSIE=$APP_VERSIE \
+    PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1
+RUN pip uninstall --yes --no-cache-dir pip && useradd --system --uid 10001 integratie
+WORKDIR /app
+COPY integratie integratie
+USER 10001
+CMD ["python", "-m", "integratie"]

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Proeven van ADR-013 die web en api raken, via een losse Traefik (M2-11, #11; de API: M3-02, #90). Draai na elke wijziging aan
+# Proeven van ADR-013 die web en api raken, via een losse Traefik (M2-11, #11; de API: M3-02, #90; de integratiecontainer
+# rijksoverheid: M3-03, #91). Draai na elke wijziging aan
 # de labels van web in docker-compose.yml, aan het toegangslog of aan de Traefik-versie:
 #   tests/proxy/draai.sh
 # Start db, migrate, web en api uit docker-compose.yml met tests/proxy/compose.proef.yml (een losse
@@ -7,8 +8,8 @@
 # echte web en api. Clients draaien in containers met een vast adres.
 #
 # Draait niet in de standaard pytest-run: het vraagt Docker en duurt een paar minuten.
-# Eigen compose-project planner-proxy, INSTALLATIE=proxytest, eigen netwerken op 10.214.60-62.0/24 en
-# een eigen imagetag dajaks-planner-proxytest; geen poorten op de host. De dev-stack blijft
+# Eigen compose-project planner-proxy, INSTALLATIE=proxytest, eigen netwerken op 10.214.60-63.0/24 en
+# eigen imagetags dajaks-planner-proxytest en dajaks-planner-integratie-proxytest; geen poorten op de host. De dev-stack blijft
 # ongemoeid. Ruimt containers, volume en netwerken altijd op. Het script draait niet twee keer tegelijk.
 # De verwachte uitkomsten zijn die van Traefik v3.8.1; ze golden ook voor v3.7.20.
 set -euo pipefail
@@ -29,11 +30,20 @@ klant_adres=10.214.61.10
 koppel_adres=10.214.62.10  # een integratiecontainer: staat in KOPPELNET
 tlsclient=10.214.61.50
 beeld=dajaks-planner-proxytest
+integratiebeeld=dajaks-planner-integratie-proxytest
+integratie=planner-proxy-integratie
+nepbron=planner-proxy-nepbron
+integratie_adres=10.214.62.20  # staat in KOPPELNET; het token van de proef geldt alleen voor dit adres
+nepbron_adres=10.214.63.10
+geheimvolume="$INSTALLATIE"_geheim
+geheimvolume2="$INSTALLATIE"_geheim2  # een tokenbestand met twee regels
 
 c=(docker compose -p planner-proxy --env-file /dev/null -f docker-compose.yml -f tests/proxy/compose.proef.yml)
-netwerken=("$INSTALLATIE"_voorkant "$INSTALLATIE"_klant "$INSTALLATIE"_koppeling)
+netwerken=("$INSTALLATIE"_voorkant "$INSTALLATIE"_klant "$INSTALLATIE"_koppeling "$INSTALLATIE"_buiten)
 stack_weg() {
+  docker rm -f "$integratie" "$nepbron" >/dev/null 2>&1 || true
   "${c[@]}" down -v --remove-orphans >/dev/null 2>&1 || true
+  docker volume rm "$geheimvolume" "$geheimvolume2" >/dev/null 2>&1 || true
   docker network rm "${netwerken[@]}" >/dev/null 2>&1 || true
 }
 stack_weg  # resten van een afgebroken run
@@ -94,6 +104,8 @@ controle "elke router op websecure verwijst naar modern@file" config_tls
 docker network create --internal --subnet 10.214.60.0/24 "$INSTALLATIE"_voorkant >/dev/null
 docker network create --internal --subnet 10.214.61.0/24 "$INSTALLATIE"_klant >/dev/null
 docker network create --internal --subnet 10.214.62.0/24 "$INSTALLATIE"_koppeling >/dev/null
+# buiten is in productie het uitgaande netwerk van de integratiecontainers; hier alleen voor de nepbron.
+docker network create --internal --subnet 10.214.63.0/24 "$INSTALLATIE"_buiten >/dev/null
 
 echo "== image bouwen als $beeld en stack starten"
 "${c[@]}" build web >/dev/null 2>"$fout" || { cat "$fout" >&2; exit 1; }
@@ -140,8 +152,8 @@ controle "/health/* zonder rem: 100 aanroepen zonder 429" klant health
 
 # De API (M3-02, #90). Eerst twee tokens met een whitelist van één adres: dat van de client op koppeling, en
 # een ander adres. De waarde komt alleen in variabelen en in de omgeving van de client, nooit op het scherm.
-maak_token() {  # maak_token <naam> <whitelist>; schrijft alleen de waarde naar stdout
-  "${c[@]}" exec -T web flask token robot "$1" --recht site:importeren --whitelist "$2" 2>"$fout" \
+maak_token() {  # maak_token <naam> <whitelist> [recht]; schrijft alleen de waarde naar stdout
+  "${c[@]}" exec -T web flask token robot "$1" --recht "${3:-site:importeren}" --whitelist "$2" 2>"$fout" \
     | grep -o 'djp_[A-Z2-7]\{60\}' | head -1 || true
 }
 token=$(maak_token proef-token "$koppel_adres/32")
@@ -197,7 +209,7 @@ log_api() {
   grep -Eq "^$koppel_adres \\[.*\"GET /api/v1/ik\" 200" <<<"$apilog" \
     || { echo "FOUT regel van /api/v1/ik ontbreekt of toont niet het adres $koppel_adres van de client"; return 1; }
   grep -qF -e PROEFZOEK -e '?' <<<"$apilog" && { echo "FOUT het log van api bevat een querystring"; return 1; }
-  echo "OK  geen tokenwaarde in de logs; het log van api toont het adres van de client, zonder querystring"
+  echo "OK  geen tokenwaarde en geen proxygeheim in de logs; het log van api toont het adres van de client, zonder querystring"
 }
 controle "logs van api, Traefik en web zonder tokenwaarde" log_api
 # Criterium 5, rem: op een verse Traefik is de burst van het token 10; de 11e of 12e aanroep in een seconde is een 429.
@@ -246,6 +258,114 @@ log_traefik() {
   echo "OK  Traefik logt /api/v1/ik (geen router) maar geen enkel verzoek aan web"
 }
 controle "accesslogs=false: Traefik logt geen verzoek aan web" log_traefik
+
+# De integratiecontainer rijksoverheid (M3-03, #91, ADR-017, ADR-012): een eigen image zonder root, alleen-lezen en zonder
+# omleidingen, die de API via het entrypoint intern aanroept. De nepbron (tests/proxy/nepbron.py) staat op het netwerk
+# buiten; de container op koppeling en buiten, zoals in productie. Het token geldt alleen voor het adres van de container
+# en staat in een volume (/run/secrets/api_token), niet in de omgeving. In de omgeving staat wel een nepgeheim, dat nergens
+# terecht mag komen (criterium 5). De database lees je met psql in de container db (de lokale socket vertrouwt postgres).
+echo "== integratie-image bouwen als $integratiebeeld"
+docker build -q -f docker/Dockerfile.integratie -t "$integratiebeeld" . >/dev/null 2>"$fout" \
+  || { cat "$fout" >&2; exit 1; }
+traefik_nieuw >/dev/null
+robot=$(maak_token proef-integratie "$integratie_adres/32" vakanties:importeren)
+[[ -n $robot ]] || { echo "FOUT token voor de integratiecontainer maken mislukt"; cat "$fout" >&2; exit 1; }
+docker volume create "$geheimvolume" >/dev/null
+docker run --rm --user root -v "$geheimvolume":/s -e T="$robot" --entrypoint python "$beeld" -I -c \
+  'import os; open("/s/api_token", "w").write(os.environ["T"])'
+docker volume create "$geheimvolume2" >/dev/null
+docker run --rm --user root -v "$geheimvolume2":/s -e T="$robot" --entrypoint python "$beeld" -I -c \
+  'import os; open("/s/api_token", "w").write(os.environ["T"] + "\nnog-een-regel\n")'
+
+sql() { "${c[@]}" exec -T db psql -U postgres -d planner -tA -c "$1"; }
+integratie_start() {  # integratie_start <gedrag van de nepbron: goed, omleiding of druppel> [volume met het tokenbestand]
+  docker rm -f "$integratie" "$nepbron" >/dev/null 2>&1 || true
+  docker run -d --name "$nepbron" --network "$INSTALLATIE"_buiten --ip "$nepbron_adres" -e GEDRAG="$1" \
+    -v "$PWD/tests/proxy:/proef:ro" --entrypoint python "$beeld" -I /proef/nepbron.py >/dev/null
+  docker create --name "$integratie" --network "$INSTALLATIE"_koppeling --ip "$integratie_adres" \
+    --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges:true \
+    -e BRON=rijksoverheid -e BRON_URL="http://$nepbron_adres:8000" -e LEES_INTERVAL=1440 \
+    -e API_URL="http://$PROEF_TRAEFIK_KOPPELING:8081/api/v1" -e WP_APP_WACHTWOORD=nepgeheim-proef-niet-tonen \
+    -v "${2:-$geheimvolume}":/run/secrets:ro "$integratiebeeld" >/dev/null
+  docker network connect --ip 10.214.63.20 "$INSTALLATIE"_buiten "$integratie"
+  docker start "$integratie" >/dev/null
+}
+wacht_op_log() {  # wacht_op_log <tekst> <aantal> [halve seconden, standaard 60]: de integratiecontainer logde de tekst minstens zo vaak
+  local _
+  for _ in $(seq "${3:-60}"); do
+    [[ $(docker logs "$integratie" 2>&1 | grep -cF -e "$1") -ge $2 ]] && return 0
+    sleep 0.5
+  done
+  echo "FOUT '$1' komt niet $2 keer in het log van de integratiecontainer voor:"; docker logs "$integratie" 2>&1 | tail -5
+  return 1
+}
+
+integratie_goed() {
+  integratie_start goed
+  wacht_op_log "Doorgegeven aan de planner: /bronnen/vakanties, status 200" 2 || return 1
+  local n s
+  n=$(sql "SELECT count(*) FROM vakantie WHERE herkomst = 'import'"); s=$(sql "SELECT count(*) FROM taakrun WHERE taak = 'lezen_rijksoverheid' AND status = 'geslaagd'")
+  [[ $n == 4 && $s == 2 ]] || { echo "FOUT $n vakanties en $s runs, verwacht 4 en 2"; return 1; }
+  echo "OK  de container las twee schooljaren van de nepbron en gaf ze via intern door: $n vakanties, $s runs in taakrun"
+}
+controle "integratie-rijksoverheid: lezen en doorgeven via intern (vakanties en taakrun)" integratie_goed
+
+integratie_zonder_root_en_alleen_lezen() {
+  local uid ro
+  uid=$(docker exec "$integratie" id -u); ro=$(docker inspect -f '{{.HostConfig.ReadonlyRootfs}}' "$integratie")
+  [[ $uid == 10001 && $ro == true ]] || { echo "FOUT uid $uid, alleen-lezen $ro"; return 1; }
+  if docker exec "$integratie" python -c "open('/app/proef', 'w')" >/dev/null 2>&1; then
+    echo "FOUT de container kan naar /app schrijven"; return 1
+  fi
+  echo "OK  de container draait als uid $uid (geen root) en kan niet schrijven in zijn bestandssysteem"
+}
+controle "integratie-rijksoverheid: zonder root en alleen-lezen" integratie_zonder_root_en_alleen_lezen
+
+integratie_geen_geheimen() {
+  local bewaard
+  bewaard=$(sql "SELECT * FROM taakrun" ; sql "SELECT * FROM logregel"; sql "SELECT * FROM vakantie")
+  if grep -qF -e nepgeheim-proef -e "$robot" <<<"$(docker logs "$integratie" 2>&1)$bewaard"; then
+    echo "FOUT het nepgeheim of het token staat in het log van de container of in de database"; return 1
+  fi
+  echo "OK  het nepgeheim uit de omgeving en het token staan niet in het log van de container, taakrun, logregel of vakantie"
+}
+controle "integratie-rijksoverheid: geen nepgeheim en geen token in log of database" integratie_geen_geheimen
+
+integratie_omleiding() {
+  integratie_start omleiding
+  wacht_op_log "Mislukte lezing gemeld: site_geweigerd, status 201" 1 || return 1
+  local nepbronlog reden
+  nepbronlog=$(docker logs "$nepbron" 2>&1)
+  grep -q 'GET /v1/infotypes/schoolholidays/schoolyear/' <<<"$nepbronlog" \
+    || { echo "FOUT positieve controle: de nepbron zag geen verzoek"; return 1; }
+  grep -q 'GET /elders' <<<"$nepbronlog" && { echo "FOUT de container volgde de omleiding naar /elders"; return 1; }
+  reden=$(sql "SELECT foutmelding FROM taakrun WHERE taak = 'lezen_rijksoverheid' AND status = 'mislukt' ORDER BY id DESC LIMIT 1")
+  [[ $reden == site_geweigerd ]] || { echo "FOUT reden in taakrun is '$reden'"; return 1; }
+  echo "OK  een 302 van de bron wordt niet gevolgd (geen verzoek naar /elders) en geeft site_geweigerd in taakrun"
+}
+controle "integratie-rijksoverheid: volgt geen omleiding" integratie_omleiding
+
+integratie_druppel() {
+  integratie_start druppel
+  wacht_op_log "Lezen mislukt: site_onbereikbaar" 1 90 || return 1
+  if docker logs "$integratie" 2>&1 | grep -qF "Doorgegeven aan de planner: /bronnen/vakanties"; then
+    echo "FOUT na een mislukte lezing volgde toch een PUT op /bronnen/vakanties"; return 1
+  fi
+  echo "OK  een bron die om de 5 seconden één byte stuurt, houdt de container niet vast: site_onbereikbaar binnen de totale tijdgrens en geen PUT"
+}
+controle "integratie-rijksoverheid: een bron die druppelt geeft site_onbereikbaar" integratie_druppel
+
+integratie_tokenbestand_met_twee_regels() {
+  integratie_start goed "$geheimvolume2"
+  wacht_op_log "De planner is niet bereikt" 1 || return 1
+  if docker logs "$integratie" 2>&1 | grep -qF "$robot"; then
+    echo "FOUT het token staat in het log van de container"; return 1
+  fi
+  [[ $(docker inspect -f '{{.State.Running}}' "$integratie") == true ]] \
+    || { echo "FOUT de container is gestopt"; return 1; }
+  echo "OK  een tokenbestand met twee regels: het token staat niet in het log en de container blijft draaien"
+}
+controle "integratie-rijksoverheid: tokenbestand met twee regels lekt niet" integratie_tokenbestand_met_twee_regels
 
 echo "Klaar in $((SECONDS - start)) s."
 if ((${#fouten[@]})); then

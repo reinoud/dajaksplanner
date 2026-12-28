@@ -29,6 +29,7 @@ Bewerkers en beheerders lezen het planningslog: de acties `activiteit.*`, `vaste
 | Migratieversie | De stand van de database; moet gelijk zijn aan de versie die de applicatie verwacht |
 | Hartslag van de worker | Het laatste tijdstip waarop de worker liet weten dat hij draait |
 | Laatste opschoning | Wanneer ze draaide en of ze slaagde, met de aantallen in het JSON |
+| Laatste lezing vakanties | Wanneer de laatste aanroep van `integratie-rijksoverheid` kwam, of ze slaagde, en bij een mislukte lezing de reden; in het JSON onder `laatste_lezing_vakanties` (`gestart_op`, `status`, `aantallen`, `reden`). De aantallen (nieuw, bijgewerkt, overgeslagen, ongeldig) zijn die van de laatste aanroep, dus van het laatste schooljaar. `Nog niet gelezen` zolang de container niet heeft doorgegeven |
 | Concepten naar WordPress | De stand van `CONCEPTEN_INGESCHAKELD` (`aan` of `uit`, standaard `uit`) |
 | Robottokens | Per token dat niet is ingetrokken: naam, vervaldatum en laatst gebruikt (zie [Robottokens](tokens.md)); in het JSON onder `robottokens`, zonder waarde of hash |
 
@@ -40,6 +41,8 @@ Onder de titel staan de waarschuwingen, of "Geen waarschuwingen".
 | De laatste opschoning is mislukt | De run staat in `taakrun` met een vaste omschrijving; de foutklasse staat in het containerlog van de worker. De opschoning probeert pas de volgende dag opnieuw |
 | N accounts hebben een TOTP-geheim dat niet past bij de huidige `TOTP_SLEUTEL` | `TOTP_SLEUTEL` in `.env` is gewijzigd of kwijt. Die accounts kunnen niet inloggen met een code en de pogingen tellen mee voor de blokkade. Zet de oude sleutel terug en start `web` opnieuw. Kan dat niet, geef de gebruikers dan een herstellink (zie Installatie, `TOTP_SLEUTEL`). De melding toont geen namen |
 | Het robottoken X verloopt binnen 31 dagen, of is verlopen | Maak een nieuw token (`flask token robot`, zie [Robottokens](tokens.md)), zet de waarde in de container en trek het oude token in. Een verlopen token waarschuwt tot je het intrekt |
+| De laatste lezing van de vakanties is mislukt (reden) | De reden staat in de tekst: `site_onbereikbaar` (de rijksoverheid antwoordt niet of met een 5xx), `site_geweigerd` (een andere status dan 200 of 404, ook een omleiding), `site_onleesbaar` (het antwoord is geen geldige lijst van vakanties) of `site_leeg` (geen schooljaar, of een schooljaar zonder vakantie voor midden). Er is niets veranderd; de container probeert het de volgende dag opnieuw. Zie [Integratiecontainers](integratiecontainers.md) |
+| De vakanties zijn langer dan 3 dagen niet gelezen | De container draait niet, kan de planner niet bereiken of zijn token is verlopen of ingetrokken. Kijk met `docker compose logs integratie-rijksoverheid` en controleer het token op `/tokens` |
 | Migratieversie wijkt af (fout) | De database loopt voor of achter op de applicatie. Loopt ze achter, draai dan de container `migrate` opnieuw; loopt ze voor, start dan het image dat bij de database hoort |
 
 De pagina toont geen omgevingswaarden, behalve de stand van `CONCEPTEN_INGESCHAKELD`, en nooit een wachtwoord, token of sleutel. Is de database niet bereikbaar, of mag `web` de tabellen niet lezen, dan meldt de pagina dat de database niet bereikbaar is en geeft `/status.json` 503. De foutklasse staat dan in het containerlog van `web`.

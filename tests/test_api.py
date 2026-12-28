@@ -6,6 +6,7 @@ klok staat vast (1 december 2026, 10:00 UTC), het token heet `test-rijksoverheid
 De API draait als `planner_api` (fixture `api`), zoals in productie; tokens maakt een `web`-app.
 """
 
+import ast
 import re
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -14,58 +15,15 @@ from types import SimpleNamespace
 import pytest
 import yaml
 from openapi_spec_validator import validate
-from sqlalchemy import event, select
+from sqlalchemy import select
 from sqlalchemy.exc import ProgrammingError
 
-from app import create_app
 from app.api import MAX_BODY, token_vereist
 from app.domein import accounts, log, tokens
 from app.models import Logregel, Robottoken, db
+from tests.hulp import GEHEIM, KOPPELING, NAAM, RECHT, maak_token, roep
 
-NAAM = "test-rijksoverheid"
-RECHT = "vakanties:importeren"
-GEHEIM = "geheim-van-de-proef-" + "x" * 20
-KOPPELING = "10.207.0.9"  # binnen KOPPELNET
-PROXY = "X-Planner-Proxy"
 SPEC = Path("app/api/openapi.yaml")
-
-
-@pytest.fixture
-def api(web, omgeving, klok):
-    """De container api op de gemigreerde database, met de rechten van planner_api.
-
-    `web` staat voor de tokens (eigenaar van de database); daarna schakelt de omgeving naar `api`.
-    """
-    omgeving.setenv("DIENST", "api")
-    omgeving.setenv("API_PROXY_GEHEIM", GEHEIM)
-    app = create_app()
-    with app.app_context():
-
-        @event.listens_for(db.engine, "connect")
-        def _als_api(dbapi, _record):
-            dbapi.execute("SET ROLE planner_api")
-            dbapi.commit()  # anders draait de pool de rol terug
-
-        db.engine.dispose()
-    app.web = web  # voor de hulpfuncties hieronder
-    return app
-
-
-def maak_token(api, naam=NAAM, rechten=(RECHT,), whitelist=("10.207.0.0/24",), dagen=None):
-    with api.web.app_context():
-        waarde = tokens.maak(naam, list(rechten), list(whitelist), dagen, log.CLI, accounts.nu())
-        db.session.commit()
-    return waarde
-
-
-def roep(api, pad="/api/v1/ik", token=None, adres=KOPPELING, proxy=GEHEIM, methode="GET", **kw):
-    """Een aanroep zoals Traefik hem doorgeeft: de proxykop en het clientadres in X-Forwarded-For."""
-    koppen = {"X-Forwarded-For": adres, **kw.pop("headers", {})}
-    if proxy is not None:
-        koppen[PROXY] = proxy
-    if token is not None:
-        koppen["Authorization"] = f"Bearer {token}"
-    return api.test_client().open(pad, method=methode, headers=koppen, **kw)
 
 
 def weigeringen(api):
@@ -269,7 +227,13 @@ def test_de_uitzondering_voor_health_geldt_alleen_voor_live_en_ready(api):
 
 def test_de_container_api_kent_alleen_health_en_de_api(api):
     endpoints = {regel.endpoint for regel in api.url_map.iter_rules()}
-    assert endpoints == {"health.live", "health.ready", "api.ik"}  # geen static, geen schermen
+    assert endpoints == {
+        "health.live",
+        "health.ready",
+        "api.ik",
+        "api.vakanties_importeren",
+        "api.lezen_mislukt",
+    }  # geen static, geen schermen
     assert roep(api, "/static/ds/tokens/dajaks.css").status_code == 404
     assert roep(api, "/inloggen").status_code == 404
 
@@ -301,9 +265,9 @@ def test_de_grens_is_precies_2_mb_en_de_grootte_gaat_voor_het_token(api):
     assert len(weigeringen(api)) == 0  # een te grote body wordt niet eens als token beoordeeld
 
 
-def test_ook_een_body_zonder_lengte_stopt_op_2_mb(api):
-    # Een chunked body heeft geen Content-Length; Werkzeug begrenst hem met MAX_CONTENT_LENGTH
-    # (de proef met Traefik staat in tests/proxy/klant.py, api_groot).
+def test_max_content_length_staat_op_2_mb(api):
+    # Alleen de instelling. Wat een route met een chunked body (zonder Content-Length) doet, staat in
+    # tests/test_vakanties.py (`lees_body` geeft 413); de proef met Traefik staat in tests/proxy/klant.py, api_groot.
     assert api.config["MAX_CONTENT_LENGTH"] == MAX_BODY
 
 
@@ -375,7 +339,7 @@ def test_openapi_yaml_is_een_geldige_specificatie():
 
 def test_openapi_yaml_en_de_routes_van_de_api_komen_overeen(api):
     gedaan = {
-        (regel.rule.removeprefix("/api/v1"), methode.lower())
+        (re.sub(r"<(\w+)>", r"{\1}", regel.rule.removeprefix("/api/v1")), methode.lower())
         for regel in api.url_map.iter_rules()
         if regel.endpoint.startswith("api.")
         for methode in regel.methods - {"HEAD", "OPTIONS"}
@@ -405,3 +369,38 @@ def test_het_antwoord_van_ik_heeft_de_velden_uit_de_specificatie(api):
     antwoord = roep(api, token=maak_token(api))
     assert set(antwoord.get_json()) == set(schema["properties"]) == set(schema["required"])
     assert re.fullmatch(r"[a-z]+:[a-z]+", antwoord.get_json()["rechten"][0])
+
+
+def test_alleen_lees_body_leest_de_body_van_een_verzoek():
+    """Werkzeug kapt een chunked body stil af op MAX_BODY (zie `lees_body`); elke andere leesroute mist de 413."""
+    verboden_methodes = {"get_json", "get_data"}
+    verboden_van_request = {"data", "form", "stream", "files", "values", "json"}
+    gevonden = []
+    for bestand in sorted(Path("app/api").glob("*.py")):
+        boom = ast.parse(bestand.read_text())
+        toegestaan = {
+            n.lineno
+            for f in ast.walk(boom)
+            if isinstance(f, ast.FunctionDef) and f.name == "lees_body"
+            for n in ast.walk(f)
+            if hasattr(n, "lineno")
+        }
+        for n in ast.walk(boom):
+            if not isinstance(n, ast.Attribute) or n.lineno in toegestaan:
+                continue
+            op_request = isinstance(n.value, ast.Name) and n.value.id == "request"
+            if n.attr in verboden_methodes or (op_request and n.attr in verboden_van_request):
+                gevonden.append(f"{bestand}:{n.lineno} {n.attr}")
+    assert gevonden == [], "gebruik lees_body() in app/api/__init__.py"
+
+
+def test_de_controle_op_bodyroutes_ziet_een_overtreding(tmp_path, monkeypatch):
+    """De scanner hierboven mag niet stil niets vinden: hij ziet `request.get_json()` buiten `lees_body`."""
+    (tmp_path / "app/api").mkdir(parents=True)
+    (tmp_path / "app/api/fout.py").write_text(
+        "from flask import request\n\ndef f():\n    return request.get_json()\n"
+    )
+    monkeypatch.chdir(tmp_path)
+
+    with pytest.raises(AssertionError, match="fout.py:4 get_json"):
+        test_alleen_lees_body_leest_de_body_van_een_verzoek()

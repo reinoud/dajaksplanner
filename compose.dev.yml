@@ -156,6 +156,34 @@ services:
       start_period: 30s
       retries: 3
 
+  # De integratiecontainer voor de schoolvakanties (ADR-017). Eigen image zonder applicatiecode en zonder
+  # databaserol; hij bereikt alleen `api`, via het entrypoint `intern` van Traefik op `koppeling`, en
+  # alleen opendata.rijksoverheid.nl op `buiten`. Het robottoken staat in secrets/api_token_rijksoverheid
+  # (`flask token robot integratie-rijksoverheid --recht vakanties:importeren`); het bestand moet leesbaar
+  # zijn voor uid 10001. Start met `--profile integratie`; de uitrol op de server volgt met M3-11.
+  integratie-rijksoverheid:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.integratie
+    image: dajaks-planner-integratie
+    profiles: [integratie]
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    environment:
+      TZ: ${TZ:-Europe/Amsterdam}
+      BRON: rijksoverheid
+      BRON_URL: https://opendata.rijksoverheid.nl
+      LEES_INTERVAL: "1440"
+    secrets:
+      - source: api_token_rijksoverheid
+        target: api_token
+    networks: [koppeling, buiten]
+    depends_on:
+      api: {condition: service_healthy}
+
   # Eigen Traefik met dezelfde tag als tests/proxy/compose.proef.yml. De constraint laat hem alleen de containers
   # van deze installatie zien.
   traefik:
@@ -180,7 +208,7 @@ networks:
   voorkant:
     name: ${INSTALLATIE:-dajaks_planner}_voorkant
     internal: true
-  # De integratiecontainers (ADR-012) komen met M3-11; tot dan staat hier alleen Traefik op.
+  # Traefik en de integratiecontainers (profiel integratie) staan hier; de uitrol op de server volgt met M3-11.
   koppeling:
     name: ${INSTALLATIE:-dajaks_planner}_koppeling
     internal: true
@@ -188,7 +216,13 @@ networks:
       config: [{subnet: "${KOPPELNET:-10.207.0.0/24}"}]
   achterkant:
     internal: true
+  # Uitgaand, voor de integratiecontainers (ADR-013): elke container roept alleen zijn eigen BRON_URL aan.
+  buiten: {}
   lokaal: {}
+
+secrets:
+  api_token_rijksoverheid:
+    file: ./secrets/api_token_rijksoverheid
 
 volumes:
   dbdata:

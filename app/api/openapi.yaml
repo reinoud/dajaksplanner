@@ -38,6 +38,89 @@ paths:
           $ref: "#/components/responses/TeGroot"
         "429":
           $ref: "#/components/responses/TeVaak"
+  /bronnen/vakanties:
+    put:
+      operationId: vakantiesImporteren
+      summary: Neemt de schoolvakanties van één schooljaar over
+      description: >-
+        Vraagt het recht `vakanties:importeren`. De import voegt nieuwe vakanties toe en werkt vakanties bij
+        die hij zelf eerder las en niemand wijzigde (herkomst `import`). Een vakantie die een bewerker
+        invoerde, wijzigde of verwijderde, laat hij ongemoeid. Hij verwijdert niets. Een rij zonder verschil
+        telt als overgeslagen. De sleutel van een vakantie is het schooljaar plus de naam in kleine letters.
+        Een rij met een ongeldige vorm, een datum in een andere vorm dan JJJJ-MM-DD, `van` na `tot`, een lege
+        naam, een naam van meer dan 100 tekens of een sleutel die al eerder in de aanroep stond, telt als
+        ongeldig; de andere rijen gaan door. Het resultaat staat als run in `taakrun` (taak `lezen_rijksoverheid`),
+        niet als logregel per rij. Een body zonder lengte (chunked) van 2 MiB of meer geeft 413.
+      security:
+        - robottoken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VakantiesImport"
+      responses:
+        "200":
+          description: De vakanties zijn verwerkt.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Aantallen"
+        "401":
+          $ref: "#/components/responses/NietGeautoriseerd"
+        "403":
+          $ref: "#/components/responses/Verboden"
+        "404":
+          $ref: "#/components/responses/NietGevonden"
+        "413":
+          $ref: "#/components/responses/TeGroot"
+        "422":
+          $ref: "#/components/responses/OngeldigeInvoer"
+        "429":
+          $ref: "#/components/responses/TeVaak"
+  /bronnen/{bron}/lezen-mislukt:
+    post:
+      operationId: lezenMislukt
+      summary: Meldt dat de lezing van een bron mislukte
+      description: >-
+        Vraagt het recht van de bron (`rijksoverheid`: `vakanties:importeren`). Legt een run met status
+        `mislukt` en de reden vast in `taakrun`; `/status` toont hem. De reden is er een uit de vaste lijst
+        van ADR-012. Een onbekende bron of reden geeft 422; een onbekende bron geeft dat voor elk geldig token.
+      security:
+        - robottoken: []
+      parameters:
+        - name: bron
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [rijksoverheid]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LezenMislukt"
+      responses:
+        "201":
+          description: De mislukte lezing is vastgelegd.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+        "401":
+          $ref: "#/components/responses/NietGeautoriseerd"
+        "403":
+          $ref: "#/components/responses/Verboden"
+        "404":
+          $ref: "#/components/responses/NietGevonden"
+        "413":
+          $ref: "#/components/responses/TeGroot"
+        "422":
+          $ref: "#/components/responses/OngeldigeInvoer"
+        "429":
+          $ref: "#/components/responses/TeVaak"
 components:
   securitySchemes:
     robottoken:
@@ -68,6 +151,60 @@ components:
         verloopt_op:
           type: string
           format: date-time
+    VakantiesImport:
+      type: object
+      additionalProperties: false
+      required: [schooljaar, vakanties]
+      properties:
+        schooljaar:
+          type: string
+          pattern: "^[0-9]{4}-[0-9]{4}$"
+          description: Twee opeenvolgende jaren, zoals `2026-2027`.
+        vakanties:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            type: object
+            additionalProperties: false
+            required: [naam, van, tot]
+            properties:
+              naam:
+                type: string
+                maxLength: 100
+                description: Platte tekst; de pagina's coderen hem bij het tonen.
+              van:
+                type: string
+                format: date
+              tot:
+                type: string
+                format: date
+                description: Inclusief.
+    Aantallen:
+      type: object
+      additionalProperties: false
+      required: [ontvangen, nieuw, bijgewerkt, overgeslagen, ongeldig]
+      properties:
+        ontvangen:
+          type: integer
+        nieuw:
+          type: integer
+        bijgewerkt:
+          type: integer
+          description: Gelezen vakanties waarvan naam, `van` of `tot` echt veranderde.
+        overgeslagen:
+          type: integer
+          description: Vakanties met herkomst `aangepast` of `verwijderd`, en vakanties zonder verschil.
+        ongeldig:
+          type: integer
+    LezenMislukt:
+      type: object
+      additionalProperties: false
+      required: [reden]
+      properties:
+        reden:
+          type: string
+          enum: [site_onbereikbaar, site_geweigerd, site_onleesbaar, site_leeg]
     Fout:
       type: object
       additionalProperties: false
@@ -105,6 +242,14 @@ components:
             $ref: "#/components/schemas/Fout"
     TeGroot:
       description: De body is groter dan 2 MB. Traefik weigert een body vanaf 3 MB zelf, met platte tekst.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Fout"
+    OngeldigeInvoer:
+      description: >-
+        De vorm klopt niet: geen JSON-object met precies de verwachte velden, een ongeldig schooljaar, geen of meer
+        dan 100 vakanties, een onbekende bron of een reden buiten de lijst. De reden staat niet in het antwoord.
       content:
         application/json:
           schema:

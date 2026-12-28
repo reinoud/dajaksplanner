@@ -29,7 +29,9 @@ def registreer(app):
     """Zet de API op in de app van de container `api`: koppen, foutantwoorden en de blueprint."""
     # Traefik is de enige vertrouwde proxy en zet het clientadres in X-Forwarded-For (ADR-013).
     app.wsgi_app = ProxyFix(app.wsgi_app, x_for=app.config["PROXY_HOPS"])
-    # Ook een body zonder Content-Length (chunked) stopt op 2 MB zodra een route hem leest.
+    # Een body zonder Content-Length (chunked; Gunicorn zet wsgi.input_terminated) kapt Werkzeug 3.1 hiermee stil
+    # af op 2 MiB: `request.get_data()` geeft dan een afgekapte body zonder fout. Lees een body dus met
+    # `lees_body()`, dat 413 geeft zodra zo'n body de grens haalt.
     app.config["MAX_CONTENT_LENGTH"] = MAX_BODY
 
     @app.before_request
@@ -41,9 +43,9 @@ def registreer(app):
         if not hmac.compare_digest(gegeven, app.config["API_PROXY_GEHEIM"].encode()):
             abort(404)
         # Flask leest een body pas als een route hem vraagt, dus de kop beslist hier.
-        # shortcut: een body zonder Content-Length (chunked) telt niet; Traefik buffert elke body en zet
-        # naar verwachting de lengte (niet in tests/proxy getoetst), en zonder Traefik komt niets voorbij de proxykop. Een route die een body leest (M3-03,
-        # M3-05) begrenst zelf als dat verandert.
+        # shortcut: een body zonder Content-Length (chunked) telt hier niet, want de lengte is niet bekend. `lees_body()`
+        # vangt hem in de route; een route die de body op een andere manier leest, ziet een afgekapte body. Traefik
+        # buffert elke body en zet naar verwachting de lengte (niet in tests/proxy getoetst).
         if request.content_length is not None and request.content_length > MAX_BODY:
             abort(413)
 
@@ -62,8 +64,23 @@ def registreer(app):
     app.register_blueprint(bp)
 
 
+def lees_body():
+    """De body van het verzoek als bytes, of 413 als hij groter is dan MAX_BODY.
+
+    Met een Content-Length begrenst `registreer` hem al. Zonder (chunked) kapt Werkzeug hem stil af op MAX_BODY; een
+    body die de grens haalt, is dan te groot of precies even groot, en dat is niet te onderscheiden: 413.
+    """
+    data = request.get_data()
+    if request.content_length is None and len(data) >= MAX_BODY:
+        abort(413)
+    return data
+
+
 def token_vereist(recht=None):
     """Decorator: een geldig robottoken, met `recht` als het endpoint er een vraagt (ADR-005).
+
+    `recht` mag ook een functie van de padargumenten zijn die het recht geeft (of None: elk geldig token), voor
+    een route als `/bronnen/<bron>/lezen-mislukt` waar het recht bij de bron hoort.
 
     Een weigering geeft 401 (onbekend, verlopen, ingetrokken of een adres buiten de whitelist) of 403
     (het recht ontbreekt), zonder de reden, en een logregel `api.geweigerd`. Een geldig token zet
@@ -76,7 +93,9 @@ def token_vereist(recht=None):
             kop = request.headers.get("Authorization", "")
             waarde = kop[7:] if kop[:7].lower() == "bearer " else ""
             nu = accounts.nu()
-            token, reden = tokens.controleer(waarde, request.remote_addr, recht, nu)
+            token, reden = tokens.controleer(
+                waarde, request.remote_addr, recht(**kwargs) if callable(recht) else recht, nu
+            )
             if reden:
                 actor = log.Actor("token", token.id, token.naam) if token else ONBEKEND
                 log.schrijf(
@@ -106,3 +125,7 @@ def ik():
         "rechten": token.rechten,
         "verloopt_op": token.verloopt_op.isoformat(),
     }
+
+
+# De routes van de kalenderbronnen horen bij deze blueprint; onderaan, want ze importeren `bp` en `token_vereist`.
+from app.api import bronnen  # noqa: F401
