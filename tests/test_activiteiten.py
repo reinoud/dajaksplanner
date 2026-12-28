@@ -878,7 +878,8 @@ def test_een_verwijderde_vakantie_of_evenement_geeft_geen_waarschuwing(wies, kee
 
     html = wies.get(f"/activiteiten/{activiteit_id}").text
 
-    assert "W1" not in html and "W6" not in html
+    # "Waarschuwing W1" en geen "W1": een CSRF-token in de HTML bevat "W1" of "W6" bij ongeveer 1 op 100 pagina's.
+    assert "Waarschuwing W1" not in html and "Waarschuwing W6" not in html
     # Een verwijderde vakantie telt ook niet als bekende vakantie: W7 meldt dat er geen zijn.
     assert "Waarschuwing W7" in html and "Er zijn nog geen vakanties bekend." in html
 
@@ -940,7 +941,7 @@ def test_een_vaste_activiteit_die_niet_overslaat_krijgt_geen_w6_maar_een_gewijzi
     zet_vakantie(eigenaar, "Voorjaarspauze", (datum).isoformat(), datum.isoformat())
     pad = f"/activiteiten/{idee_id}"
 
-    assert "W6" not in wies.get(pad).text
+    assert "Waarschuwing W6" not in wies.get(pad).text
 
     post(wies, f"{pad}/opslaan", formulier_van(web_rol, idee_id, naam="Aangepast"), pad)
     assert "Waarschuwing W6" in wies.get(pad).text
