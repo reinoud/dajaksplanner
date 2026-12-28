@@ -78,12 +78,54 @@ paths:
           $ref: "#/components/responses/OngeldigeInvoer"
         "429":
           $ref: "#/components/responses/TeVaak"
+  /bronnen/evenementen:
+    put:
+      operationId: evenementenImporteren
+      summary: Neemt de evenementen van Uit Dordrecht over
+      description: >-
+        Vraagt het recht `evenementen:importeren`. Werkt als de import van vakanties: nieuw toevoegen, een
+        evenement met herkomst `import` bijwerken als naam, `van` of `tot` veranderde, de rest overslaan; hij
+        verwijdert niets. De sleutel is `uitdordrecht:<bron_id>`. Een nieuw evenement telt als zeker. Een rij
+        met een ongeldige vorm, een `bron_id` die geen positief geheel getal is, een datum in een andere vorm
+        dan JJJJ-MM-DD, `van` na `tot`, een lege naam, een naam van meer dan 100 tekens of een `bron_id` die
+        al eerder in de aanroep stond, telt als ongeldig; de andere rijen gaan door. Het resultaat staat als
+        run in `taakrun` (taak `lezen_uitdordrecht`). Een lege lijst is een geslaagde lezing: 200 met alle
+        aantallen 0 en een run. Een body zonder lengte (chunked) van 2 MiB of meer
+        geeft 413.
+      security:
+        - robottoken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EvenementenImport"
+      responses:
+        "200":
+          description: De evenementen zijn verwerkt.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Aantallen"
+        "401":
+          $ref: "#/components/responses/NietGeautoriseerd"
+        "403":
+          $ref: "#/components/responses/Verboden"
+        "404":
+          $ref: "#/components/responses/NietGevonden"
+        "413":
+          $ref: "#/components/responses/TeGroot"
+        "422":
+          $ref: "#/components/responses/OngeldigeInvoer"
+        "429":
+          $ref: "#/components/responses/TeVaak"
   /bronnen/{bron}/lezen-mislukt:
     post:
       operationId: lezenMislukt
       summary: Meldt dat de lezing van een bron mislukte
       description: >-
-        Vraagt het recht van de bron (`rijksoverheid`: `vakanties:importeren`). Legt een run met status
+        Vraagt het recht van de bron (`rijksoverheid`: `vakanties:importeren`, `uitdordrecht`:
+        `evenementen:importeren`). Legt een run met status
         `mislukt` en de reden vast in `taakrun`; `/status` toont hem. De reden is er een uit de vaste lijst
         van ADR-012. Een onbekende bron of reden geeft 422; een onbekende bron geeft dat voor elk geldig token.
       security:
@@ -94,7 +136,7 @@ paths:
           required: true
           schema:
             type: string
-            enum: [rijksoverheid]
+            enum: [rijksoverheid, uitdordrecht]
       requestBody:
         required: true
         content:
@@ -180,6 +222,35 @@ components:
                 type: string
                 format: date
                 description: Inclusief.
+    EvenementenImport:
+      type: object
+      additionalProperties: false
+      required: [evenementen]
+      properties:
+        evenementen:
+          type: array
+          minItems: 0
+          maxItems: 1000
+          items:
+            type: object
+            additionalProperties: false
+            required: [bron_id, naam, van, tot]
+            properties:
+              bron_id:
+                type: integer
+                minimum: 1
+                description: Het id van het evenement op Uit Dordrecht.
+              naam:
+                type: string
+                maxLength: 100
+                description: Platte tekst; de pagina's coderen hem bij het tonen.
+              van:
+                type: string
+                format: date
+              tot:
+                type: string
+                format: date
+                description: Inclusief.
     Aantallen:
       type: object
       additionalProperties: false
@@ -191,10 +262,10 @@ components:
           type: integer
         bijgewerkt:
           type: integer
-          description: Gelezen vakanties waarvan naam, `van` of `tot` echt veranderde.
+          description: Gelezen rijen waarvan naam, `van` of `tot` echt veranderde.
         overgeslagen:
           type: integer
-          description: Vakanties met herkomst `aangepast` of `verwijderd`, en vakanties zonder verschil.
+          description: Rijen met herkomst `aangepast` of `verwijderd`, en rijen zonder verschil.
         ongeldig:
           type: integer
     LezenMislukt:

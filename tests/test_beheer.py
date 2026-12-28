@@ -138,6 +138,7 @@ def test_status_en_status_json_komen_uit_dezelfde_functie(web_rol, maak_account,
         "hartslag",
         "laatste_opschoning",
         "laatste_lezing_vakanties",
+        "laatste_lezing_evenementen",
         "concepten_ingeschakeld",
         "robottokens",
         "waarschuwingen",
@@ -476,3 +477,19 @@ def test_de_statuspagina_toont_de_lezing_van_de_vakanties_als_planner_web(
     assert "Laatste lezing vakanties" in html
     assert "reden site_geweigerd" in html
     assert "De laatste lezing van de vakanties is mislukt (site_geweigerd)." in html
+
+
+def test_de_statuspagina_toont_beide_lezingen_met_een_eigen_waarschuwing(
+    web_rol, worker_app, maak_account, klok
+):
+    """M3-05: de evenementen hebben een eigen taak en regel; de vakanties zijn nog niet gelezen."""
+    client = inloggen_als(web_rol, maak_account, klok, "Bram", "beheerder")
+    zet_run(worker_app, "lezen_uitdordrecht", "mislukt", klok.tijd, foutmelding="site_leeg")
+
+    html = client.get("/status").text
+
+    assert "Laatste lezing vakanties</th>\n          <td>Nog niet gelezen" in html
+    assert "Laatste lezing evenementen" in html
+    assert "reden site_leeg" in html
+    assert "De laatste lezing van de evenementen is mislukt (site_leeg)." in html
+    assert "lezing van de vakanties is mislukt" not in html

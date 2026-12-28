@@ -9,13 +9,13 @@ papier ("activiteit lezen, aanmaken en bijwerken"); de database volgt dat nu voo
 Downgrade: het recht gaat terug; de rechten van 0013 (wie en reden) blijven.
 
 Revision ID: 0017
-Revises: 0015 (wordt 0016 zodra M3-05 gemerged is)
+Revises: 0016
 """
 
 from alembic import op
 
 revision = "0017"
-down_revision = "0015"
+down_revision = "0016"
 branch_labels = None
 depends_on = None
 

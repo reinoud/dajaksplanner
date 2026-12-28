@@ -1,4 +1,5 @@
-"""De routes van de kalenderbronnen (ADR-017): de import van vakanties en het melden van een mislukte lezing.
+"""De routes van de kalenderbronnen (ADR-017): de import van vakanties en evenementen, en het melden van een
+mislukte lezing.
 
 Staat buiten `app/domein`: de import schrijft geen logregel per rij (ADR-006, ADR-017, besluit van de regie);
 wat hij verandert, staat als aantallen in `taakrun`. De waarden komen van buiten en zijn niet te vertrouwen:
@@ -16,15 +17,20 @@ from sqlalchemy.dialects.postgresql import insert
 
 from app.api import bp, lees_body, token_vereist
 from app.domein import accounts
-from app.models import Taakrun, Vakantie, db
+from app.models import Evenement, Taakrun, Vakantie, db
 
 MAX_VAKANTIES = 100  # per aanroep, dus per schooljaar (ADR-017)
-MAX_NAAM = 100
+MAX_EVENEMENTEN = 1000  # per aanroep (ADR-017)
+MAX_NAAM = 100  # de lengte van de kolom `naam` bij vakantie en evenement
+MAX_BRON_ID = 2**63 - 1  # een id van WordPress is een bigint
 MAX_SLEUTEL = 200  # kolomtype van bron_sleutel
 SCHOOLJAAR = re.compile(r"[0-9]{4}-[0-9]{4}")
 DATUM = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
-# Per bron: het recht en de taak in `taakrun`. M3-05 voegt `uitdordrecht` toe.
-BRONNEN = {"rijksoverheid": ("vakanties:importeren", "lezen_rijksoverheid")}
+# Per bron: het recht en de taak in `taakrun`.
+BRONNEN = {
+    "rijksoverheid": ("vakanties:importeren", "lezen_rijksoverheid"),
+    "uitdordrecht": ("evenementen:importeren", "lezen_uitdordrecht"),
+}
 REDENEN = ("site_onbereikbaar", "site_geweigerd", "site_onleesbaar", "site_leeg")  # ADR-012
 
 
@@ -47,26 +53,47 @@ def _datum(waarde):
     return None
 
 
-def _vakantie(rij, schooljaar):
-    """(sleutel, naam, van, tot) van een geldige rij, anders None."""
-    if not isinstance(rij, dict) or set(rij) != {"naam", "van", "tot"}:
+def _periode(rij, velden):
+    """(naam, van, tot) van een rij met precies deze velden, gestript, of None."""
+    if not isinstance(rij, dict) or set(rij) != velden:
         return None
     naam, van, tot = rij["naam"], _datum(rij["van"]), _datum(rij["tot"])
     if not isinstance(naam, str) or not van or not tot or van > tot:
         return None
     naam = naam.strip()
-    sleutel = f"{schooljaar}:{naam.lower()}"  # ADR-017: schooljaar plus naam in kleine letters
-    if not naam.isprintable() or not 1 <= len(naam) <= MAX_NAAM or len(sleutel) > MAX_SLEUTEL:
+    if not naam.isprintable() or not 1 <= len(naam) <= MAX_NAAM:
         return None
-    return sleutel, naam, van, tot
+    return naam, van, tot
 
 
-def _bestaand(sleutels):
+def _vakantie(rij, schooljaar):
+    """(sleutel, naam, van, tot) van een geldige rij, anders None."""
+    gelezen = _periode(rij, {"naam", "van", "tot"})
+    if gelezen is None:
+        return None
+    sleutel = (
+        f"{schooljaar}:{gelezen[0].lower()}"  # ADR-017: schooljaar plus naam in kleine letters
+    )
+    return None if len(sleutel) > MAX_SLEUTEL else (sleutel, *gelezen)
+
+
+def _evenement(rij):
+    """(sleutel, naam, van, tot) van een geldige rij, anders None. De sleutel is `uitdordrecht:<bron_id>`."""
+    gelezen = _periode(rij, {"bron_id", "naam", "van", "tot"})
+    if gelezen is None:
+        return None
+    bron_id = rij["bron_id"]
+    if type(bron_id) is not int or not 1 <= bron_id <= MAX_BRON_ID:  # ook geen bool of tekst
+        return None
+    return (f"uitdordrecht:{bron_id}", *gelezen)
+
+
+def _bestaand(model, sleutels):
     """De rijen met deze sleutels, per sleutel."""
     rijen = db.session.execute(
-        select(
-            Vakantie.bron_sleutel, Vakantie.herkomst, Vakantie.naam, Vakantie.van, Vakantie.tot
-        ).where(Vakantie.bron_sleutel.in_(sleutels))
+        select(model.bron_sleutel, model.herkomst, model.naam, model.van, model.tot).where(
+            model.bron_sleutel.in_(sleutels)
+        )
     )
     return {r.bron_sleutel: r for r in rijen}
 
@@ -106,6 +133,34 @@ def vakanties_importeren():
     ):
         abort(422)
 
+    return _importeer(Vakantie, lijst, lambda rij: _vakantie(rij, schooljaar), "rijksoverheid")
+
+
+@bp.put("/bronnen/evenementen")
+@token_vereist("evenementen:importeren")
+def evenementen_importeren():
+    """Neemt de evenementen van Uit Dordrecht over, op dezelfde manier als de vakanties.
+
+    Een nieuw evenement telt als zeker (de standaardwaarde van de kolom). Een dubbele `bron_id` in één aanroep:
+    de eerste telt, de tweede is ongeldig. Een lege lijst is een geslaagde lezing met nul aantallen (ADR-017:
+    geen evenementen is geen storing).
+    """
+    invoer = _json()
+    if not isinstance(invoer, dict) or set(invoer) != {"evenementen"}:
+        abort(422)
+    lijst = invoer["evenementen"]
+    if not isinstance(lijst, list) or len(lijst) > MAX_EVENEMENTEN:
+        abort(422)
+    return _importeer(Evenement, lijst, _evenement, "uitdordrecht")
+
+
+def _importeer(model, lijst, lees_rij, bron):
+    """Nieuw toevoegen, een gelezen rij bijwerken, de rest overslaan; de aantallen als run in `taakrun`.
+
+    Een rij met herkomst `hand`, `aangepast` of `verwijderd` raakt de import niet. Een rij zonder verschil
+    telt als overgeslagen: `bijgewerkt` is wat echt veranderde. `lees_rij` geeft (sleutel, naam, van, tot)
+    of None.
+    """
     tellers = {
         "ontvangen": len(lijst),
         "nieuw": 0,
@@ -115,37 +170,37 @@ def vakanties_importeren():
     }
     geldig = {}
     for rij in lijst:
-        gelezen = _vakantie(rij, schooljaar)
+        gelezen = lees_rij(rij)
         if gelezen is None or gelezen[0] in geldig:  # een tweede met dezelfde sleutel is ongeldig
             tellers["ongeldig"] += 1
         else:
             geldig[gelezen[0]] = gelezen[1:]
 
-    bestaand = _bestaand(list(geldig))
+    bestaand = _bestaand(model, list(geldig))
     for sleutel, (naam, van, tot) in geldig.items():
         oud = bestaand.get(sleutel)
         if oud is None:
             gelukt = db.session.execute(
-                insert(Vakantie)
+                insert(model)
                 .values(naam=naam, van=van, tot=tot, herkomst="import", bron_sleutel=sleutel)
                 .on_conflict_do_nothing(index_elements=["bron_sleutel"])
-                .returning(Vakantie.bron_sleutel)
+                .returning(model.bron_sleutel)
             ).first()
             soort = "nieuw"
         elif oud.herkomst == "import" and (oud.naam, oud.van, oud.tot) != (naam, van, tot):
             # Het WHERE herhaalt de herkomst: een bewerker die tussen lezen en schrijven wijzigt, wint.
             gelukt = db.session.execute(
-                update(Vakantie)
-                .where(Vakantie.bron_sleutel == sleutel, Vakantie.herkomst == "import")
+                update(model)
+                .where(model.bron_sleutel == sleutel, model.herkomst == "import")
                 .values(naam=naam, van=van, tot=tot)
-                .returning(Vakantie.bron_sleutel)
+                .returning(model.bron_sleutel)
             ).first()
             soort = "bijgewerkt"
         else:
             gelukt = None
         tellers[soort if gelukt else "overgeslagen"] += 1
 
-    _taakrun(BRONNEN["rijksoverheid"][1], "geslaagd", tellers)
+    _taakrun(BRONNEN[bron][1], "geslaagd", tellers)
     db.session.commit()
     return tellers
 

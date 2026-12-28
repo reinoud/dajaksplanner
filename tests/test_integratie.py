@@ -668,9 +668,6 @@ def test_de_standaardinstellingen_zijn_die_van_adr_009():
         pytest.param({"BRON_URL": "https://x.invalid"}, id="BRON ontbreekt"),
         pytest.param({"BRON": NEPGEHEIM, "BRON_URL": "https://x.invalid"}, id="onbekende bron"),
         pytest.param(
-            {"BRON": "uitdordrecht", "BRON_URL": "https://x.invalid"}, id="bron van M3-05"
-        ),
-        pytest.param(
             {"BRON": "rijksoverheid", "BRON_URL": "https://x.invalid", "LEES_INTERVAL": NEPGEHEIM},
             id="geen getal",
         ),
