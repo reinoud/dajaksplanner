@@ -1,8 +1,8 @@
 # ADR-012 Integratiecontainer WordPress
 
-**Status:** Voorstel, 2026-12-23
+**Status:** Voorstel, 2026-12-23. Deels vastgesteld op 2026-12-28 (milestone 3, V3): het eigen image zonder applicatiecode, de **Grenzen** en de **Testopstelling**, voor zover ADR-017 ze overneemt. De rest wordt vastgesteld bij de start van milestone 4
 **Datum:** 2026-12-23
-**Versie:** v1.3.0
+**Versie:** v1.4.0
 **Bron:** afgeleid van botenloodsbeheer ADR-012 v1.14.0; besluiten van de stakeholder van 2026-12-23; lessen uit het prototype
 
 ## Context
@@ -93,3 +93,4 @@ Daarna volgt alleen lezen op dajaks.nl, dan één proefconcept dat na de proef m
 | v1.1.0 | 2026-12-23 | Concept na 30 dagen: waarschuwing en terugzetten met de hand (besluit 2026-12-23), open vraag 1 vervalt; `BRON` voor hetzelfde image in ADR-017 |
 | v1.2.0 | 2026-12-23 | Opdracht per les bij cursus en training, met `wp_id` en tijden per opdracht; wekelijkse tochten met alleen `clubtochten` (besluiten 2026-12-23), open vraag 2 beantwoord; open vragen 3 en 4 |
 | v1.3.0 | 2026-12-23 | Categorie `clubtochten` bevestigd en toevoeging "les 2 van 4" in de titel (besluiten 2026-12-23); open vragen 3 en 4 vervallen |
+| v1.4.0 | 2026-12-28 | Deels vastgesteld: image, grenzen en testopstelling voor ADR-017 (milestone 3, V3) |

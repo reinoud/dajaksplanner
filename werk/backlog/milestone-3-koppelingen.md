@@ -1,10 +1,10 @@
 # Backlog milestone 3: koppelingen
 
 **Project:** Dajaks jaarplanner
-**Versie:** v0.1.0
+**Versie:** v0.2.0
 **Datum:** 2026-12-28
 **Opgesteld door:** apex
-**Status:** voorstel, nog niet afgestemd
+**Status:** afgestemd met de stakeholder op 2026-12-28; issues in GitHub-milestone M3
 
 ## 1. Doel en definition of done
 
@@ -25,7 +25,7 @@ De milestone is af als:
 ## 2. Uitgangspunten
 
 - Rollen volgens ADR-015: beheerder Bram, bewerker Wies, kijker Kees. Omvang volgens overlay §3.
-- ADR-005 en ADR-012 hebben status Voorstel. Een story die erop steunt, is geblokkeerd tot V2 en V3 beantwoord zijn. ADR-002, 006, 009, 010, 013, 015, 016 en 017 zijn vastgesteld.
+- ADR-005 is vastgesteld op 2026-12-28 (V2). Van ADR-012 zijn het image, de grenzen en de testopstelling vastgesteld (V3); de rest volgt bij milestone 4. ADR-002, 006, 009, 010, 013, 015, 016 en 017 zijn vastgesteld. Foundation verwerkt V5 in ADR-016 vóór de bouw van M3-06, en legt de inhoud van het dashboard (V4) vast in een ADR vóór M3-09.
 - Al gebouwd: `vakantie` en `evenement` met `herkomst` en `bron_sleutel`, `taakrun`, `/status`, recente inlog, de waarschuwingen in `app/planregels/`, de Traefik-labels voor `voorkant` en `tests/proxy/`.
 - Niet gebouwd: `app/api/`, de rol `planner_api`, het netwerk `koppeling`, het entrypoint `intern`, een integratie-image en de testopstelling met The Events Calendar.
 - Elke nieuwe tabel krijgt een model en een migratie met rechten per rol, getoetst als die rol.
@@ -36,11 +36,11 @@ De milestone is af als:
 
 Twee lijnen: de koppeling (M3-01 tot en met M3-05, M3-10, M3-11) en de planfuncties (M3-06 tot en met M3-09). Het issuenummer komt na akkoord achter het ID.
 
-### M3-01 Robottokens
+### M3-01 Robottokens (#89)
 
 **Label:** `feature` · **Aegis:** ja (tokens)
 **Story:** Als beheerder wil ik per integratiecontainer een robottoken maken, bekijken en intrekken, zodat elke container alleen zijn eigen recht heeft.
-**ADR's:** 005 (`ADR-005-tokens.md`, Voorstel), 015, 006, 010 (`ADR-010-status-en-health.md`), 001 (`ADR-001-inloggen.md`)
+**ADR's:** 005 (`ADR-005-tokens.md`), 015, 006, 010 (`ADR-010-status-en-health.md`), 001 (`ADR-001-inloggen.md`)
 
 | # | Gegeven | Wanneer | Dan |
 |---|---------|---------|-----|
@@ -52,7 +52,7 @@ Twee lijnen: de koppeling (M3-01 tot en met M3-05, M3-10, M3-11) en de planfunct
 
 **Tabellen en rollen:** nieuw `robottoken`; beheerder. `planner_web` mag lezen en intrekken.
 
-### M3-02 Container `api` achter het entrypoint `intern`
+### M3-02 Container `api` achter het entrypoint `intern` (#90)
 
 **Label:** `feature` · **Aegis:** ja (API, externe invoer)
 **Story:** Als beheerder wil ik een aparte container `api` die alleen via het interne entrypoint van Traefik bereikbaar is, zodat een integratiecontainer de planner aanroept zonder `web` of de database te raken.
@@ -69,7 +69,7 @@ Twee lijnen: de koppeling (M3-01 tot en met M3-05, M3-10, M3-11) en de planfunct
 **Tabellen en rollen:** nieuwe databaserol `planner_api` met alleen de rechten die M3-01, M3-03 en M3-05 nodig hebben; compose met `api`, `koppeling` (`KOPPELNET`) en `intern` in `compose.dev.yml`.
 **Verschil met ADR-012:** daar krijgt `planner_api` ook rechten op activiteiten en keuzelijsten. Die komen met milestone 4.
 
-### M3-03 Vakanties van de rijksoverheid
+### M3-03 Vakanties van de rijksoverheid (#91)
 
 **Label:** `feature` · **Aegis:** ja (externe invoer)
 **Story:** Als bewerker wil ik dat de planner de schoolvakanties van regio midden zelf leest, zodat ik ze niet hoef in te typen.
@@ -100,7 +100,7 @@ Twee lijnen: de koppeling (M3-01 tot en met M3-05, M3-10, M3-11) en de planfunct
 
 **Ontwerppunt voor foundation, vóór de bouw:** waar de herrekening draait. Apex adviseert de taak `ideeen` na een gewijzigde vakantie; dan heeft `planner_api` geen recht op `activiteit` nodig.
 
-### M3-05 Evenementen van Uit Dordrecht
+### M3-05 Evenementen van Uit Dordrecht (#92)
 
 **Label:** `feature` · **Aegis:** ja (externe invoer)
 **Story:** Als bewerker wil ik dat festivals, braderieën en dorpsfeesten vanzelf binnenkomen, zodat W1 een botsing met de open dag toont.
@@ -116,7 +116,7 @@ Twee lijnen: de koppeling (M3-01 tot en met M3-05, M3-10, M3-11) en de planfunct
 
 **Tabellen en rollen:** `evenement`, `taakrun`.
 
-### M3-06 Andere datum
+### M3-06 Andere datum (#93)
 
 **Label:** `feature` · **Aegis:** nee
 **Story:** Als bewerker wil ik bij een idee drie andere datums met een reden zien, zodat ik snel een datum zonder botsing kies.
@@ -133,7 +133,7 @@ Twee lijnen: de koppeling (M3-01 tot en met M3-05, M3-10, M3-11) en de planfunct
 
 **Tabellen en rollen:** `activiteit`, `logregel`; bewerker en beheerder. Unittests in `planregels` voor elk jaar in de kalender.
 
-### M3-07 Dit jaar niet en toch plannen
+### M3-07 Dit jaar niet en toch plannen (#94)
 
 **Label:** `feature` · **Aegis:** nee
 **Story:** Als bewerker wil ik een idee voor dit jaar laten vallen en later terughalen, zodat de kalender toont wat we echt overwegen.
@@ -150,7 +150,7 @@ Twee lijnen: de koppeling (M3-01 tot en met M3-05, M3-10, M3-11) en de planfunct
 "Vrij" leest apex als: voldoet aan de voorwaarden van een voorstel uit M3-06.
 **Tabellen en rollen:** `activiteit`, `logregel`. Wie koos is een accountnaam; foundation kiest log of kolom, en noemt de opschoning (ADR-006).
 
-### M3-08 Waarschuwing tijdens het invullen
+### M3-08 Waarschuwing tijdens het invullen (#95)
 
 **Label:** `feature` · **Aegis:** nee
 **Story:** Als bewerker wil ik een waarschuwing zien zodra ik datum of tijd invul, zodat ik niet eerst hoef te verzenden.
@@ -166,11 +166,11 @@ Twee lijnen: de koppeling (M3-01 tot en met M3-05, M3-10, M3-11) en de planfunct
 
 **Tabellen en rollen:** leest alleen; route in `BEWERKER_TOEGESTAAN`.
 
-### M3-09 Dashboard
+### M3-09 Dashboard (#96)
 
 **Label:** `feature` · **Aegis:** nee
 **Story:** Als kijker of bewerker wil ik op één pagina zien wat aandacht vraagt, zodat ik niet de hele kalender doorloop.
-**ADR's:** 002, 015, 016. Geen ADR beschrijft de inhoud; geblokkeerd op V4. De criteria volgen de aanbeveling.
+**ADR's:** 002, 015, 016. De inhoud volgt besluit V4; foundation legt hem vóór de bouw vast in een ADR.
 
 | # | Gegeven | Wanneer | Dan |
 |---|---------|---------|-----|
@@ -180,7 +180,7 @@ Twee lijnen: de koppeling (M3-01 tot en met M3-05, M3-10, M3-11) en de planfunct
 
 **Tabellen en rollen:** leest alleen; alle rollen.
 
-### M3-10 Beoordeling van tokens en API door een mens
+### M3-10 Beoordeling van tokens en API door een mens (#97)
 
 **Label:** `taak` · **Aegis:** nee (de stakeholder beoordeelt)
 **Story:** Als stakeholder wil ik tokens en API zelf nalopen, zodat de API niet live gaat op alleen agentreviews.
@@ -192,7 +192,7 @@ Twee lijnen: de koppeling (M3-01 tot en met M3-05, M3-10, M3-11) en de planfunct
 | 2 | De route | De stakeholder loopt hem lokaal na | De uitkomst staat in het issue |
 | 3 | Een bevinding | Vastleggen | Eigen issue met ernstlabel; `ernst:hoog` opgelost vóór M3-11 |
 
-### M3-11 Uitrol van `api` en de kalenderbronnen
+### M3-11 Uitrol van `api` en de kalenderbronnen (#98)
 
 **Label:** `taak` · **Aegis:** ja (Traefik, tokens op de server)
 **Story:** Als beheerder wil ik `api` en de twee integratiecontainers installeren volgens de beheerdocumentatie, zodat vakanties en evenementen live binnenkomen.
@@ -227,7 +227,7 @@ Elke story raakt `app/rollen.py` en de keten van migraties. Bouwen twee lijnen t
 
 | Onderdeel | Reden | Milestone |
 |-----------|-------|-----------|
-| Lezen van dajaks.nl en keuzelijsten (ADR-012) | ADR-012 is Voorstel; testvolgorde met akkoord per stap | 4 |
+| Lezen van dajaks.nl en keuzelijsten (ADR-012) | ADR-012 is voor dat deel nog Voorstel; testvolgorde met akkoord per stap | 4 |
 | Concepten naar WordPress en **Klaar voor de site** | Volgt op een geslaagde lezing en de proeven P1 tot en met P4 | 4 |
 | Standaardkeuzes, veld organisator met opschoonstap, #48 | De keuzelijsten komen met het lezen van de site | 4 |
 | Eenmalige import van de planning (ADR-016) | Draait na de eerste geslaagde lezing | 4 |
@@ -236,12 +236,12 @@ Elke story raakt `app/rollen.py` en de keten van migraties. Bouwen twee lijnen t
 
 ## 6. Bestaande issues zonder milestone
 
-| Issue | Voorstel | Reden |
+| Issue | Besluit | Reden |
 |-------|----------|-------|
 | #85 Test faalt in de volledige suite | Mee, als eerste | M3 bouwt in twee lijnen; een onbetrouwbare suite kost dan meer |
 | #62 Meldingspagina wijst naar inloggen | Mee | Nieuwe schermen geven nieuwe 403's |
 | #61 Vergrendeling niet zichtbaar | Mee | Apex kiest: "vergrendeld" tonen op Accounts, met de uitleg dat herstellen haar opheft, ook in de handleiding |
-| #60 Pad `/herstel` bestaat niet | Sluiten na correctie | Alleen tekst in ADR-013 en de backlog van M2; de regie corrigeert het nu, buiten M3 |
+| #60 Pad `/herstel` bestaat niet | Gesloten na correctie | ADR-013 v1.4.0 en backlog M2 v0.5.1: het pad bestaat niet, rem en masker dekken het vooraf |
 | #59 Meldroute en alerts | Mee, vóór M3-10 | Met een live API weegt een werkende meldroute zwaarder; de instelling zet de stakeholder aan |
 | #58 Id boven 2^31 geeft 500 | Mee | Klein |
 | #48 Leesrecht `planner_taken` | Later, milestone 4 | Hoort bij de migratie van de organisator |
@@ -251,7 +251,7 @@ Elke story raakt `app/rollen.py` en de keten van migraties. Bouwen twee lijnen t
 
 ## 7. Open vragen voor de stakeholder
 
-| # | Vraag | Aanbeveling apex | Blokkeert |
+| # | Vraag | Aanbeveling apex | Blokkeerde |
 |---|-------|------------------|-----------|
 | V1 | Koppelingen verdelen over twee milestones: M3 API, tokens, kalenderbronnen en planfuncties; M4 WordPress? | Ja. De kalenderbronnen lezen openbare gegevens zonder account; WordPress vraagt een proefconcept op dajaks.nl en akkoord per stap. Zo gaat elk deel apart live | Ja, de omvang |
 | V2 | ADR-005 vaststellen? | Ja, nu ongewijzigd | Ja, M3-01 en verder |
@@ -261,8 +261,11 @@ Elke story raakt `app/rollen.py` en de keten van migraties. Bouwen twee lijnen t
 | V6 | Netwerk `koppeling` en entrypoint `intern` op de gedeelde Traefik, ook gebruikt door botenloodsbeheer | Akkoord, met de proeven van botenloodsbeheer direct na de herstart | Ja, M3-11 |
 | V7 | Release 0.3.0 (kalender als maandraster, #82 en #84) los uitbrengen? | Ja, na het sluiten van #11, vóór M3 | Nee |
 
+**Besluit van de stakeholder, 2026-12-28:** alle aanbevelingen overgenomen, ook het voorstel per issue in §6 en de keuze van apex bij #61.
+
 ## Wijzigingslog
 
 | Versie | Datum | Wijziging |
 |--------|-------|-----------|
 | v0.1.0 | 2026-12-28 | Eerste voorstel |
+| v0.2.0 | 2026-12-28 | Afgestemd: alle aanbevelingen V1 tot en met V7 en het voorstel per issue overgenomen; ADR-005 vastgesteld, ADR-012 deels |

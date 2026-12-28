@@ -2,7 +2,7 @@
 
 **Status:** Vastgesteld, 2026-12-23
 **Datum:** 2026-12-23
-**Versie:** v1.3.0
+**Versie:** v1.4.0
 **Bron:** afgeleid van botenloodsbeheer ADR-013 v1.7.3; besluiten van de stakeholder van 2026-12-23
 
 ## Context
@@ -29,7 +29,7 @@ Op de server is op 2026-12-23 vastgesteld dat `10.207.0.0/24` vrij is.
 | TLS 1.3 en certificaat | `websecure`, `tls.certresolver=${TRAEFIK_CERTRESOLVER}`, `tls.options=modern@file` | `openssl s_client -tls1_2` faalt; `-tls1_3` slaagt |
 | Doorverwijzing van 80 | Router op `web` met `redirectscheme` | `curl -I http://DOMEIN/` geeft 301 of 308 |
 | CSP met `script-src 'self'`, `nosniff`, Referrer-Policy, Permissions-Policy, HSTS, geen serverkop | Middleware `headers` op `web`; op `api` alleen `nosniff` | Koppen aanwezig op `/`, een 404 en een 429 |
-| Rem op inloggen: 30 per minuut per IP, burst 20, alleen POST | Router `Method(POST) && (PathPrefix(/inloggen) \|\| PathPrefix(/uitnodiging) \|\| PathPrefix(/herstel))` | Vanaf de 21e POST 429; GET nooit |
+| Rem op inloggen: 30 per minuut per IP, burst 20, alleen POST | Router `Method(POST) && (PathPrefix(/inloggen) \|\| PathPrefix(/uitnodiging) \|\| PathPrefix(/herstel))`. `/herstel` bestaat nu niet (een herstellink is een `/uitnodiging/<code>`); rem en masker dekken het pad vooraf, zodat een latere herstelroute er niet buiten valt (#60) | Vanaf de 21e POST 429; GET nooit; getoetst op `/inloggen` en `/uitnodiging/<code>` |
 | Rem API: 60 per minuut per token, burst 10; 300 per minuut per IP | Twee middlewares `ratelimit` op de router naar `api` | 12 aanroepen in een seconde: 429 met `Retry-After` |
 | Grootte | Applicatie 2 MB op `api` als JSON-413; Traefik `buffering` 3 MB op `api`, 1 MB op `web` | 2,1 MB: 413 als JSON; 3,5 MB: 413 van Traefik |
 | Publieke router kent `/api/` niet | Regel van `web`: `Host(DOMEIN) && !PathPrefix(/api/)` | `https://DOMEIN/api/v1/ik` geeft 404 |
@@ -72,3 +72,4 @@ Op de server is op 2026-12-23 vastgesteld dat `10.207.0.0/24` vrij is.
 | v1.1.0 | 2026-12-23 | Subnet en `modern@file` vastgesteld (2026-12-23), open vragen vervallen; containers van ADR-017 op `koppeling` en `buiten` |
 | v1.2.0 | 2026-12-23 | Vastgesteld door de stakeholder |
 | v1.3.0 | 2026-12-24 | Gecodeerd pad: ook `//` geeft 400, zodat de rem niet afhangt van de padnormalisatie van Traefik (review #11) |
+| v1.4.0 | 2026-12-28 | `/herstel` bestaat niet; rem en masker dekken het pad vooraf (#60) |
