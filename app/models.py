@@ -324,6 +324,11 @@ class Activiteit(db.Model):
         CheckConstraint("einddatum >= datum", name="periode"),
         CheckConstraint("volgnummer >= 1", name="volgnummer"),
         CheckConstraint("(begin IS NULL) = (eind IS NULL)", name="tijden"),
+        CheckConstraint(
+            "niet_dit_jaar_op IS NOT NULL OR "
+            "(niet_dit_jaar_door IS NULL AND niet_dit_jaar_reden IS NULL)",
+            name="niet_dit_jaar",
+        ),
         Index("ix_activiteit_datum", "datum"),
     )
 
@@ -345,6 +350,13 @@ class Activiteit(db.Model):
     beschrijving: Mapped[str] = mapped_column(String(2000), server_default="")
     niveau: Mapped[str] = mapped_column(String(100), server_default="")
     eigen_datum: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
+    # Dit jaar niet (M3-07): een gevuld tijdstip haalt het idee uit de kalender. Wie en reden gaan na
+    # 5 jaar weg (ADR-006); het account kan eerder verdwijnen (ON DELETE SET NULL).
+    niet_dit_jaar_op: Mapped[datetime | None] = mapped_column(Tijdstip)
+    niet_dit_jaar_door: Mapped[int | None] = mapped_column(
+        ForeignKey("gebruiker.id", ondelete="SET NULL")
+    )
+    niet_dit_jaar_reden: Mapped[str | None] = mapped_column(String(200))
 
 
 class Robottoken(db.Model):

@@ -26,6 +26,7 @@
       {% if gebruiker %}
       <nav aria-label="Planning">
         <a href="{{ url_for('planning.kalender') }}">Kalender</a>
+        <a href="{{ url_for('planning.mogelijkheden') }}">Mogelijkheden</a>
         {% if gebruiker.rol in ('beheerder', 'bewerker') %}
         <a href="{{ url_for('vaste_activiteiten.lijst') }}">Vaste activiteiten</a>
         <a href="{{ url_for('planning.planningslog') }}">Planningslog</a>

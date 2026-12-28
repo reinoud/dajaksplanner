@@ -17,7 +17,7 @@ PROFIEL = frozenset(
     }
 )
 # De kalender en een activiteit lezen (M2-08): ook de kijker. Wijzigen staat in PLANNING.
-KALENDER = frozenset({"planning.kalender", "planning.activiteit"})
+KALENDER = frozenset({"planning.kalender", "planning.activiteit", "planning.mogelijkheden"})
 KIJKER_TOEGESTAAN = frozenset({"web.start", "inloggen.uitloggen"}) | PROFIEL | KALENDER
 # Vakanties, evenementen en feestdagen (M2-06). De wekelijkse tochten (`gegevens.tocht_*`) staan hier
 # bewust niet: alleen de beheerder, ook voor de lijst. Een feestdag voegt alleen de worker toe.
@@ -34,12 +34,13 @@ VASTE_ACTIVITEITEN = frozenset(
     f"vaste_activiteiten.{actie}" for actie in ("lijst", "toevoegen", "wijzigen", "verwijderen")
 )
 # Activiteiten wijzigen en het planningslog (M2-08), een andere datum kiezen (M3-06: de voorstellen
-# lezen en een datum kiezen zijn twee endpoints): bewerker en beheerder; de kijker niets.
+# lezen en een datum kiezen zijn twee endpoints), dit jaar niet en toch plannen (M3-07): bewerker en
+# beheerder; de kijker niets.
 PLANNING = frozenset(
     f"planning.{naam}"
     for naam in (
         "nieuw", "toevoegen", "opslaan", "andere_datum", "verzet", "status", "verwijderen",
-        "planningslog",
+        "dit_jaar_niet", "toch_plannen", "planningslog",
     )
 )  # fmt: skip
 BEWERKER_TOEGESTAAN = KIJKER_TOEGESTAAN | VASTE_GEGEVENS | VASTE_ACTIVITEITEN | PLANNING

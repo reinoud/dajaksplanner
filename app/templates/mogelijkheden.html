@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% from "_niet_dit_jaar.html" import wie_wanneer %}
+{% block titel %}Mogelijkheden · Dajaks jaarplanner{% endblock %}
+{% block inhoud %}
+<section class="dj-section">
+  <h1 class="dj-section__title">Mogelijkheden</h1>
+  <p>Alle ideeën van vandaag tot 18 maanden vooruit. Een idee dat voor dit jaar niet doorgaat, staat grijs in de lijst en niet in de kalender.</p>
+  {% for melding in meldingen %}
+  <div class="ds-notice ds-notice--success">
+    <span class="ds-notice__mark" aria-hidden="true">&#10003;</span>
+    <p class="ds-notice__body" role="status">{{ melding }}</p>
+  </div>
+  {% endfor %}
+  {% if rijen %}
+  <ul class="pl-kal__lijst">
+    {% for a, naam in rijen %}
+    <li class="pl-kal__regel{% if a.niet_dit_jaar_op %} pl-mogelijk--niet{% endif %}">
+      <span class="pl-kal__dag">{{ a.datum | dag }} {{ a.datum.year }}</span>
+      <a class="pl-kal__naam" href="{{ url_for('planning.activiteit', activiteit_id=a.id) }}">{{ a.naam }}</a>
+      {% if a.niet_dit_jaar_op %}<span class="pl-mogelijk__tekst">{{ wie_wanneer(a, naam) }}</span>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p>Er zijn geen ideeën.</p>
+  {% endif %}
+  <p><a href="{{ url_for('planning.kalender') }}">Naar de kalender</a></p>
+</section>
+{% endblock %}

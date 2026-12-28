@@ -33,6 +33,12 @@ def _reden(plan: Plan, kandidaat: Plan, verschil: int) -> str:
     return f"{dag}, {afstand} {'later' if verschil > 0 else 'eerder'}, {botsing}"
 
 
+def vrij(plan: Plan, context: Context, vanaf: date) -> bool:
+    """Of `plan` aan de voorwaarden van een voorstel voldoet: niet vóór `vanaf`, niet in een vakantie of
+    lang weekend (ook niet als `plan.w6` uit staat) en zonder waarschuwing."""
+    return plan.datum >= vanaf and not waarschuwingen_van(replace(plan, w6=True), context)
+
+
 def voorstellen(plan: Plan, context: Context, vanaf: date) -> list[Voorstel]:
     """Hooguit drie andere begindatums van `plan`, vanaf `vanaf`, binnen zes weken van de oude datum.
 
@@ -49,8 +55,8 @@ def voorstellen(plan: Plan, context: Context, vanaf: date) -> list[Voorstel]:
             continue
         if plan.soort in LESSOORTEN and datum.weekday() != VARIANTEN.get(plan.variant):
             continue
-        kandidaat = replace(plan, datum=datum, einddatum=datum + dagen, w6=True)
-        if not waarschuwingen_van(kandidaat, context):
+        kandidaat = replace(plan, datum=datum, einddatum=datum + dagen)
+        if vrij(kandidaat, context, vanaf):
             gekozen.append((verschil % 7 != 0, abs(verschil), -verschil, kandidaat, verschil))
     gekozen.sort(key=lambda g: g[:3])
     return [Voorstel(k.datum, _reden(plan, k, v)) for *_, k, v in gekozen[:AANTAL_VOORSTELLEN]]

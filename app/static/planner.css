@@ -52,3 +52,9 @@
 .pl-gegevens { display: grid; grid-template-columns: max-content 1fr; gap: var(--space-2) var(--space-4); margin: 0 0 var(--space-4); }
 .pl-gegevens dt { color: var(--ink-muted); font: var(--type-label); }
 .pl-gegevens dd { margin: 0; overflow-wrap: anywhere; }
+
+/* Dit jaar niet (M3-07): grijs in de lijst met mogelijkheden. De tekst "Dit jaar niet, gekozen door ..." draagt de informatie;
+   grijs is niet de enige drager. Tekst --ink-muted tegen --surface haalt 4,5:1 (zie het contrastscript in de terugblik). */
+.pl-mogelijk--niet { padding-inline: var(--space-3); border-left: 4px dashed var(--line-strong); background: var(--surface); color: var(--ink-muted); }
+.pl-mogelijk--niet a { color: var(--ink-muted); }
+.pl-mogelijk__tekst { flex-basis: 100%; font: var(--type-caption); }

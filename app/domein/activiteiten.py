@@ -1,5 +1,6 @@
 """Activiteiten in de kalender (M2-08, ADR-016, ADR-006): een eigen activiteit toevoegen, een idee
-met de hand wijzigen, op klaar zetten en terug, en verwijderen.
+met de hand wijzigen, op klaar zetten en terug, verwijderen, en een idee voor dit jaar laten vallen en
+terughalen (M3-07).
 
 Elke functie die schrijft, commit zelf met haar logregel (acties als letterlijke tekst, zie
 tests/test_log.py). Alleen een activiteit met status `idee` is te wijzigen; `klaar` is alleen te lezen.
@@ -12,7 +13,7 @@ from datetime import timedelta
 
 from sqlalchemy import any_, select
 
-from app.domein import ideeen, log, verzetten
+from app.domein import accounts, ideeen, log, verzetten
 from app.domein.kalender import STATUSSEN
 from app.domein.vaste_activiteiten import (
     MAX_DAGEN,
@@ -170,14 +171,21 @@ def log_van(a, limiet=50):
 def _alleen_idee(a, wat):
     """`Geweigerd` als de activiteit niet de status idee heeft; `wat` is de handeling in de uitleg."""
     if a.status == "idee":
+        _niet_dit_jaar(a, wat)
         return
     status = STATUSSEN[a.status].lower()
     if a.status == "klaar":
         raise Geweigerd(
             f"{a.naam} heeft de status {status} en is alleen te lezen. "
-            f"Zet haar eerst terug naar idee om te {wat}."
+            f"Zet haar eerst terug naar idee om {wat}."
         )
     raise Geweigerd(f"{a.naam} heeft de status {status} en is alleen te lezen: de site is leidend.")
+
+
+def _niet_dit_jaar(a, wat):
+    """`Geweigerd` als het idee dit jaar niet staat: dan is er eerst toch plannen nodig."""
+    if a.niet_dit_jaar_op:
+        raise Geweigerd(f"{a.naam} staat op dit jaar niet. Kies eerst Toch plannen om {wat}.")
 
 
 def toevoegen(actor, invoer):
@@ -199,7 +207,7 @@ def wijzigen(actor, activiteit_id, invoer, meeschuiven=False):
     transactie (`verzetten.schuif_mee`). Geeft de rij en de verschuivingen.
     """
     a = vind(activiteit_id, vergrendel=True)
-    _alleen_idee(a, "wijzigen")
+    _alleen_idee(a, "haar te wijzigen")
     waarden = lees(invoer)
     oude_datum = a.datum
     gegevens = {
@@ -260,6 +268,8 @@ def verzet(actor, activiteit_id, datum, meeschuiven=False):
 def zet_status(actor, activiteit_id, nieuw):
     """Zet een idee op klaar of een activiteit die klaar is terug op idee."""
     a = vind(activiteit_id, vergrendel=True)
+    if nieuw == "klaar":
+        _niet_dit_jaar(a, "haar op klaar te zetten")
     if (a.status, nieuw) not in {("idee", "klaar"), ("klaar", "idee")}:
         raise Geweigerd(
             f"{a.naam} heeft de status {STATUSSEN[a.status].lower()}: "
@@ -278,7 +288,7 @@ def zet_status(actor, activiteit_id, nieuw):
 def verwijderen(actor, activiteit_id):
     """Verwijdert een eigen activiteit met status idee; een idee van een vaste activiteit kan niet weg."""
     a = vind(activiteit_id, vergrendel=True)
-    _alleen_idee(a, "verwijderen")
+    _alleen_idee(a, "haar te verwijderen")
     if not is_eigen(a):
         raise Geweigerd(
             f"{a.naam} is een idee van een vaste activiteit en kan niet weg: de planner stelt haar elk "
@@ -292,3 +302,53 @@ def verwijderen(actor, activiteit_id):
     log.schrijf(actor, "activiteit.verwijderd", verwijzing(a), gegevens)
     db.session.delete(a)
     db.session.commit()
+
+
+def dit_jaar_niet(actor, activiteit_id, reden):
+    """Laat het idee van een vaste activiteit voor dit jaar vallen: weg uit de kalender, met wie, wanneer
+    en een eventuele reden (hooguit 200 tekens) in de kolommen `niet_dit_jaar_*`. Een eigen activiteit
+    kan weg met verwijderen. Het idee houdt zijn sleutel, dus de taak `ideeen` zet er geen tweede naast."""
+    a = vind(activiteit_id, vergrendel=True)
+    _alleen_idee(a, "haar te wijzigen")
+    if is_eigen(a):
+        raise Geweigerd(f"{a.naam} is een eigen activiteit: verwijder haar als ze niet doorgaat.")
+    try:
+        reden = _tekst(reden, 200, False)
+    except ValueError as fout:
+        raise Ongeldig({"reden": f"De reden is niet bruikbaar: {fout}"}) from None
+    a.niet_dit_jaar_op = accounts.nu()
+    a.niet_dit_jaar_door = actor.id
+    a.niet_dit_jaar_reden = reden or None
+    log.schrijf(actor, "activiteit.dit_jaar_niet", verwijzing(a), {"reden": reden})
+    db.session.commit()
+    return a
+
+
+def toch_plannen(actor, activiteit_id):
+    """Haalt een idee dat dit jaar niet staat terug: op de oude datum als die nog vrij is, anders op het
+    eerste voorstel van M3-06 (dan telt het als wijziging met de hand). Zonder voorstel is er `Geweigerd`
+    en verandert er niets. Geeft de rij."""
+    a = vind(activiteit_id, vergrendel=True)
+    if a.status != "idee" or not a.niet_dit_jaar_op:
+        raise Geweigerd(f"{a.naam} staat niet op dit jaar niet.")
+    datum = verzetten.datum_voor_terugkeer(a)
+    if datum is None:
+        raise Geweigerd(
+            "Er is geen datum binnen zes weken zonder vakantie, lang weekend of waarschuwing: "
+            f"{a.naam} blijft op dit jaar niet."
+        )
+    gegevens = {"niet_dit_jaar": {"oud": True, "nieuw": False}}
+    if datum != a.datum:
+        lengte = a.einddatum - a.datum
+        gegevens |= {
+            "datum": {"oud": _json(a.datum), "nieuw": _json(datum)},
+            "einddatum": {"oud": _json(a.einddatum), "nieuw": _json(datum + lengte)},
+        }
+        a.datum, a.einddatum = datum, datum + lengte
+        if not a.eigen_datum:
+            a.eigen_datum = True
+            gegevens["eigen_datum"] = {"oud": False, "nieuw": True}
+    a.niet_dit_jaar_op = a.niet_dit_jaar_door = a.niet_dit_jaar_reden = None
+    log.schrijf(actor, "activiteit.toch_gepland", verwijzing(a), gegevens)
+    db.session.commit()
+    return a
