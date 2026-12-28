@@ -2,7 +2,7 @@
 
 **Status:** Vastgesteld, 2026-12-28
 **Datum:** 2026-12-23
-**Versie:** v1.2.0
+**Versie:** v1.3.0
 **Bron:** afgeleid van botenloodsbeheer ADR-005 v1.7.1; besluiten van de stakeholder van 2026-12-23
 
 ## Context
@@ -22,7 +22,7 @@ De API `/api/v1` bestaat alleen voor de integratiecontainers (ADR-012, ADR-017).
 | `vakanties:importeren` | Schoolvakanties doorgeven, storing melden (ADR-017) |
 | `evenementen:importeren` | Evenementen in de stad doorgeven, storing melden (ADR-017) |
 
-**Geldigheid en whitelist.** `verloopt_op` is verplicht en ligt hooguit 3 jaar na aanmaken; standaard 365 dagen. De IP-whitelist is verplicht, in CIDR, opgeslagen als `cidr[]`, standaard `KOPPELNET`. Een reeks breder dan /8 (IPv4) of /32 (IPv6) wordt geweigerd. Het clientadres komt van Traefik; Flask vertrouwt via `ProxyFix` precies één proxy (`PROXY_HOPS=1`).
+**Geldigheid en whitelist.** `verloopt_op` is verplicht en ligt hooguit 3 jaar na aanmaken; standaard 365 dagen. De IP-whitelist is verplicht, in CIDR, opgeslagen als `cidr[]`, standaard `KOPPELNET`. Een reeks breder dan /8 (IPv4) of /32 (IPv6) wordt geweigerd, net als een IPv6-reeks die `::ffff:0:0/96` overlapt, omdat die IPv4-adressen in IPv6-vorm dekt. Het clientadres komt van Traefik; Flask vertrouwt via `ProxyFix` precies één proxy (`PROXY_HOPS=1`).
 
 **Maken en intrekken.** Alleen met de CLI in `web`: `flask token robot <naam> --recht ... [--whitelist CIDR] [--dagen N]` en `flask token intrekken <naam>`. Een beheerder ziet de tokens op `/tokens` (naam, rechten, whitelist, vervaldatum, laatst gebruikt, nooit waarde of hash) en kan daar intrekken, met recente inlog (ADR-001). Naam, rechten en whitelist zijn niet te wijzigen; vervangen is een nieuw token maken en het oude intrekken.
 
@@ -53,3 +53,4 @@ De API `/api/v1` bestaat alleen voor de integratiecontainers (ADR-012, ADR-017).
 | v1.0.0 | 2026-12-23 | Eerste versie |
 | v1.1.0 | 2026-12-23 | Rechten voor de externe kalenderbronnen (ADR-017) |
 | v1.2.0 | 2026-12-28 | Vastgesteld door de stakeholder, ongewijzigd (milestone 3, V2) |
+| v1.3.0 | 2026-12-28 | Aanvulling: whitelist weigert IPv4-adressen in IPv6-vorm (review aegis op M3-01, #89); verduidelijking, geen nieuw besluit |

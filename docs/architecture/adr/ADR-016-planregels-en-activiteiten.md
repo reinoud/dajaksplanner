@@ -2,7 +2,7 @@
 
 **Status:** Vastgesteld, 2026-12-24
 **Datum:** 2026-12-23
-**Versie:** v1.12.0
+**Versie:** v1.13.0
 **Bron:** nieuw; functioneel ontwerp van de planner, planregels uit de voorbereiding, besluiten van de stakeholder van 2026-12-23
 
 ## Context
@@ -63,9 +63,9 @@ Een idee gaat nooit rechtstreeks naar WordPress. Klaar kan terug naar idee. Een 
 
 Als vangnet geven `IntegrityError` en `StaleDataError` op deze routes 409 met de vraag opnieuw op te slaan, nooit 500. Elke race krijgt een test.
 
-**Andere datum.** Wie een idee niet wil op deze datum, krijgt drie voorstellen met een reden erbij, zoals "zelfde weekdag, een week later, geen botsing". Kandidaten liggen tot zes weken voor of na de oude datum. Ze vallen niet in een vakantie of lang weekend en geven geen waarschuwing. Volgorde: eerst dezelfde weekdag, dan de kleinste afstand, bij gelijke afstand de latere datum. Bij een cursus of training gaan de voorstellen over de begindatum en gelden de voorwaarden voor alle vier lessen. Een eigen datum kiezen kan ook; de waarschuwingen verschijnen dan wel.
+**Andere datum.** Wie een idee niet wil op deze datum, krijgt drie voorstellen met een reden erbij, zoals "zelfde weekdag, een week later, geen botsing". Kandidaten liggen tot zes weken voor of na de oude datum, en niet vóór vandaag. Ze vallen niet in een vakantie of lang weekend en geven geen waarschuwing. Volgorde: eerst dezelfde weekdag, dan de kleinste afstand, bij gelijke afstand de latere datum. Bij een cursus of training gaan de voorstellen over de begindatum en gelden de voorwaarden voor alle vier lessen. Een eigen datum kiezen kan ook; de waarschuwingen verschijnen dan wel.
 
-**Meeschuiven bij `relatief`.** Krijgt het idee van vaste activiteit X een andere datum, via **Andere datum** of in het formulier, en hangt een vaste activiteit met de vorm `relatief` van X af, dan vraagt het formulier of haar ideeën meeschuiven. Het toont een vinkje, standaard uit, met de ideeën die zouden schuiven en hun nieuwe datum. Besluit van de stakeholder, 2026-12-28 (V5). De regel `relatief` zelf blijft rekenen vanaf de berekende datum.
+**Meeschuiven bij `relatief`.** Krijgt het idee van vaste activiteit X een andere datum, via **Andere datum** of in het formulier, en hangt een vaste activiteit met de vorm `relatief` van X af, dan vraagt het formulier of haar ideeën meeschuiven. Het toont een vinkje, standaard uit, met de ideeën die zouden schuiven en hun nieuwe datum. In het formulier is dat een bevestigingsstap: het eerste **Opslaan** met een nieuwe datum slaat niets op en toont de lijst, het tweede slaat op. Besluit van de stakeholder, 2026-12-28 (V5). De regel `relatief` zelf blijft rekenen vanaf de berekende datum.
 
 | Vraag | Keuze |
 |-------|-------|
@@ -143,3 +143,4 @@ Een idee met **dit jaar niet** telt nergens mee. Wekelijkse tochten staan er nie
 | v1.9.0 | 2026-12-24 | W4 van 24 december tot en met 1 januari, W6 voor elke activiteit behalve een vaste die niet overslaat (besluiten stakeholder 2026-12-24, #36); uitleg van week, geschat, W2, W3, W7 en W8 |
 | v1.11.0 | 2026-12-25 | `relatief` ook vanaf het begin van de zomertijd of de wintertijd (besluit stakeholder 2026-12-25, #72) |
 | v1.12.0 | 2026-12-28 | Meeschuiven bij `relatief` (V5) en het dashboard (V4), besluiten stakeholder 2026-12-28; ontwerppunten van foundation voor milestone 3: herrekenen na een vakantie en één slot voor ideeën (M3-04, #46, #47), kolommen voor **dit jaar niet** (M3-07, #94) |
+| v1.13.0 | 2026-12-28 | Aanvulling bij de bouw van M3-06 (#93): een voorstel voor een andere datum ligt niet vóór vandaag; de voorvertoning van het meeschuiven in het formulier is een bevestigingsstap op de server (ADR-002); verduidelijking, geen nieuw besluit |

@@ -1,7 +1,7 @@
 # Backlog milestone 3: koppelingen
 
 **Project:** Dajaks jaarplanner
-**Versie:** v0.2.1
+**Versie:** v0.2.2
 **Datum:** 2026-12-28
 **Opgesteld door:** apex
 **Status:** afgestemd met de stakeholder op 2026-12-28; issues in GitHub-milestone M3
@@ -48,7 +48,7 @@ Twee lijnen: de koppeling (M3-01 tot en met M3-05, M3-10, M3-11) en de planfunct
 | 2 | Bram | `/tokens` openen | Naam, rechten, whitelist, vervaldatum, laatst gebruikt; nooit waarde of hash; Wies en Kees 403 |
 | 3 | Geen recht, `--dagen 1200` of whitelist `0.0.0.0/0` | Maken | Geweigerd met uitleg |
 | 4 | Bram zonder recente inlog | Intrekken op `/tokens` | Eerst opnieuw inloggen; daarna ingetrokken met logregel `token.ingetrokken` |
-| 5 | Een token dat over 30 dagen verloopt | `/status` | Waarschuwing zonder waarde |
+| 5 | Een token dat binnen 31 dagen verloopt (ADR-005, ADR-010) | `/status` | Waarschuwing zonder waarde |
 
 **Tabellen en rollen:** nieuw `robottoken`; beheerder. `planner_web` mag lezen en intrekken.
 
@@ -270,3 +270,4 @@ Elke story raakt `app/rollen.py` en de keten van migraties. Bouwen twee lijnen t
 | v0.1.0 | 2026-12-28 | Eerste voorstel |
 | v0.2.0 | 2026-12-28 | Afgestemd: alle aanbevelingen V1 tot en met V7 en het voorstel per issue overgenomen; ADR-005 vastgesteld, ADR-012 deels |
 | v0.2.1 | 2026-12-28 | Ontwerppunten van foundation verwerkt (ADR-016 v1.12.0): M3-04 criterium 1 met het moment van herrekenen, verwijzingen bij M3-06, M3-07 en M3-09 |
+| v0.2.2 | 2026-12-28 | M3-01 criterium 5: binnen 31 dagen, zoals ADR-005 en ADR-010 (bouw #89) |
