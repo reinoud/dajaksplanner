@@ -77,6 +77,7 @@ services:
       TOTP_SLEUTEL: ${TOTP_SLEUTEL:?TOTP_SLEUTEL ontbreekt in .env}
       CONCEPTEN_INGESCHAKELD: ${CONCEPTEN_INGESCHAKELD:-uit}
       PROXY_HOPS: ${PROXY_HOPS:-1}
+      KOPPELNET: ${KOPPELNET:-10.207.0.0/24}
     networks: [achterkant, voorkant]
     # ADR-013: routers en middlewares voor de gedeelde Traefik. Elke router noemt zijn entrypoint.
     # De CSP laat geen inline script of style toe (ADR-002).

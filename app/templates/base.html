@@ -35,6 +35,7 @@
       {% if gebruiker and gebruiker.rol == 'beheerder' %}
       <nav aria-label="Beheer">
         <a href="{{ url_for('gebruikers.lijst') }}">Accounts</a>
+        <a href="{{ url_for('tokens.lijst') }}">Tokens</a>
         <a href="{{ url_for('beheer.technisch_log') }}">Log</a>
         <a href="{{ url_for('beheer.status') }}">Status</a>
       </nav>

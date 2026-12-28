@@ -96,6 +96,10 @@ def test_route_buiten_de_lijsten_geeft_403_voor_kijker_en_bewerker(web, maak_acc
     assert wijzigen <= regels_per_rol["kijker"]
     assert not wijzigen & regels_per_rol["bewerker"]
     assert not {"/kalender", "/activiteiten/<int:activiteit_id>"} & regels_per_rol["kijker"]
+    # De robottokens (M3-01): alleen de beheerder, ook voor lezen.
+    token_paden = {"/tokens", "/tokens/<int:token_id>/intrekken"}
+    assert token_paden <= regels_per_rol["kijker"]
+    assert token_paden <= regels_per_rol["bewerker"]
     for rol, client in clients.items():
         for regel in buiten_per_rol[rol]:
             for methode in sorted(regel.methods):  # ook HEAD en OPTIONS

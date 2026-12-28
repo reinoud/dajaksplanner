@@ -33,6 +33,8 @@ def test_ontbrekende_verplichte_waarde_noemt_de_variabele(omgeving, naam):
         ("DOMEIN", "anders.example", "DOMEIN"),
         ("PROXY_HOPS", "-1", "PROXY_HOPS"),
         ("PROXY_HOPS", "veel", "PROXY_HOPS"),
+        ("KOPPELNET", "geen-netwerk", "KOPPELNET"),
+        ("KOPPELNET", "10.207.0.5/24", "KOPPELNET"),
     ],
 )
 def test_ongeldige_waarde_noemt_de_variabele_maar_niet_de_waarde(omgeving, naam, waarde, melding):
@@ -161,3 +163,13 @@ def test_een_rp_id_die_niet_bij_de_host_hoort_noemt_de_variabele_maar_niet_de_wa
         laad()
 
     assert rp_id not in str(fout.value)
+
+
+def test_koppelnet_is_standaard_het_subnet_van_adr_009(omgeving):
+    assert str(laad()["KOPPELNET"]) == "10.207.0.0/24"
+
+
+def test_koppelnet_uit_de_omgeving(omgeving):
+    omgeving.setenv("KOPPELNET", "172.20.0.0/16")
+
+    assert str(laad()["KOPPELNET"]) == "172.20.0.0/16"

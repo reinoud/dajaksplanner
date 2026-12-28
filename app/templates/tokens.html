@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block titel %}Tokens · Dajaks jaarplanner{% endblock %}
+{% block inhoud %}
+<section class="dj-section">
+  <h1 class="dj-section__title">Robottokens</h1>
+  {% for melding in meldingen %}
+  <div class="ds-notice ds-notice--success">
+    <span class="ds-notice__mark" aria-hidden="true">&#10003;</span>
+    <p class="ds-notice__body" role="status">{{ melding }}</p>
+  </div>
+  {% endfor %}
+  {% if fout %}
+  <div class="ds-notice ds-notice--danger">
+    <span class="ds-notice__mark" aria-hidden="true">!</span>
+    <p class="ds-notice__body" role="alert">{{ fout }}</p>
+  </div>
+  {% endif %}
+  <p>Een robottoken geeft één integratiecontainer een eigen recht op de API. Een token maak je op de server met <code>flask token robot &lt;naam&gt; --recht &lt;recht&gt;</code>; het scherm toont nooit de waarde. Naam, rechten en whitelist zijn niet te wijzigen: vervang een token door een nieuw te maken en het oude in te trekken. Intrekken vraagt een inlog van maximaal 10 minuten oud.</p>
+  {% if tokens %}
+  <div class="ds-table-wrap">
+    <table class="ds-table">
+      <thead>
+        <tr><th scope="col">Naam</th><th scope="col">Rechten</th><th scope="col">Whitelist</th><th scope="col">Verloopt op</th><th scope="col">Laatst gebruikt</th><th scope="col">Status</th><th scope="col">Handelingen</th></tr>
+      </thead>
+      <tbody>
+        {% for t in tokens %}
+        <tr>
+          <th scope="row">{{ t.naam }}</th>
+          <td>{{ t.rechten | join(', ') }}</td>
+          <td>{{ t.whitelist | join(', ') }}</td>
+          <td>{{ t.verloopt_op | lokaal }}</td>
+          <td>{{ (t.laatst_gebruikt_op | lokaal) if t.laatst_gebruikt_op else 'Nog niet gebruikt' }}</td>
+          <td>{% if t.ingetrokken_op %}Ingetrokken op {{ t.ingetrokken_op | lokaal }}{% elif t.verloopt_op <= nu %}Verlopen{% else %}Actief{% endif %}</td>
+          <td>
+            {% if not t.ingetrokken_op %}
+            <details class="dj-disclosure">
+              <summary>Intrekken</summary>
+              <p>De container met {{ t.naam }} krijgt daarna geen toegang meer tot de API. Dit is niet terug te draaien.</p>
+              <form method="post" action="{{ url_for('tokens.intrekken', token_id=t.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="ds-btn ds-btn--danger">{{ t.naam }} intrekken</button>
+              </form>
+            </details>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p>Er zijn nog geen robottokens.</p>
+  {% endif %}
+</section>
+{% endblock %}

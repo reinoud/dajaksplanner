@@ -6,6 +6,7 @@ Een ontbrekende of ongeldige waarde geeft een ConfigFout die de variabele noemt,
 import logging
 import os
 from datetime import datetime, timedelta
+from ipaddress import ip_network
 from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -102,6 +103,11 @@ def laad():
     if proxy_hops < 0:  # negatief laat ProxyFix een adres kiezen dat de client meestuurt
         raise ConfigFout("PROXY_HOPS moet een geheel getal van 0 of hoger zijn")
 
+    try:
+        koppelnet = ip_network(_lees("KOPPELNET", "10.207.0.0/24"))
+    except ValueError:
+        raise ConfigFout("KOPPELNET moet een netwerk in CIDR zijn, zoals 10.207.0.0/24") from None
+
     totp_sleutel = _verplicht("TOTP_SLEUTEL")
     try:
         Fernet(totp_sleutel)
@@ -120,6 +126,7 @@ def laad():
         BASIS_URL=basis_url,
         WEBAUTHN_RP_ID=rp_id,
         PROXY_HOPS=proxy_hops,
+        KOPPELNET=koppelnet,
         SECRET_KEY=secret_key,
         TOTP_SLEUTEL=totp_sleutel,
         SESSION_COOKIE_SECURE=basis_url.startswith("https://"),

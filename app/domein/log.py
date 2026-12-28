@@ -66,6 +66,8 @@ TECHNISCH = frozenset(
         "gebruiker.methode_toegevoegd",
         "gebruiker.methode_ingetrokken",
         "opschoning.uitgevoerd",
+        "token.aangemaakt",
+        "token.ingetrokken",
     }
 )
 

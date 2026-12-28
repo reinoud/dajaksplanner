@@ -138,7 +138,15 @@ Elk account heeft één rol. De beheerder wijst de rol toe (zie Accounts beheren
 | Wekelijkse tochten instellen, concepten naar WordPress zetten | nee | nee | ja |
 | Accounts, tokens, technisch log en status | nee | nee | ja |
 
-Nu werken de startpagina, de kalender, Profiel en uitloggen voor iedereen, het wijzigen van activiteiten, het planningslog, Vaste activiteiten, Vakanties, Evenementen en Feestdagen voor bewerker en beheerder, en Tochten, Accounts, het technische log en de status voor de beheerder (`documentatie/beheer/log-en-status.md`). De lijst met mogelijkheden, het dashboard en de andere onderdelen volgen met latere stories; een onderdeel is voor bewerkers en kijkers pas open als het bewust voor hun rol is vrijgegeven.
+Nu werken de startpagina, de kalender, Profiel en uitloggen voor iedereen, het wijzigen van activiteiten, het planningslog, Vaste activiteiten, Vakanties, Evenementen en Feestdagen voor bewerker en beheerder, en Tochten, Accounts, Tokens, het technische log en de status voor de beheerder (`documentatie/beheer/log-en-status.md`). De lijst met mogelijkheden, het dashboard en de andere onderdelen volgen met latere stories; een onderdeel is voor bewerkers en kijkers pas open als het bewust voor hun rol is vrijgegeven.
+
+## Robottokens bekijken en intrekken (beheerders)
+
+Alleen een beheerder ziet de link **Tokens** bovenaan. Het scherm toont de robottokens van de integratiecontainers: naam, rechten, whitelist, vervaldatum, wanneer het token laatst is gebruikt en de status (**Actief**, **Verlopen** of **Ingetrokken op**). De waarde van een token staat nergens op het scherm. Een token maak je op de server met `flask token robot` (zie `documentatie/beheer/tokens.md`).
+
+Kies **Intrekken** bij een token en daarna de knop met de naam erop. Intrekken vraagt een inlog van maximaal 10 minuten oud. Is hij ouder, dan stuurt de planner je naar het inlogscherm en kom je daarna terug op Tokens; kies dan nog een keer Intrekken. Een ingetrokken token werkt direct niet meer en komt niet terug. De planner schrijft de logregel `token.ingetrokken`.
+
+Op de statuspagina staat een waarschuwing als een token binnen 31 dagen verloopt.
 
 ## Accounts beheren (beheerders)
 

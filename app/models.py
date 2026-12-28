@@ -21,7 +21,7 @@ from sqlalchemy import (
     func,
     text,
 )
-from sqlalchemy.dialects.postgresql import ARRAY, JSONB
+from sqlalchemy.dialects.postgresql import ARRAY, CIDR, JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 db = SQLAlchemy()
@@ -345,3 +345,29 @@ class Activiteit(db.Model):
     beschrijving: Mapped[str] = mapped_column(String(2000), server_default="")
     niveau: Mapped[str] = mapped_column(String(100), server_default="")
     eigen_datum: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
+
+
+class Robottoken(db.Model):
+    """Een token voor een integratiecontainer (ADR-005). De waarde staat nergens: alleen de prefix en
+    de SHA-256 van het hele token. Naam, rechten en whitelist veranderen niet; alleen `ingetrokken_op`
+    (web) en `laatst_gebruikt_op` (de API, M3-02) worden later bijgewerkt."""
+
+    __tablename__ = "robottoken"
+    __table_args__ = (
+        CheckConstraint(
+            "cardinality(rechten) >= 1 AND cardinality(whitelist) >= 1", name="niet_leeg"
+        ),
+        CheckConstraint("verloopt_op > aangemaakt_op", name="geldigheid"),
+        Index("ux_robottoken_naam", func.lower(db.literal_column("naam")), unique=True),
+    )
+
+    id: Mapped[int] = mapped_column(Identity(), primary_key=True)
+    naam: Mapped[str] = mapped_column(String(100))
+    prefix: Mapped[str] = mapped_column(String(8), unique=True)
+    tokenhash: Mapped[str] = mapped_column(String(64))
+    rechten: Mapped[list[str]] = mapped_column(ARRAY(Text))
+    whitelist: Mapped[list[str]] = mapped_column(ARRAY(CIDR))
+    aangemaakt_op: Mapped[datetime] = mapped_column(Tijdstip, server_default=func.now())
+    verloopt_op: Mapped[datetime] = mapped_column(Tijdstip)
+    laatst_gebruikt_op: Mapped[datetime | None] = mapped_column(Tijdstip)
+    ingetrokken_op: Mapped[datetime | None] = mapped_column(Tijdstip)

@@ -33,6 +33,25 @@
       </tbody>
     </table>
   </div>
+  <h2>Robottokens</h2>
+  {% if status.robottokens %}
+  <div class="ds-table-wrap">
+    <table class="ds-table">
+      <thead><tr><th scope="col">Naam</th><th scope="col">Verloopt op</th><th scope="col">Laatst gebruikt</th></tr></thead>
+      <tbody>
+        {% for t in status.robottokens %}
+        <tr>
+          <th scope="row">{{ t.naam }}</th>
+          <td>{{ t.verloopt_op | lokaal }}</td>
+          <td>{{ (t.laatst_gebruikt_op | lokaal) if t.laatst_gebruikt_op else 'Nog niet gebruikt' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p>Er zijn geen robottokens.</p>
+  {% endif %}
   <p><a href="{{ url_for('beheer.status_json') }}">Dezelfde gegevens als JSON</a></p>
   {% endif %}
 </section>
