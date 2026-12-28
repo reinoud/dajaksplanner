@@ -264,3 +264,12 @@ def test_de_bewerker_mag_de_vaste_activiteiten_en_de_kijker_niet(omgeving):
     assert all(
         rollen.mag("bewerker", e) and not rollen.mag("kijker", e) for e in rollen.VASTE_ACTIVITEITEN
     )
+
+
+def test_de_webapp_kent_de_api_niet_en_de_lijsten_noemen_geen_api_endpoint(web, maak_account, klok):
+    # De API heeft geen sessierol (M3-02): ze draait in een eigen container en staat in geen lijst.
+    assert not [r.rule for r in web.url_map.iter_rules() if r.rule.startswith("/api/")]
+    assert not {e for e in rollen.BEWERKER_TOEGESTAAN if e.startswith("api.")}
+    client = ingelogd(web, maak_account, klok, "Bram", "beheerder")  # zelfs de beheerder
+    assert client.get("/api/v1/ik").status_code == 404
+    assert web.test_client().get("/api/v1/ik").status_code == 404

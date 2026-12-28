@@ -17,7 +17,7 @@ class ConfigFout(RuntimeError):
     pass
 
 
-DIENSTEN = ("web", "worker")
+DIENSTEN = ("web", "api", "worker")
 OMGEVINGEN = ("productie", "ontwikkeling", "test")
 
 
@@ -77,7 +77,23 @@ def laad():
         raise ConfigFout(
             "TZ moet een tijdzone zijn en OPSCHOON_TIJDSTIP een tijd als 04:00"
         ) from None
-    if dienst != "web":
+    if dienst == "worker":
+        return instellingen
+
+    try:
+        proxy_hops = int(_lees("PROXY_HOPS", "1"))
+    except ValueError:
+        proxy_hops = -1
+    if proxy_hops < 0:  # negatief laat ProxyFix een adres kiezen dat de client meestuurt
+        raise ConfigFout("PROXY_HOPS moet een geheel getal van 0 of hoger zijn")
+    instellingen["PROXY_HOPS"] = proxy_hops
+
+    if dienst == "api":
+        # Traefik zet dit als kop X-Planner-Proxy; zonder de waarde antwoordt de API 404 (ADR-013).
+        proxy_geheim = _verplicht("API_PROXY_GEHEIM")
+        if len(proxy_geheim) < 32:
+            raise ConfigFout("API_PROXY_GEHEIM moet minstens 32 tekens lang zijn")
+        instellingen["API_PROXY_GEHEIM"] = proxy_geheim
         return instellingen
 
     basis_url = _verplicht("BASIS_URL").rstrip("/")
@@ -95,13 +111,6 @@ def laad():
     # Een domein erboven heeft minstens één punt; een losse topdomeinnaam weigert de browser.
     if rp_id != host and ("." not in rp_id or not host.endswith(f".{rp_id}")):
         raise ConfigFout("WEBAUTHN_RP_ID moet de host uit BASIS_URL zijn of een domein daarvan")
-
-    try:
-        proxy_hops = int(_lees("PROXY_HOPS", "1"))
-    except ValueError:
-        proxy_hops = -1
-    if proxy_hops < 0:  # negatief laat ProxyFix een adres kiezen dat de client meestuurt
-        raise ConfigFout("PROXY_HOPS moet een geheel getal van 0 of hoger zijn")
 
     try:
         koppelnet = ip_network(_lees("KOPPELNET", "10.207.0.0/24"))
@@ -125,7 +134,6 @@ def laad():
         CONCEPTEN_INGESCHAKELD=conceptenschakelaar,
         BASIS_URL=basis_url,
         WEBAUTHN_RP_ID=rp_id,
-        PROXY_HOPS=proxy_hops,
         KOPPELNET=koppelnet,
         SECRET_KEY=secret_key,
         TOTP_SLEUTEL=totp_sleutel,

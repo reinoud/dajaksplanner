@@ -31,7 +31,7 @@ docker compose exec -T db pg_restore -U planner -d planner --no-owner --exit-on-
 docker compose up -d
 ```
 
-`db-init.sh` maakt bij de eerste start de rollen `planner`, `planner_web` en `planner_taken`; een dump bevat geen rollen, wel de rechten van die rollen. Start `migrate`, `web` en `worker` pas na het terugzetten: de dump bevat de tabellen en de migratieversie. `docker compose up -d` voert daarna `migrate` uit; staat de dump op de huidige versie, dan verandert er niets.
+`db-init.sh` maakt bij de eerste start de rollen `planner`, `planner_web`, `planner_taken` en `planner_api`; een dump bevat geen rollen, wel de rechten van die rollen. Start `migrate`, `web`, `api` en `worker` pas na het terugzetten: de dump bevat de tabellen en de migratieversie. `docker compose up -d` voert daarna `migrate` uit; staat de dump op de huidige versie, dan verandert er niets.
 
 Controleer het resultaat:
 

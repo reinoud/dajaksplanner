@@ -480,7 +480,7 @@ def test_sessie_van_een_verwijderd_account_geldt_niet_meer(web, maak_account, kl
 
 def test_zonder_inlog_zijn_alleen_inloggen_uitnodiging_health_en_static_open(web):
     client = web.test_client()
-    open_ = {"inloggen.inloggen", "inloggen.uitnodiging", "web.live", "web.ready", "static"}
+    open_ = {"inloggen.inloggen", "inloggen.uitnodiging", "health.live", "health.ready", "static"}
     for regel in web.url_map.iter_rules():
         if regel.endpoint in open_ or "GET" not in regel.methods or regel.arguments:
             continue

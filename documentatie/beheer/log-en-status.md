@@ -4,7 +4,7 @@ Alleen een beheerder ziet het technische log en de statuspagina. Bewerkers en ki
 
 ## Technisch log (`/log`)
 
-Het technische log toont wat er met accounts en de worker gebeurt: uitnodigingen, inlogs, blokkades, rolwijzigingen, het maken en intrekken van robottokens (`token.aangemaakt`, `token.ingetrokken`) en de dagelijkse opschoning. Wijzigingen aan activiteiten, vakanties, evenementen, feestdagen, tochten en vaste activiteiten staan in het planningslog (`/planningslog`, hieronder), niet hier.
+Het technische log toont wat er met accounts en de worker gebeurt: uitnodigingen, inlogs, blokkades, rolwijzigingen, het maken en intrekken van robottokens (`token.aangemaakt`, `token.ingetrokken`), een geweigerde aanroep van de API (`api.geweigerd`, met de tokennaam en de reden, zie [Robottokens](tokens.md#hoe-de-api-een-token-controleert)) en de dagelijkse opschoning. Wijzigingen aan activiteiten, vakanties, evenementen, feestdagen, tochten en vaste activiteiten staan in het planningslog (`/planningslog`, hieronder), niet hier.
 
 - De nieuwste regel staat bovenaan. Elke pagina heeft 50 regels; **Ouder** en **Nieuwer** bladeren.
 - Een regel toont tijdstip (in de tijdzone van de installatie), wie het deed, de actie, de verwijzingen (zoals `gebruiker:4`) en de gegevens met oud en nieuw. Een wachtwoord, TOTP-geheim, token of organisator staat nooit in het log, alleen "gewijzigd".

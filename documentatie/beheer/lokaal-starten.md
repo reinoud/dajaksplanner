@@ -10,8 +10,8 @@ Deze pagina beschrijft hoe je de planner op je eigen machine draait, voor ontwik
 ## `.env` invullen
 
 1. Kopieer het voorbeeld en beperk de rechten: `cp .env.example .env && chmod 600 .env`.
-2. Vul `SECRET_KEY`, `TOTP_SLEUTEL`, `DB_SUPERUSER_WACHTWOORD`, `POSTGRES_PASSWORD`, `DB_WEB_WACHTWOORD` en `DB_TAKEN_WACHTWOORD` in. De uitleg per variabele staat in `.env.example`.
-   - `SECRET_KEY` en de vier databasewachtwoorden: `openssl rand -hex 32`, elk een eigen waarde. Gebruik alleen letters en cijfers, want het wachtwoord komt in een database-URL.
+2. Vul `SECRET_KEY`, `TOTP_SLEUTEL`, `DB_SUPERUSER_WACHTWOORD`, `POSTGRES_PASSWORD`, `DB_WEB_WACHTWOORD`, `DB_TAKEN_WACHTWOORD`, `DB_API_WACHTWOORD` en `API_PROXY_GEHEIM` in. De uitleg per variabele staat in `.env.example`.
+   - `SECRET_KEY`, `API_PROXY_GEHEIM` en de vijf databasewachtwoorden: `openssl rand -hex 32`, elk een eigen waarde. Gebruik voor de wachtwoorden alleen letters en cijfers, want ze komen in een database-URL.
    - `TOTP_SLEUTEL`: een Fernet-sleutel. Maak hem met `uv run python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`.
 3. De overige waarden in `.env.example` werken lokaal ongewijzigd. Een passkey probeer je op `http://localhost:8080`, niet op `127.0.0.1`: een passkey vraagt een domeinnaam, en `localhost` telt als veilig zonder https. Laat `WEBAUTHN_RP_ID` leeg.
 
@@ -23,7 +23,7 @@ Zet nooit een echte `.env` in git. De planner start niet als een verplichte waar
 docker compose -f compose.dev.yml up --build
 ```
 
-Bij een lege database maakt `db` de rollen `planner` (eigenaar van de database, voor `migrate`), `planner_web` (voor `web`) en `planner_taken` (voor `worker`) met `docker/db-init.sh`. Dat script draait als superuser `postgres`; alleen `db` krijgt zijn wachtwoord. `planner` is een gewone rol zonder superuser. De rechten van de andere rollen zet de migratie. Compose start `db`, voert de migraties uit met `migrate`, en start dan `web` en `worker`. Een eigen Traefik maakt de planner bereikbaar op `http://127.0.0.1:8080`, zonder TLS.
+Bij een lege database maakt `db` de rollen `planner` (eigenaar van de database, voor `migrate`), `planner_web` (voor `web`), `planner_taken` (voor `worker`) en `planner_api` (voor `api`) met `docker/db-init.sh`. Dat script draait als superuser `postgres`; alleen `db` krijgt zijn wachtwoord. `planner` is een gewone rol zonder superuser. De rechten van de andere rollen zet de migratie. Compose start `db`, voert de migraties uit met `migrate`, en start dan `web`, `api` en `worker`. Een eigen Traefik maakt de planner bereikbaar op `http://127.0.0.1:8080`, zonder TLS. De API staat daar niet: `http://127.0.0.1:8080/api/v1/ik` geeft 404. Hij antwoordt alleen op het entrypoint `intern` (8081, niet gepubliceerd) en vanaf het netwerk `koppeling`; een integratiecontainer die daar aanroept volgt met M3-11. De proeven staan in `tests/proxy/draai.sh`.
 
 | Adres | Antwoord |
 |-------|----------|
@@ -74,7 +74,7 @@ Controleer de afscherming van het log met `docker compose -f compose.dev.yml exe
 
 ## Tests en lint
 
-De tests gebruiken een eigen database `planner_test` op de `db` uit de dev-compose. De testrun maakt die database aan, maakt de rollen `planner_web` en `planner_taken` aan als ze ontbreken (zonder wachtwoord; de tests gebruiken `SET ROLE`) en maakt de database bij elke test leeg. De gebruiker in `TEST_DATABASE_URL` moet daarvoor superuser zijn: dat is `postgres` in de dev-compose. De migratietests maken daarnaast een gewone rol `planner_eigenaar_test` die de testdatabase tijdelijk bezit, om te bewijzen dat elke migratie werkt zonder superuser. De databasenaam moet op `_test` eindigen, anders weigert de testrun.
+De tests gebruiken een eigen database `planner_test` op de `db` uit de dev-compose. De testrun maakt die database aan, maakt de rollen `planner_web`, `planner_taken` en `planner_api` aan als ze ontbreken (zonder wachtwoord; de tests gebruiken `SET ROLE`) en maakt de database bij elke test leeg. De gebruiker in `TEST_DATABASE_URL` moet daarvoor superuser zijn: dat is `postgres` in de dev-compose. De migratietests maken daarnaast een gewone rol `planner_eigenaar_test` die de testdatabase tijdelijk bezit, om te bewijzen dat elke migratie werkt zonder superuser. De databasenaam moet op `_test` eindigen, anders weigert de testrun.
 
 ```
 set -a; . ./.env; set +a

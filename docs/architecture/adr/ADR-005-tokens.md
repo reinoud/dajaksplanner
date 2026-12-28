@@ -2,7 +2,7 @@
 
 **Status:** Vastgesteld, 2026-12-28
 **Datum:** 2026-12-23
-**Versie:** v1.3.0
+**Versie:** v1.4.0
 **Bron:** afgeleid van botenloodsbeheer ADR-005 v1.7.1; besluiten van de stakeholder van 2026-12-23
 
 ## Context
@@ -26,7 +26,7 @@ De API `/api/v1` bestaat alleen voor de integratiecontainers (ADR-012, ADR-017).
 
 **Maken en intrekken.** Alleen met de CLI in `web`: `flask token robot <naam> --recht ... [--whitelist CIDR] [--dagen N]` en `flask token intrekken <naam>`. Een beheerder ziet de tokens op `/tokens` (naam, rechten, whitelist, vervaldatum, laatst gebruikt, nooit waarde of hash) en kan daar intrekken, met recente inlog (ADR-001). Naam, rechten en whitelist zijn niet te wijzigen; vervangen is een nieuw token maken en het oude intrekken.
 
-**Controle per aanroep.** In deze volgorde: kop `X-Planner-Proxy` geldig (ADR-013), token bestaat en hash klopt, niet verlopen of ingetrokken, IP in de whitelist, recht voor dit endpoint. Een weigering geeft 401 of 403 zonder de reden te verraden, en een logregel `api.geweigerd` met tokennaam en reden. Een geslaagde aanroep geeft geen logregel en werkt alleen `laatst_gebruikt_op` bij.
+**Controle per aanroep.** In deze volgorde: kop `X-Planner-Proxy` geldig (ADR-013), token bestaat en hash klopt, niet verlopen of ingetrokken, IP in de whitelist, recht voor dit endpoint. Een weigering geeft 401 of 403 zonder de reden te verraden, en een logregel `api.geweigerd` met tokennaam en reden. 403 is alleen voor een ontbrekend recht; onbekend, verlopen, ingetrokken en een adres buiten de whitelist geven allemaal dezelfde 401, zodat een gestolen token op een verkeerd adres zich niet als geldig verraadt. Een aanroep zonder bruikbaar token (kop ontbreekt, leeg of onbekend) staat in het log als `onbekend token`, zonder waarde. Een geslaagde aanroep geeft geen logregel en werkt alleen `laatst_gebruikt_op` bij.
 
 **Rate limiting.** In Traefik: 60 aanroepen per minuut per token met een burst van 10, en 300 per minuut per IP-adres (ADR-013).
 
@@ -54,3 +54,4 @@ De API `/api/v1` bestaat alleen voor de integratiecontainers (ADR-012, ADR-017).
 | v1.1.0 | 2026-12-23 | Rechten voor de externe kalenderbronnen (ADR-017) |
 | v1.2.0 | 2026-12-28 | Vastgesteld door de stakeholder, ongewijzigd (milestone 3, V2) |
 | v1.3.0 | 2026-12-28 | Aanvulling: whitelist weigert IPv4-adressen in IPv6-vorm (review aegis op M3-01, #89); verduidelijking, geen nieuw besluit |
+| v1.4.0 | 2026-12-28 | Aanvulling: 401 voor alles behalve een ontbrekend recht, en de naam `onbekend token` in het log (M3-02, #90); verduidelijking van 401 of 403, ter bevestiging door de stakeholder |

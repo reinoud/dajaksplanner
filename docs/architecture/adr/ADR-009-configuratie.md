@@ -2,7 +2,7 @@
 
 **Status:** Vastgesteld, 2026-12-23
 **Datum:** 2026-12-23
-**Versie:** v1.7.0
+**Versie:** v1.8.0
 **Bron:** afgeleid van botenloodsbeheer ADR-009 v1.6.0; besluiten van de stakeholder van 2026-12-23
 
 ## Context
@@ -70,3 +70,4 @@ Vaste waarden in code, niet instelbaar: bewaartermijn 5 jaar, maximale tokenduur
 | v1.5.1 | 2026-12-23 | `TZ` geldt ook voor de tijden in het technische log; een ongeldige waarde stopt ook web (M1-08) |
 | v1.6.0 | 2026-12-24 | `DB_SUPERUSER_WACHTWOORD` toegevoegd: de superuser `postgres` is alleen voor `docker/db-init.sh`. `planner` is een gewone eigenaar zonder SUPERUSER, CREATEROLE en CREATEDB en eigenaar van de database; `POSTGRES_PASSWORD` blijft zijn wachtwoord (M2-02, #28) |
 | v1.7.0 | 2026-12-24 | `VERSIE` toegevoegd voor de productie-compose; `TRAEFIK_CERTRESOLVER` is verplicht in `docker-compose.yml` (M2-11, #11) |
+| v1.8.0 | 2026-12-28 | `API_PROXY_GEHEIM` en `DB_API_WACHTWOORD` staan in code, `.env.example`, `compose.dev.yml` en `docker-compose.yml`; `DIENST=api` is geldig; `PROXY_HOPS` geldt voor `web` en `api`; `API_PROXY_GEHEIM` wordt ook uit `<NAAM>_FILE` gelezen (M3-02, #90) |
