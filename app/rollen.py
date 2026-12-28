@@ -33,11 +33,15 @@ VASTE_GEGEVENS = frozenset(
 VASTE_ACTIVITEITEN = frozenset(
     f"vaste_activiteiten.{actie}" for actie in ("lijst", "toevoegen", "wijzigen", "verwijderen")
 )
-# Activiteiten wijzigen en het planningslog (M2-08): bewerker en beheerder; de kijker niets.
+# Activiteiten wijzigen en het planningslog (M2-08), een andere datum kiezen (M3-06: de voorstellen
+# lezen en een datum kiezen zijn twee endpoints): bewerker en beheerder; de kijker niets.
 PLANNING = frozenset(
     f"planning.{naam}"
-    for naam in ("nieuw", "toevoegen", "opslaan", "status", "verwijderen", "planningslog")
-)
+    for naam in (
+        "nieuw", "toevoegen", "opslaan", "andere_datum", "verzet", "status", "verwijderen",
+        "planningslog",
+    )
+)  # fmt: skip
 BEWERKER_TOEGESTAAN = KIJKER_TOEGESTAAN | VASTE_GEGEVENS | VASTE_ACTIVITEITEN | PLANNING
 
 

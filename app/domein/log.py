@@ -42,6 +42,7 @@ PLANNING = frozenset(
         "idee.aangevuld",
         "activiteit.toegevoegd",
         "activiteit.gewijzigd",
+        "activiteit.meegeschoven",
         "activiteit.status_gewijzigd",
         "activiteit.verwijderd",
     }

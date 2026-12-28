@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% from "_meeschuiven.html" import meeschuiven %}
+{% block titel %}Andere datum voor {{ a.naam }} · Dajaks jaarplanner{% endblock %}
+{% block inhoud %}
+<section class="dj-section">
+  <h1 class="dj-section__title">Andere datum voor {{ a.naam }}</h1>
+  <p>Nu: {{ a.datum | dag }} {{ a.datum.year }}{% if a.einddatum > a.datum %} tot en met {{ a.einddatum | dag }} {{ a.einddatum.year }}{% endif %}. De voorstellen liggen tot zes weken voor of na deze datum, buiten vakanties en lange weekenden en zonder waarschuwing.</p>
+  {% if voorstellen %}
+  <ol class="pl-voorstellen">
+    {% for v, mee in voorstellen %}
+    <li class="dj-panel">
+      <form class="ds-stack" method="post" action="{{ url_for('planning.verzet', activiteit_id=a.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="datum" value="{{ v.datum.isoformat() }}">
+        <p><strong>{{ v.datum | dag }} {{ v.datum.year }}</strong>: {{ v.reden }}.</p>
+        {% if mee %}
+        {% call meeschuiven('mee-' ~ loop.index, meeschuiven_standaard, 'Ze schuiven evenveel dagen als deze activiteit.') %}
+          {% for m in mee %}<li>{{ m.idee.naam }}: {{ m.idee.datum | dag }} {{ m.idee.datum.year }} wordt {{ m.datum | dag }} {{ m.datum.year }}</li>{% endfor %}
+        {% endcall %}
+        {% endif %}
+        <button type="submit" class="ds-btn ds-btn--primary">Kies {{ v.datum | dag }} {{ v.datum.year }}</button>
+      </form>
+    </li>
+    {% endfor %}
+  </ol>
+  {% else %}
+  <div class="ds-notice ds-notice--info">
+    <span class="ds-notice__mark" aria-hidden="true">i</span>
+    <p class="ds-notice__body" role="status">Er is geen datum binnen zes weken zonder vakantie, lang weekend of waarschuwing.</p>
+  </div>
+  {% endif %}
+  {% if voorstellen and voorstellen | length < 3 %}<p>Meer datums voldoen niet aan de voorwaarden.</p>{% endif %}
+  <p>Een eigen datum kiezen kan ook: wijzig het veld Datum op de pagina van de activiteit. De waarschuwingen verschijnen dan, maar houden je niet tegen.</p>
+  <p><a href="{{ url_for('planning.activiteit', activiteit_id=a.id) }}">Terug naar {{ a.naam }}</a></p>
+</section>
+{% endblock %}

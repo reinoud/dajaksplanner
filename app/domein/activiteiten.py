@@ -12,7 +12,7 @@ from datetime import timedelta
 
 from sqlalchemy import any_, select
 
-from app.domein import ideeen, log
+from app.domein import ideeen, log, verzetten
 from app.domein.kalender import STATUSSEN
 from app.domein.vaste_activiteiten import (
     MAX_DAGEN,
@@ -192,11 +192,16 @@ def toevoegen(actor, invoer):
     return a
 
 
-def wijzigen(actor, activiteit_id, invoer):
-    """Wijzigt een idee met de hand. Bij een idee van een vaste activiteit komt `eigen_datum` aan."""
+def wijzigen(actor, activiteit_id, invoer, meeschuiven=False):
+    """Wijzigt een idee met de hand. Bij een idee van een vaste activiteit komt `eigen_datum` aan.
+
+    Met `meeschuiven` schuiven de ideeën die via `relatief` afhangen evenveel dagen mee, in dezelfde
+    transactie (`verzetten.schuif_mee`). Geeft de rij en de verschuivingen.
+    """
     a = vind(activiteit_id, vergrendel=True)
     _alleen_idee(a, "wijzigen")
     waarden = lees(invoer)
+    oude_datum = a.datum
     gegevens = {
         n: {"oud": _json(getattr(a, n)), "nieuw": _json(w)}
         for n, w in waarden.items()
@@ -213,8 +218,43 @@ def wijzigen(actor, activiteit_id, invoer):
         gegevens["eigen_datum"] = {"oud": False, "nieuw": True}
     if gegevens:
         log.schrijf(actor, "activiteit.gewijzigd", verwijzing(a), gegevens)
+    verschoven = (
+        verzetten.schuif_mee(actor, a, oude_datum) if meeschuiven and a.datum != oude_datum else []
+    )
     db.session.commit()
-    return a
+    return a, verschoven
+
+
+def meeschuivers_bij(a, datum):
+    """Wat meeschuift als het idee `a` naar `datum` (tekst uit het formulier) gaat; leeg als de datum
+    ongeldig of gelijk is of `a` geen idee is. De route vraagt dan eerst om een keuze."""
+    try:
+        nieuw = _datum(datum.strip())
+    except ValueError:
+        return []
+    if a.status != "idee" or nieuw == a.datum:
+        return []
+    return verzetten.meeschuivers(a, nieuw)
+
+
+def andere_datum(activiteit_id):
+    """De voorstellen voor een andere datum van een idee: `(activiteit, [(Voorstel, [Verschuiving])])`."""
+    a = vind(activiteit_id)
+    _alleen_idee(a, "een andere datum te kiezen")
+    return a, verzetten.voorstellen_voor(a)
+
+
+def verzet(actor, activiteit_id, datum, meeschuiven=False):
+    """Zet een idee op `datum` (tekst uit een voorstel); de rest van het formulier blijft gelijk.
+    Een activiteit van meer dagen schuift in zijn geheel. Verder als `wijzigen`."""
+    invoer = invoer_van(vind(activiteit_id))
+    try:
+        eerst, laatst = _datum(datum), _datum(invoer["einddatum"] or invoer["datum"])
+        oud = _datum(invoer["datum"])
+        invoer["einddatum"] = (eerst + (laatst - oud)).isoformat() if laatst > oud else ""
+    except ValueError:
+        pass  # `lees` meldt de fout bij het veld
+    return wijzigen(actor, activiteit_id, {**invoer, "datum": datum}, meeschuiven)
 
 
 def zet_status(actor, activiteit_id, nieuw):
