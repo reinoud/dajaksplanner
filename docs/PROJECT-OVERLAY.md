@@ -2,7 +2,7 @@
 
 **Project:** Dajaks jaarplanner
 **Geldt voor:** alle agents in dit project
-**Versie overlay:** v0.6.21
+**Versie overlay:** v0.6.22
 **Beheer:** regie (hoofdsessie), na akkoord van de stakeholder
 **Status:** concept
 **Bijgewerkt:** 2026-12-28
@@ -31,7 +31,7 @@ Bronnen: de ADR's in `docs/architecture/adr/` (leidend), daarna het functionele 
 | Gevoeligheid | Accountgegevens en namen van organisatoren. De naam van een organisator gaat er 5 jaar na de einddatum af (ADR-006). |
 | Externe systemen | WordPress op dajaks.nl (ADR-012), schoolvakanties van de rijksoverheid en evenementen van Uit Dordrecht (ADR-017), elk via een eigen integratiecontainer die alleen via de API werkt. Uit Dordrecht hooguit één keer per week (besluit stakeholder 2026-12-23). Geen mail en geen e-boekhouden in de eerste versie. |
 | Uitrol | `INSTALLATIE=dajaks_planner` op de server van botenloodsbeheer, sleutelbeheer en Nextcloud. |
-| Stand | ADR-001, 002, 006, 007, 009, 010, 011, 013, 015, 016 en 017 vastgesteld, de rest in voorstel (2026-12-24). Milestone 1 (basis): M1-01 tot en met M1-08 gemerged, release 0.1.0 op 2026-12-24; backlog in `werk/backlog/milestone-1-basis.md`. Milestone 2 (plannen en livegang) afgestemd op 2026-12-24; backlog in `werk/backlog/milestone-2-plannen.md`; M2-01 tot en met M2-09 gemerged op 2026-12-24; statische analyse na M2 door aegis: geen hoog of middel (`werk/review/2026-12-24-aegis-milestone-2.md`); #31 door de stakeholder goedgekeurd op 2026-12-26 zonder bevindingen; repositorydeel van M2-11 gemerged (#64, #68); draaiboek en besluiten in `werk/uitrol/2026-12-25-draaiboek-m2-11.md`. #72 (`relatief` vanaf de tijdwissel) en #76 (SBOM bij een release) gemerged op 2026-12-25; prereleases v0.2.0-rc.1 en rc.2 gebouwd. #79 (eigen CSS in `planner.css`, basis 2.0.0) gemerged op 2026-12-26. Release 0.2.0 gepubliceerd op 2026-12-26 (image en SBOM in ghcr.io, pakket openbaar); stap B van het draaiboek gedaan (Traefik bijgewerkt naar v3.7.20, eisen in orde); #82 (kalender als maandraster) gemerged op 2026-12-27. Uitrol 0.2.0 op 2026-12-28: stap C en D van het draaiboek gedaan (bewijs in #11), terugzettoets van stap E nog open; #11 blijft open. Milestone 3 (koppelingen) afgestemd op 2026-12-28: backlog in `werk/backlog/milestone-3-koppelingen.md`, issues in GitHub-milestone M3; ADR-005 vastgesteld, ADR-012 deels (image, grenzen, testopstelling); WordPress naar milestone 4. Release 0.3.0 (#82, #84) uitgebracht op 2026-12-28; #11 blijft open voor de terugzettoets. Ontwerppunten M3 in ADR-016 v1.12.0 (#100); Traefik v3.8.1 in dev en proef, server op v3.7.20 (#101); #85 opgelost (#102). |
+| Stand | ADR-001, 002, 006, 007, 009, 010, 011, 013, 015, 016 en 017 vastgesteld, de rest in voorstel (2026-12-24). Milestone 1 (basis): M1-01 tot en met M1-08 gemerged, release 0.1.0 op 2026-12-24; backlog in `werk/backlog/milestone-1-basis.md`. Milestone 2 (plannen en livegang) afgestemd op 2026-12-24; backlog in `werk/backlog/milestone-2-plannen.md`; M2-01 tot en met M2-09 gemerged op 2026-12-24; statische analyse na M2 door aegis: geen hoog of middel (`werk/review/2026-12-24-aegis-milestone-2.md`); #31 door de stakeholder goedgekeurd op 2026-12-26 zonder bevindingen; repositorydeel van M2-11 gemerged (#64, #68); draaiboek en besluiten in `werk/uitrol/2026-12-25-draaiboek-m2-11.md`. #72 (`relatief` vanaf de tijdwissel) en #76 (SBOM bij een release) gemerged op 2026-12-25; prereleases v0.2.0-rc.1 en rc.2 gebouwd. #79 (eigen CSS in `planner.css`, basis 2.0.0) gemerged op 2026-12-26. Release 0.2.0 gepubliceerd op 2026-12-26 (image en SBOM in ghcr.io, pakket openbaar); stap B van het draaiboek gedaan (Traefik bijgewerkt naar v3.7.20, eisen in orde); #82 (kalender als maandraster) gemerged op 2026-12-27. Uitrol 0.2.0 op 2026-12-28: stap C en D van het draaiboek gedaan (bewijs in #11), terugzettoets van stap E nog open; #11 blijft open. Milestone 3 (koppelingen) afgestemd op 2026-12-28: backlog in `werk/backlog/milestone-3-koppelingen.md`, issues in GitHub-milestone M3; ADR-005 vastgesteld, ADR-012 deels (image, grenzen, testopstelling); WordPress naar milestone 4. Release 0.3.0 (#82, #84) uitgebracht op 2026-12-28; #11 blijft open voor de terugzettoets. Ontwerppunten M3 in ADR-016 v1.12.0 (#100); Traefik v3.8.1 in dev en proef, server op v3.7.20 (#101); #85 opgelost (#102). Bouw M3 in twee lijnen gestart op 2026-12-28: M3-01 robottokens gemerged (#106, migratie 0012, restrisico #105), M3-06 andere datum in pull request #107 (geen migratie); open punten A tot en met D van foundation bij de stakeholder, tot een antwoord geldt de ADR-tekst. |
 
 ## 4. Werkwijze
 
@@ -140,7 +140,7 @@ De regie loopt deze lijst na bij elke agentopdracht. Nieuwe lessen uit terugblik
 - Gegevens klaarzetten voor een route als `planner_web` gaat met de fixture `worker_app` (eigenaar) of `als_rol`, niet met de webrol zelf.
 - Vraag een proef vooraf als eerste stap met een eigen rapport; zonder rapport telt hij als overgeslagen.
 - Kolomrechten gelden voor INSERT en UPDATE; een kolom die web niet mag zetten (zoals `bron_sleutel`) krijgt INSERT per kolom, getoetst met `has_column_privilege(rol, tabel, kolom, 'INSERT')` en `'UPDATE'`. De ORM zet ongezette kolommen als NULL in de INSERT; gebruik dan een core-`insert().values()`.
-- Mutaties draaien alleen op de testbestanden die de gemuteerde code raken, met `pytest -x`; de volledige suite draait één keer zonder mutant.
+- Mutaties draaien alleen op de testbestanden die de gemuteerde code raken, zonder `-x`, of met per mutant de test die hem moet vangen, zodat de reviewer ziet dat juist die test faalt; de volledige suite draait één keer zonder mutant (#93).
 - Formuleer verwacht gedrag in een reviewopdracht als vraag ("gaat X naar 422 of naar 500, zoals vóór de wijziging?"), niet als stelling.
 - Raakt een besluit een acceptatiecriterium, werk dan ook de story in de backlog bij en laat de reviewer daar op oude termen zoeken.
 - Noem bij elke nieuwe tabel welke rechten de worker nodig heeft, ook SELECT voor `ON CONFLICT` en `RETURNING`.
@@ -198,6 +198,14 @@ De regie loopt deze lijst na bij elke agentopdracht. Nieuwe lessen uit terugblik
 - Treffers in een uitgebrachte paragraaf van `CHANGELOG.md` en in de stand van de overlay zijn historisch; een reviewer meldt ze alleen als ze de huidige regel verkeerd weergeven (#101).
 - Een mutant buiten `tests/` laadt met een import-hook vóór `app` wordt geïmporteerd; een mutant die groen blijft, eerst controleren op toepassing. Scripts in de scratchpad krijgen geen naam van een stdlib-module en draaien met `python -I` (#85).
 - Een script in de scratchpad dat naar een worktree gaat, schrijft logbestanden met een absoluut pad (#85).
+- Een CLI-opdracht in `web` verbindt als `planner_web`; zeg welke rechten die rol daarvoor krijgt, of dat de opdracht een andere `DATABASE_URL` mag gebruiken (#89).
+- De statusroute leest de echte klok; een routetest met een datum patcht `app.beheer.lees_status` (zoals `tests/test_tokens.py`) (#89).
+- Een tabel met een CHECK op tijdstippen: een test die een datum in het verleden zet, zet ook de beginkolom vroeger (#89).
+- Noem in een reviewopdracht de waarde voor `actor` en andere domeinobjecten die een reproductie nodig heeft (zoals `log.CLI`), of verwijs naar een bestaande test die ze gebruikt (#89).
+- Laat verwachte datums in een test eerst met een script uit de planregels rekenen en lees weekdag en lange weekenden af vóór de test; `dag_tekst` toont de maand met drie letters (maa, mei) (#93).
+- Draai bij mutatietests eerst één mutant waarvan zeker is dat hij faalt, per soort bestand (Python-module en template), voordat een overlevende mutant als gat in de tests telt (#89).
+- Noem bij een review van IP-filtering in welke vorm het clientadres binnenkomt (IPv4, IPv6 of IPv4-mapped via een dual-stack socket) en waar dat in code of configuratie staat (#89).
+- Wijzigt een herstel een regel uit een ADR-alinea, zeg dan of die alinea in dezelfde diff wordt bijgewerkt of in een documentatie-PR daarna (#89).
 
 ## 5. Projectcontracten
 
@@ -244,6 +252,7 @@ Elke overdracht noemt de geraakte bestanden, de uitgevoerde tests met het aantal
 
 | Versie | Datum | Wijziging | Reden |
 |--------|-------|-----------|-------|
+| v0.6.22 | 2026-12-28 | Briefingchecklist: lessen uit de bouw en reviews van M3-01 en M3-06 (CLI als `planner_web`, statusklok, CHECK op tijdstippen, actor in reproducties, datums vooraf rekenen, mutanten zonder `-x`, IP-vorm, ADR-alinea bij een herstel); stand | Terugblikken #89, #93 |
 | v0.6.21 | 2026-12-28 | Briefingchecklist: lessen uit #85 en #101; stand | Terugblikken bedrock en sentinel |
 | v0.6.20 | 2026-12-28 | Briefingchecklist: races en rechten van de worker in een ontwerpopdracht, woorden tellen per onderdeel | Terugblik foundation M3 |
 | v0.6.19 | 2026-12-28 | Briefingchecklist: bron per onderdeel en woordbudget per story in een backlogvoorstel; stand milestone 3 | Terugblik apex M3 |
