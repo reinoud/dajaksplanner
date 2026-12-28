@@ -236,6 +236,7 @@ def wijzigen(actor, activiteit_id, invoer, meeschuiven=False):
     Met `meeschuiven` schuiven de ideeën die via `relatief` afhangen evenveel dagen mee, in dezelfde
     transactie (`verzetten.schuif_mee`). Geeft de rij en de verschuivingen.
     """
+    ideeen.slot()
     a = vind(activiteit_id, vergrendel=True)
     _alleen_idee(a, "haar te wijzigen")
     waarden = lees(invoer)
@@ -285,6 +286,7 @@ def andere_datum(activiteit_id):
 def verzet(actor, activiteit_id, datum, meeschuiven=False):
     """Zet een idee op `datum` (tekst uit een voorstel); de rest van het formulier blijft gelijk.
     Een activiteit van meer dagen schuift in zijn geheel. Verder als `wijzigen`."""
+    ideeen.slot()  # het formulier komt uit de stand na het slot
     invoer = invoer_van(vind(activiteit_id))
     try:
         eerst, laatst = _datum(datum), _datum(invoer["einddatum"] or invoer["datum"])
@@ -297,6 +299,7 @@ def verzet(actor, activiteit_id, datum, meeschuiven=False):
 
 def zet_status(actor, activiteit_id, nieuw):
     """Zet een idee op klaar of een activiteit die klaar is terug op idee."""
+    ideeen.slot()
     a = vind(activiteit_id, vergrendel=True)
     if nieuw == "klaar":
         _niet_dit_jaar(a, "haar op klaar te zetten")
@@ -338,6 +341,7 @@ def dit_jaar_niet(actor, activiteit_id, reden):
     """Laat het idee van een vaste activiteit voor dit jaar vallen: weg uit de kalender, met wie, wanneer
     en een eventuele reden (hooguit 200 tekens) in de kolommen `niet_dit_jaar_*`. Een eigen activiteit
     kan weg met verwijderen. Het idee houdt zijn sleutel, dus de taak `ideeen` zet er geen tweede naast."""
+    ideeen.slot()
     a = vind(activiteit_id, vergrendel=True)
     _alleen_idee(a, "haar te wijzigen")
     if is_eigen(a):
@@ -358,6 +362,7 @@ def toch_plannen(actor, activiteit_id):
     """Haalt een idee dat dit jaar niet staat terug: op de oude datum als die nog vrij is, anders op het
     eerste voorstel van M3-06 (dan telt het als wijziging met de hand). Zonder voorstel is er `Geweigerd`
     en verandert er niets. Geeft de rij."""
+    ideeen.slot()
     a = vind(activiteit_id, vergrendel=True)
     if a.status != "idee" or not a.niet_dit_jaar_op:
         raise Geweigerd(f"{a.naam} staat niet op dit jaar niet.")

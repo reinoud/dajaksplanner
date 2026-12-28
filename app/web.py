@@ -6,9 +6,10 @@ from pathlib import Path
 
 from alembic.config import Config
 from alembic.script import ScriptDirectory
-from flask import Blueprint, render_template
+from flask import Blueprint, current_app, render_template, request
 from sqlalchemy import text
-from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+from sqlalchemy.orm.exc import StaleDataError
 
 from app.domein import dashboard, ideeen
 from app.domein import kalender as kal
@@ -19,6 +20,30 @@ health = Blueprint("health", __name__)
 
 _INI = Path(__file__).resolve().parents[1] / "alembic.ini"
 HEAD = ScriptDirectory.from_config(Config(str(_INI))).get_current_head()
+
+
+TEGELIJK = {
+    ideeen.Bezet: "De planner werkt op dit moment de ideeën bij. Er is niets opgeslagen. "
+    "Probeer het over een minuut opnieuw.",
+    IntegrityError: "Iemand anders wijzigde dit tegelijk. Er is niets opgeslagen. "
+    "Open de pagina opnieuw en sla nog eens op.",
+}
+TEGELIJK[StaleDataError] = TEGELIJK[IntegrityError]
+
+
+def vang_tegelijk(bp):
+    """Geeft op de routes van `bp` een 409 met uitleg bij het slot voor ideeën of een gelijktijdige
+    wijziging, nooit een 500 (ADR-016, #47)."""
+
+    def tegelijk(fout):
+        db.session.rollback()
+        # Alleen route en soort fout: zo valt een programmeerfout op zonder SQL of gegevens in het log.
+        current_app.logger.warning("409 op %s (%s)", request.endpoint, type(fout).__name__)
+        melding = next(m for soort, m in TEGELIJK.items() if isinstance(fout, soort))
+        return render_template("melding.html", melding=melding), 409
+
+    for soort in TEGELIJK:
+        bp.register_error_handler(soort, tegelijk)
 
 
 @web.get("/")

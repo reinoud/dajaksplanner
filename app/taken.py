@@ -11,6 +11,7 @@ from flask.cli import AppGroup
 from sqlalchemy import func, select, text
 from sqlalchemy.dialects.postgresql import insert
 
+from app.domein.ideeen import SLEUTEL as SLEUTEL_IDEEEN
 from app.domein.ideeen import vul_aan
 from app.domein.opschoning import schoon_op
 from app.models import Taakrun, db
@@ -20,8 +21,7 @@ logger = logging.getLogger(__name__)
 
 RONDE_SECONDEN = 15
 MAX_LEEFTIJD = timedelta(minutes=2)  # ADR-010: hartslag jonger dan 2 minuten
-SLEUTEL_OPSCHONING = 1  # advisory lock (ADR-007)
-SLEUTEL_IDEEEN = 2
+SLEUTEL_OPSCHONING = 1  # advisory lock (ADR-007); SLEUTEL_IDEEEN is 2, ook het slot van web
 # Vaste omschrijving: nooit de tekst van de uitzondering (ADR-010).
 FOUT = "Taak mislukt, zie het containerlog"
 

@@ -3,9 +3,14 @@
 De datums rekent `app.planregels`; deze module haalt de gegevens uit de database, zet de uitkomst om
 in rijen van `activiteit` en voegt ze toe. Twee aanroepers:
 
-- de taak `ideeen` (`vul_aan`, als planner_taken) voegt alleen ontbrekende ideeën toe;
+- de taak `ideeen` (`vul_aan`, als planner_taken) voegt ontbrekende ideeën toe en schuift daarna de
+  ideeën met overslaan, zonder iets te verwijderen;
 - opslaan of verwijderen in web (`herreken`) rekent de vaste activiteit en alles wat er via `relatief`
-  van afhangt opnieuw uit, alleen voor ideeën vanaf vandaag met status idee en zonder eigen datum.
+  van afhangt opnieuw uit, alleen voor ideeën vanaf vandaag met status idee en zonder eigen datum. Na
+  een wijziging van een vakantie doet web dat voor elke vaste activiteit met overslaan
+  (`herreken_overslaan`).
+
+Elke wijziging in web neemt eerst het slot (`slot`, ADR-016), zodat web en de taak na elkaar lopen.
 
 Een idee dat een bewerker met de hand wijzigde (`eigen_datum`, ook als de datum gelijk bleef), een idee dat
 dit jaar niet staat (`niet_dit_jaar_op`), een activiteit vanaf klaar en een idee uit het verleden
@@ -18,8 +23,10 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 
 from flask import current_app
-from sqlalchemy import select
+from psycopg.errors import LockNotAvailable
+from sqlalchemy import select, text
 from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.exc import OperationalError
 
 from app.domein import accounts, feestdagen, log
 from app.models import Activiteit, Vakantie, VasteActiviteit, VasteActiviteitDatum, db
@@ -40,6 +47,29 @@ VOORUIT_MAANDEN = feestdagen.VOORUIT_MAANDEN
 ACTOR = feestdagen.ACTOR
 # De kolommen van de vaste activiteit die in elk idee worden overgenomen.
 KOPIE = ("naam", "commissie", "soort", "begin", "eind", "variant", "beschrijving", "niveau")
+SLEUTEL = 2  # advisory lock van de taak `ideeen` en het slot van web (ADR-007, ADR-016)
+SLOT_WACHTEN = "10s"
+
+
+class Bezet(Exception):
+    """Het slot voor ideeën kwam niet vrij binnen `SLOT_WACHTEN`; de route geeft 409."""
+
+
+def slot():
+    """Neemt het slot voor ideeën tot de commit (ADR-016, "Eén slot voor ideeën"), of `Bezet`.
+
+    Elke transactie in web die een vaste activiteit, een vakantie of een idee wijzigt, roept dit als
+    eerste aan. Zo lopen web en de taak `ideeen` na elkaar. Wat de sessie al geladen had, wordt na
+    het slot opnieuw gelezen.
+    """
+    db.session.scalar(text("SELECT set_config('lock_timeout', :t, true)"), {"t": SLOT_WACHTEN})
+    try:
+        db.session.scalar(text("SELECT pg_advisory_xact_lock(:k)"), {"k": SLEUTEL})
+    except OperationalError as fout:
+        if isinstance(fout.orig, LockNotAvailable):
+            raise Bezet from None
+        raise
+    db.session.expire_all()
 
 
 def vandaag():
@@ -151,9 +181,11 @@ def _voeg_toe(rijen):
 
 
 def vul_aan(nu):
-    """De taak `ideeen`: feestdagen en daarna de ontbrekende ideeën; geeft de aantallen.
+    """De taak `ideeen`: feestdagen, de ontbrekende ideeën en daarna het herrekenen van de ideeën met
+    overslaan; geeft de aantallen.
 
-    De aanroeper commit. Eén logregel `idee.aangevuld` per run, alleen als er ideeën bijkwamen.
+    De aanroeper commit. Een logregel `idee.aangevuld` als er ideeën bijkwamen, en een tweede (van
+    `herreken`, met de vaste activiteiten) als er ideeën schoven.
     """
     aantallen = feestdagen.vul_aan(nu)
     dag, tot = venster(nu.date())
@@ -162,6 +194,8 @@ def vul_aan(nu):
     aantallen["ideeen"] = _voeg_toe(rijen)
     if aantallen["ideeen"]:
         log.schrijf(ACTOR, "idee.aangevuld", [], {"toegevoegd": aantallen["ideeen"]})
+    # Een geïmporteerde vakantie werkt zo door, zonder dat er een idee verdwijnt (M3-04, ADR-016).
+    aantallen["herrekend"] = herreken_overslaan(ACTOR, dag, door_taak=True)["bijgewerkt"]
     return aantallen
 
 
@@ -174,11 +208,13 @@ def afhankelijk(ids, vaste):
     return uit
 
 
-def herreken(actor, ids, dag):
+def herreken(actor, ids, dag, door_taak=False):
     """Rekent de ideeën van `ids` en van wat via `relatief` van ze afhangt opnieuw uit.
 
     Alleen ideeën vanaf `dag` met status idee en zonder eigen datum veranderen: ze worden bijgewerkt,
-    verwijderd of aangevuld. Geeft de aantallen. Is er iets veranderd, dan komt er één logregel
+    verwijderd of aangevuld. Met `door_taak` (de taak `ideeen`, ADR-016) verandert alleen de datum en
+    blijft een idee dat er niet meer hoort staan: planner_taken mag alleen `datum` en `einddatum`
+    bijwerken (migratie 0017). Geeft de aantallen. Is er iets veranderd, dan komt er één logregel
     `idee.aangevuld`. De aanroeper commit.
     """
     dag, tot = venster(dag)
@@ -199,10 +235,16 @@ def herreken(actor, ids, dag):
         if a.status != "idee" or a.eigen_datum or a.niet_dit_jaar_op or a.datum < dag:
             continue
         if sleutel not in nieuw:
+            if door_taak:
+                continue
             db.session.delete(a)
             aantallen["verwijderd"] += 1
-        elif any(getattr(a, k) != w for k, w in nieuw[sleutel].items()):
-            for k, w in nieuw[sleutel].items():
+            continue
+        wijziging = {k: w for k, w in nieuw[sleutel].items() if getattr(a, k) != w}
+        if door_taak:
+            wijziging = {k: w for k, w in wijziging.items() if k in ("datum", "einddatum")}
+        if wijziging:
+            for k, w in wijziging.items():
                 setattr(a, k, w)
             aantallen["bijgewerkt"] += 1
     db.session.flush()
@@ -212,3 +254,9 @@ def herreken(actor, ids, dag):
             actor, "idee.aangevuld", [f"vaste_activiteit:{i}" for i in sorted(ids)], aantallen
         )
     return aantallen
+
+
+def herreken_overslaan(actor, dag, door_taak=False):
+    """`herreken` voor elke vaste activiteit met overslaan, na een wijziging van de vakanties (M3-04)."""
+    ids = db.session.scalars(select(VasteActiviteit.id).where(VasteActiviteit.overslaan)).all()
+    return herreken(actor, ids, dag, door_taak)

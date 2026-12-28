@@ -19,8 +19,10 @@ from app.domein import accounts
 from app.domein import vaste_activiteiten as domein
 from app.domein.vaste_activiteiten import Geweigerd, Onbekend, Ongeldig
 from app.models import db
+from app.web import vang_tegelijk
 
 bp = Blueprint("vaste_activiteiten", __name__)
+vang_tegelijk(bp)
 
 
 def _actor():

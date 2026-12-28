@@ -309,7 +309,10 @@ def test_de_taak_ideeen_vult_feestdagen_aan_en_een_tweede_run_voegt_niets_toe(wo
     taken.ronde(lambda: NU, TIJDSTIP)
     (run,) = runs("ideeen")
     # 3 jaar van 11 dagen; zonder vaste activiteiten komen er geen ideeën bij
-    assert (run.status, run.aantallen) == ("geslaagd", {"feestdagen": 33, "ideeen": 0})
+    assert (run.status, run.aantallen) == (
+        "geslaagd",
+        {"feestdagen": 33, "ideeen": 0, "herrekend": 0},
+    )
     assert run.beeindigd_op == NU
     rijen = feestdagen_in_db()
     assert len(rijen) == 33
@@ -323,7 +326,10 @@ def test_de_taak_ideeen_vult_feestdagen_aan_en_een_tweede_run_voegt_niets_toe(wo
     taken.ronde(lambda: NU + timedelta(minutes=1), TIJDSTIP)
     assert len(runs("ideeen")) == 1
     tweede = taken.draai_taak("ideeen", taken.SLEUTEL_IDEEEN, taken.vul_aan, lambda: NU)
-    assert (tweede.status, tweede.aantallen) == ("geslaagd", {"feestdagen": 0, "ideeen": 0})
+    assert (tweede.status, tweede.aantallen) == (
+        "geslaagd",
+        {"feestdagen": 0, "ideeen": 0, "herrekend": 0},
+    )
     assert len(feestdagen_in_db()) == 33
     # Eén logregel met aantallen voor de eerste run; de tweede had niets te melden.
     (regel,) = logregels("feestdag.aangevuld")
@@ -355,7 +361,7 @@ def test_de_worker_laat_een_aangepaste_en_een_verwijderde_feestdag_staan(worker,
 
     run = taken.draai_taak("ideeen", taken.SLEUTEL_IDEEEN, taken.vul_aan, lambda: NU)
 
-    assert run.aantallen == {"feestdagen": 0, "ideeen": 0}
+    assert run.aantallen == {"feestdagen": 0, "ideeen": 0, "herrekend": 0}
     rijen = {(r.jaar, r.soort): r for r in feestdagen_in_db()}
     assert (rijen[2027, "koningsdag"].naam, rijen[2027, "koningsdag"].herkomst) == (
         "Eigen naam",

@@ -28,8 +28,10 @@ from app.domein.vaste_activiteiten import SOORTEN
 from app.domein.waarschuwingen import van_activiteit
 from app.models import Gebruiker, Logregel, db
 from app.planregels import lessen
+from app.web import vang_tegelijk
 
 bp = Blueprint("planning", __name__)
+vang_tegelijk(bp)
 FILTER_VASTE_GEGEVENS = "vaste-gegevens"
 
 

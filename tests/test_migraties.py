@@ -587,9 +587,10 @@ def test_api_rol_rechten_voor_de_import_en_de_downgrade_naar_0014(alembic_config
 
 def test_de_migraties_hebben_een_head_en_0016_volgt_op_0015(alembic_config):
     script = ScriptDirectory.from_config(alembic_config)
-    assert len(script.get_heads()) == 1
+    assert script.get_heads() == ["0017"]
     assert script.get_revision("0015").down_revision == "0014"
     assert script.get_revision("0016").down_revision == "0015"
+    assert script.get_revision("0017").down_revision == "0016"
 
 
 def test_api_rol_rechten_voor_de_evenementen_en_de_downgrade_naar_0015(alembic_config):

@@ -1,7 +1,7 @@
 """Vaste activiteiten beheren (ADR-016, ADR-015): lezen van het formulier, opslaan en verwijderen.
 
-Elke functie die schrijft, commit zelf met haar logregels (actiecodes als letterlijke tekst, zie
-tests/test_log.py). Opslaan en verwijderen rekenen de ideeën van de vaste activiteit meteen opnieuw
+Elke functie die schrijft, neemt eerst het slot voor ideeën (`ideeen.slot`, ADR-016) en commit zelf
+met haar logregels (actiecodes als letterlijke tekst, zie tests/test_log.py). Opslaan en verwijderen rekenen de ideeën van de vaste activiteit meteen opnieuw
 uit (`app.domein.ideeen`). De fouten van het formulier staan per veld in `Ongeldig`.
 """
 
@@ -348,6 +348,7 @@ def _zet_datums(va_id, datums):
 
 def toevoegen(actor, invoer):
     """Slaat een nieuwe vaste activiteit op en rekent haar ideeën uit. Geeft de rij."""
+    ideeen.slot()
     waarden, datums = lees(invoer)
     va = VasteActiviteit(**waarden)
     db.session.add(va)
@@ -366,6 +367,7 @@ def toevoegen(actor, invoer):
 def wijzigen(actor, va_id, invoer):
     """Wijzigt een vaste activiteit. Rekent altijd opnieuw uit (ook na een wijziging van een vakantie);
     de logregel `gewijzigd` komt alleen als er iets veranderde."""
+    ideeen.slot()
     va = vind(va_id, vergrendel=True)
     waarden, datums = lees(invoer, va.id)
     gegevens = {
@@ -391,6 +393,7 @@ def verwijderen(actor, va_id):
 
     Andere activiteiten blijven, zonder koppeling. Hangt een `relatief` van haar af, dan `Geweigerd`.
     """
+    ideeen.slot()
     va = vind(va_id, vergrendel=True)
     if hangen := afhankelijken(va.id):
         namen = ", ".join(a.naam for a in hangen)

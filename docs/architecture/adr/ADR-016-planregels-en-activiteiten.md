@@ -2,7 +2,7 @@
 
 **Status:** Vastgesteld, 2026-12-24
 **Datum:** 2026-12-23
-**Versie:** v1.14.0
+**Versie:** v1.15.0
 **Bron:** nieuw; functioneel ontwerp van de planner, planregels uit de voorbereiding, besluiten van de stakeholder van 2026-12-23
 
 ## Context
@@ -53,7 +53,7 @@ Een idee gaat nooit rechtstreeks naar WordPress. Klaar kan terug naar idee. Een 
 
 **18 maanden vooruit.** De taak `ideeen` (ADR-007) maakt voor elke vaste activiteit een idee voor elke datum tussen vandaag en 18 maanden vooruit, als dat idee er nog niet is. Een unieke sleutel op vaste activiteit, jaar en volgnummer voorkomt dubbele ideeën. Wijzigt een vaste activiteit, dan rekent de planner haar ideeën vanaf vandaag opnieuw uit, behalve ideeën die een bewerker met de hand wijzigde en alles vanaf klaar. Elke wijziging met de hand beschermt het idee, niet alleen een andere datum (besluit van de stakeholder, 2026-12-24). Ideeën in het verleden blijven zoals ze waren.
 
-**Herrekenen na een vakantie.** Een nieuwe, gewijzigde of verwijderde vakantie verschuift ideeën met overslaan via `herreken`: voor elke vaste activiteit met overslaan en wat er via `relatief` van afhangt, met dezelfde grenzen als hierboven (ontwerppunt M3-04, #46). Wijzigt een bewerker of beheerder een vakantie, dan herrekent `web` direct, in dezelfde transactie. Na een import via de API (ADR-017) herrekent de taak `ideeen` bij haar volgende dagelijkse run, na het aanvullen. Zo heeft `planner_api` geen recht op `activiteit` nodig; tot die run toont W6 de botsing. De taak verwijdert geen idee: valt een idee door het schuiven buiten het venster, dan blijft het staan. `planner_taken` houdt zo de rechten uit ADR-007.
+**Herrekenen na een vakantie.** Een nieuwe, gewijzigde of verwijderde vakantie verschuift ideeën met overslaan via `herreken`: voor elke vaste activiteit met overslaan en wat er via `relatief` van afhangt, met dezelfde grenzen als hierboven (ontwerppunt M3-04, #46). Wijzigt een bewerker of beheerder een vakantie, dan herrekent `web` direct, in dezelfde transactie. Na een import via de API (ADR-017) herrekent de taak `ideeen` bij haar volgende dagelijkse run, na het aanvullen. Zo heeft `planner_api` geen recht op `activiteit` nodig; tot die run toont W6 de botsing. De taak verwijdert geen idee: valt een idee door het schuiven buiten het venster, dan blijft het staan. De taak wijzigt alleen `datum` en `einddatum`; de andere kolommen houdt `web` bij het opslaan van de vaste activiteit bij. Migratie 0017 geeft `planner_taken` daarom UPDATE op alleen die twee kolommen van `activiteit`; zo volgen de rechten in de database ADR-007 ("activiteit lezen, aanmaken en bijwerken"), zonder recht om te verwijderen.
 
 **Eén slot voor ideeën.** Elke transactie in `web` die een vaste activiteit, een vakantie of een idee van een vaste activiteit wijzigt, neemt eerst `pg_advisory_xact_lock(2)`, de sleutel van de taak `ideeen`, en leest pas daarna. Na 10 seconden wachten (`SET LOCAL lock_timeout`) volgt 409. Zo lopen `web` en de taak na elkaar, en overschrijft de taak geen idee dat een bewerker net wijzigde. Voor de races uit #47 betekent dat:
 
@@ -145,3 +145,4 @@ Een idee met **dit jaar niet** telt nergens mee. Wekelijkse tochten staan er nie
 | v1.12.0 | 2026-12-28 | Meeschuiven bij `relatief` (V5) en het dashboard (V4), besluiten stakeholder 2026-12-28; ontwerppunten van foundation voor milestone 3: herrekenen na een vakantie en één slot voor ideeën (M3-04, #46, #47), kolommen voor **dit jaar niet** (M3-07, #94) |
 | v1.14.0 | 2026-12-28 | Pad en venster van de lijst met mogelijkheden (aanvulling bij de bouw van M3-07, #94) |
 | v1.13.0 | 2026-12-28 | Aanvulling bij de bouw van M3-06 (#93): een voorstel voor een andere datum ligt niet vóór vandaag; de voorvertoning van het meeschuiven in het formulier is een bevestigingsstap op de server (ADR-002); verduidelijking, geen nieuw besluit |
+| v1.15.0 | 2026-12-28 | Aanvulling bij de bouw van M3-04 (#46): de taak `ideeen` wijzigt bij herrekenen alleen `datum` en `einddatum`; migratie 0017 geeft `planner_taken` UPDATE op die twee kolommen, zodat de rechten in de database ADR-007 volgen (besluit regie 2026-12-28) |
