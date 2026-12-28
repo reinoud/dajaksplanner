@@ -24,8 +24,10 @@ from sqlalchemy import select
 from app.domein import accounts
 from app.domein.vaste_gegevens import ACTIES, SOORTEN, Onbekend, Ongeldig, vind
 from app.models import db
+from app.web import vang_tegelijk
 
 bp = Blueprint("gegevens", __name__)
+vang_tegelijk(bp)
 
 
 def _eerste_dag():

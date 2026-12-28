@@ -17,7 +17,7 @@ from datetime import date, time
 
 from sqlalchemy import insert
 
-from app.domein import log
+from app.domein import ideeen, log
 from app.models import Evenement, Feestdag, Vakantie, WekelijkseTocht, db
 from app.planregels import PERIODEN
 
@@ -257,24 +257,33 @@ def _verwijzing(soort, rij):
 # Per soort: de logregel met een letterlijke actiecode
 
 
+# Een vakantie verschuift ideeën met overslaan: web herrekent direct, onder het slot (M3-04, ADR-016).
+
+
 def vakantie_toevoegen(actor, invoer):
+    ideeen.slot()
     rij, gegevens = _toevoegen(VAKANTIE, invoer)
     log.schrijf(actor, "vakantie.toegevoegd", _verwijzing(VAKANTIE, rij), gegevens)
+    ideeen.herreken_overslaan(actor, ideeen.vandaag())
     db.session.commit()
 
 
 def vakantie_wijzigen(actor, rij_id, invoer):
+    ideeen.slot()
     rij = vind(VAKANTIE, rij_id)
     if gegevens := _wijzigen(VAKANTIE, rij, invoer):
         log.schrijf(actor, "vakantie.gewijzigd", _verwijzing(VAKANTIE, rij), gegevens)
+        ideeen.herreken_overslaan(actor, ideeen.vandaag())
     db.session.commit()
 
 
 def vakantie_verwijderen(actor, rij_id):
+    ideeen.slot()
     rij = vind(VAKANTIE, rij_id)
     log.schrijf(
         actor, "vakantie.verwijderd", _verwijzing(VAKANTIE, rij), _verwijderen(VAKANTIE, rij)
     )
+    ideeen.herreken_overslaan(actor, ideeen.vandaag())
     db.session.commit()
 
 
