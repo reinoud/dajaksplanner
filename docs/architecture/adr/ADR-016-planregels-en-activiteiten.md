@@ -2,7 +2,7 @@
 
 **Status:** Vastgesteld, 2026-12-24
 **Datum:** 2026-12-23
-**Versie:** v1.13.0
+**Versie:** v1.14.0
 **Bron:** nieuw; functioneel ontwerp van de planner, planregels uit de voorbereiding, besluiten van de stakeholder van 2026-12-23
 
 ## Context
@@ -77,7 +77,7 @@ Als vangnet geven `IntegrityError` en `StaleDataError` op deze routes 409 met de
 
 Een beschermd idee schuift niet mee: dat was al een bewuste keuze. Is het vinkje uit, dan blijft alles staan.
 
-**Dit jaar niet.** Het idee verdwijnt uit de kalender en blijft grijs in de lijst met mogelijkheden, met wie dat koos, wanneer en een eventuele reden. Het volgende jaar komt er weer een idee. **Toch plannen** zet het terug als idee, met de oude datum als die nog vrij is en anders het eerste voorstel.
+**Dit jaar niet.** Het idee verdwijnt uit de kalender en blijft grijs in de lijst met mogelijkheden (`/mogelijkheden`, elke rol: alle ideeën van vandaag tot 18 maanden vooruit), met wie dat koos, wanneer en een eventuele reden. Het volgende jaar komt er weer een idee. **Toch plannen** zet het terug als idee, met de oude datum als die nog vrij is en anders het eerste voorstel.
 
 Wie, wanneer en reden staan in drie kolommen van `activiteit`: `niet_dit_jaar_op` (tijdstip), `niet_dit_jaar_door` (verwijzing naar het account, `ON DELETE SET NULL`) en `niet_dit_jaar_reden` (hooguit 200 tekens, mag leeg). Het idee houdt status idee; een gevulde `niet_dit_jaar_op` haalt het uit de kalender en van het dashboard. Bij herrekenen en meeschuiven telt het als beschermd, en zijn sleutel blijft bezet, zodat de taak `ideeen` er geen tweede idee naast zet. **Toch plannen** maakt de drie kolommen leeg. Beide handelingen schrijven een logregel in het planningslog: `activiteit.dit_jaar_niet` met de reden en `activiteit.toch_gepland`. Het log houdt de geschiedenis bij, de kolommen de stand van nu (ontwerppunt M3-07, #94).
 
@@ -143,4 +143,5 @@ Een idee met **dit jaar niet** telt nergens mee. Wekelijkse tochten staan er nie
 | v1.9.0 | 2026-12-24 | W4 van 24 december tot en met 1 januari, W6 voor elke activiteit behalve een vaste die niet overslaat (besluiten stakeholder 2026-12-24, #36); uitleg van week, geschat, W2, W3, W7 en W8 |
 | v1.11.0 | 2026-12-25 | `relatief` ook vanaf het begin van de zomertijd of de wintertijd (besluit stakeholder 2026-12-25, #72) |
 | v1.12.0 | 2026-12-28 | Meeschuiven bij `relatief` (V5) en het dashboard (V4), besluiten stakeholder 2026-12-28; ontwerppunten van foundation voor milestone 3: herrekenen na een vakantie en één slot voor ideeën (M3-04, #46, #47), kolommen voor **dit jaar niet** (M3-07, #94) |
+| v1.14.0 | 2026-12-28 | Pad en venster van de lijst met mogelijkheden (aanvulling bij de bouw van M3-07, #94) |
 | v1.13.0 | 2026-12-28 | Aanvulling bij de bouw van M3-06 (#93): een voorstel voor een andere datum ligt niet vóór vandaag; de voorvertoning van het meeschuiven in het formulier is een bevestigingsstap op de server (ADR-002); verduidelijking, geen nieuw besluit |
