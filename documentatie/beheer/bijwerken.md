@@ -49,7 +49,7 @@ Een herstart van Traefik is niet nodig: hij volgt de containers via de labels. V
 
 ## Proxyproeven
 
-Na een wijziging aan de labels van `web` geldt alleen de versie in `tests/proxy/compose.proef.yml`: zet de gedeelde Traefik dan op die versie, of draai `tests/proxy/draai.sh` ook met de versie van de gedeelde Traefik. Voor dat laatste zet je tijdelijk de regel `image:` van `traefik` in `tests/proxy/compose.proef.yml` op de versie en digest van de gedeelde Traefik, draai je het script en zet je de regel terug, zonder te committen.
+Na een wijziging aan de labels van `web` geldt alleen de versie in `tests/proxy/compose.proef.yml`: zet de gedeelde Traefik dan op die versie, of draai `tests/proxy/draai.sh` ook met de versie van de gedeelde Traefik. Voor dat laatste zet je tijdelijk de regel `image:` van `traefik` in `tests/proxy/compose.proef.yml` op de versie en digest van de gedeelde Traefik (op de server: `docker image inspect --format '{{index .RepoDigests 0}}' <image van Traefik>`; of uit de geschiedenis: `git log -p tests/proxy/compose.proef.yml`), draai je het script en zet je de regel terug, zonder te committen.
 
 `tests/proxy/draai.sh` voert de proeven van ADR-013 uit die `web` raken, tegen een wegwerpstack met een losse Traefik op de versie van `tests/proxy/compose.proef.yml`: TLS 1.3 en de terugval, de doorverwijzing van 80, de koppen, de rem op inloggen (`/inloggen`, `/uitnodiging`, `/herstel`; GET nooit), de 404 op `/api/`, de 400 op een gecodeerd pad, de grens van 1 MB, `/health/*` zonder rem, het toegangslog zonder querystring of code, en dat Traefik zelf geen verzoek aan `web` logt. Draai het vanuit de repository na elke wijziging aan de labels van `web`, aan het toegangslog of aan de Traefik-versie:
 
