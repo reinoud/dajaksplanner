@@ -1,16 +1,21 @@
 """De status van de installatie (ADR-010): één functie voor /status en /status.json.
 
 Alleen wat ADR-010 noemt. Geen omgevingswaarden behalve de stand van CONCEPTEN_INGESCHAKELD.
-De onderdelen voor site, concepten, kalenderbronnen en tokens komen met hun eigen story.
+De onderdelen voor site, concepten en kalenderbronnen komen met hun eigen story.
 """
+
+from datetime import timedelta
 
 from flask import current_app
 from sqlalchemy import select, text
 
 from app.domein.accounts import aantal_onleesbare_totp_geheimen
+from app.domein.tokens import niet_ingetrokken
 from app.models import Taakrun, db
 from app.taken import MAX_LEEFTIJD
 from app.web import HEAD
+
+WAARSCHUWING = timedelta(days=31)  # ADR-005, ADR-010
 
 
 def _laatste_run(taak):
@@ -57,6 +62,16 @@ def lees_status(nu):
             }
         )
 
+    tokens = niet_ingetrokken()
+    for t in tokens:
+        if t.verloopt_op <= nu:
+            tekst = f"Het robottoken {t.naam} is verlopen."
+        elif t.verloopt_op <= nu + WAARSCHUWING:
+            tekst = f"Het robottoken {t.naam} verloopt binnen 31 dagen."
+        else:
+            continue
+        waarschuwingen.append({"niveau": "waarschuwing", "tekst": tekst})
+
     return {
         "applicatieversie": current_app.config["APP_VERSIE"],
         "databaseversie": db.session.scalar(text("SHOW server_version")),
@@ -70,5 +85,13 @@ def lees_status(nu):
             "foutmelding": run.foutmelding,
         },
         "concepten_ingeschakeld": current_app.config["CONCEPTEN_INGESCHAKELD"],
+        "robottokens": [
+            {
+                "naam": t.naam,
+                "verloopt_op": t.verloopt_op.isoformat(),
+                "laatst_gebruikt_op": t.laatst_gebruikt_op and t.laatst_gebruikt_op.isoformat(),
+            }
+            for t in tokens
+        ],
         "waarschuwingen": waarschuwingen,
     }

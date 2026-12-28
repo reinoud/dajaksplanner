@@ -4,6 +4,9 @@ Per versie de wijzigingen, gelijk aan de releasenotes op GitHub (https://github.
 
 ## Onuitgebracht
 
+**Nieuw**
+- Robottokens (#89, ADR-005): migratie 0012 maakt de tabel `robottoken` (prefix en SHA-256, rechten, whitelist als `cidr[]`, vervaldatum, laatst gebruikt, ingetrokken). `flask token robot <naam> --recht ... [--whitelist CIDR] [--dagen N]` maakt een token en toont de waarde één keer; `flask token intrekken <naam>` trekt in. Geweigerd met uitleg: geen of een onbekend recht, meer dan 1095 dagen, een reeks breder dan /8 (IPv4) of /32 (IPv6), een bestaande naam. `/tokens` (alleen de beheerder) toont naam, rechten, whitelist, vervaldatum, laatst gebruikt en status, nooit waarde of hash, en trekt in met een inlog van maximaal 10 minuten oud. De status toont de tokens en waarschuwt 31 dagen voor het verlopen, en bij een verlopen token. Nieuwe logacties `token.aangemaakt` en `token.ingetrokken`; nieuwe instelling `KOPPELNET` (standaard `10.207.0.0/24`, de standaardwhitelist). `planner_web` mag lezen, toevoegen en alleen `ingetrokken_op` wijzigen; `planner_taken` heeft geen recht. De controle per aanroep (`tokens.controleer`) bestaat als domeinfunctie; de API volgt met M3-02. Zie `documentatie/beheer/tokens.md`.
+
 **Onderhoud**
 - Traefik v3.8.1 in `compose.dev.yml` en `tests/proxy/compose.proef.yml` (Dependabot #41, #65); `tests/proxy/draai.sh` slaagt ermee. De gedeelde Traefik mag op v3.7.20 blijven of naar v3.8.1.
 - Trivy 0.77.0 voor de imagescan in `docker/Dockerfile.trivy` (Dependabot #66).

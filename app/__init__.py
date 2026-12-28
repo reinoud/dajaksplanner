@@ -8,13 +8,14 @@ from flask_wtf.csrf import CSRFProtect
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 from app.beheer import bp as beheer_bp
-from app.cli import gebruiker
+from app.cli import gebruiker, token
 from app.config import ConfigFout, laad
 from app.gebruikers import bp as gebruikers
 from app.inloggen import bp as inloggen
 from app.models import db
 from app.planning import bp as planning
 from app.profiel import bp as profiel
+from app.robottokens import bp as robottokens
 from app.taken import groep
 from app.toegangslog import _MASKER
 from app.vaste_activiteiten import bp as vaste_activiteiten
@@ -60,5 +61,7 @@ def create_app():
         app.register_blueprint(vaste_gegevens)
         app.register_blueprint(vaste_activiteiten)
         app.register_blueprint(planning)
+        app.register_blueprint(robottokens)
         app.cli.add_command(gebruiker)
+        app.cli.add_command(token)
     return app

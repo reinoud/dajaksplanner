@@ -138,6 +138,7 @@ def test_status_en_status_json_komen_uit_dezelfde_functie(web_rol, maak_account,
         "hartslag",
         "laatste_opschoning",
         "concepten_ingeschakeld",
+        "robottokens",
         "waarschuwingen",
     }
     assert "ontwikkeling" in html.text  # APP_VERSIE

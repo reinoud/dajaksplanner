@@ -92,6 +92,7 @@ Vul de waarden in de tabel in. Wachtwoorden en sleutels bevatten alleen letters 
 | `TOTP_SLEUTEL` | Fernet-sleutel voor de TOTP-geheimen, zie `.env.example` |
 | `DB_SUPERUSER_WACHTWOORD`, `POSTGRES_PASSWORD`, `DB_WEB_WACHTWOORD`, `DB_TAKEN_WACHTWOORD` | de databaserollen, zie [Databaserollen](#databaserollen) |
 | `PROXY_HOPS` | `1`: het aantal vertrouwde proxy's vóór `web`, hier alleen Traefik; bepaalt het clientadres in het log en het schema (https); `0` vertrouwt geen kop van een proxy |
+| `KOPPELNET` | Het subnet van het netwerk `koppeling` (standaard `10.207.0.0/24`, ADR-013): de standaardwhitelist van een robottoken. Een ongeldige waarde stopt `web`. Zie [Robottokens](tokens.md) |
 | `VERSIE` | de versie van de release, bijvoorbeeld `1.2.3` |
 | `CONCEPTEN_INGESCHAKELD` | laat op `uit`; concepten naar WordPress volgen met milestone 3 |
 | `OPSCHOON_TIJDSTIP`, `TZ`, `LOG_NIVEAU` | dagelijkse opschoning (standaard `04:00`), tijdzone (`Europe/Amsterdam`) en logniveau (`INFO`) |

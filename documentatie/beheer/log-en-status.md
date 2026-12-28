@@ -4,7 +4,7 @@ Alleen een beheerder ziet het technische log en de statuspagina. Bewerkers en ki
 
 ## Technisch log (`/log`)
 
-Het technische log toont wat er met accounts en de worker gebeurt: uitnodigingen, inlogs, blokkades, rolwijzigingen en de dagelijkse opschoning. Wijzigingen aan activiteiten, vakanties, evenementen, feestdagen, tochten en vaste activiteiten staan in het planningslog (`/planningslog`, hieronder), niet hier.
+Het technische log toont wat er met accounts en de worker gebeurt: uitnodigingen, inlogs, blokkades, rolwijzigingen, het maken en intrekken van robottokens (`token.aangemaakt`, `token.ingetrokken`) en de dagelijkse opschoning. Wijzigingen aan activiteiten, vakanties, evenementen, feestdagen, tochten en vaste activiteiten staan in het planningslog (`/planningslog`, hieronder), niet hier.
 
 - De nieuwste regel staat bovenaan. Elke pagina heeft 50 regels; **Ouder** en **Nieuwer** bladeren.
 - Een regel toont tijdstip (in de tijdzone van de installatie), wie het deed, de actie, de verwijzingen (zoals `gebruiker:4`) en de gegevens met oud en nieuw. Een wachtwoord, TOTP-geheim, token of organisator staat nooit in het log, alleen "gewijzigd".
@@ -30,6 +30,7 @@ Bewerkers en beheerders lezen het planningslog: de acties `activiteit.*`, `vaste
 | Hartslag van de worker | Het laatste tijdstip waarop de worker liet weten dat hij draait |
 | Laatste opschoning | Wanneer ze draaide en of ze slaagde, met de aantallen in het JSON |
 | Concepten naar WordPress | De stand van `CONCEPTEN_INGESCHAKELD` (`aan` of `uit`, standaard `uit`) |
+| Robottokens | Per token dat niet is ingetrokken: naam, vervaldatum en laatst gebruikt (zie [Robottokens](tokens.md)); in het JSON onder `robottokens`, zonder waarde of hash |
 
 Onder de titel staan de waarschuwingen, of "Geen waarschuwingen".
 
@@ -38,6 +39,7 @@ Onder de titel staan de waarschuwingen, of "Geen waarschuwingen".
 | De worker heeft langer dan 2 minuten geen hartslag | De worker draait niet of kan de database niet bereiken. Kijk met `docker compose logs worker` en start hem opnieuw. Dezelfde grens gebruikt `flask taken gezond` |
 | De laatste opschoning is mislukt | De run staat in `taakrun` met een vaste omschrijving; de foutklasse staat in het containerlog van de worker. De opschoning probeert pas de volgende dag opnieuw |
 | N accounts hebben een TOTP-geheim dat niet past bij de huidige `TOTP_SLEUTEL` | `TOTP_SLEUTEL` in `.env` is gewijzigd of kwijt. Die accounts kunnen niet inloggen met een code en de pogingen tellen mee voor de blokkade. Zet de oude sleutel terug en start `web` opnieuw. Kan dat niet, geef de gebruikers dan een herstellink (zie Installatie, `TOTP_SLEUTEL`). De melding toont geen namen |
+| Het robottoken X verloopt binnen 31 dagen, of is verlopen | Maak een nieuw token (`flask token robot`, zie [Robottokens](tokens.md)), zet de waarde in de container en trek het oude token in. Een verlopen token waarschuwt tot je het intrekt |
 | Migratieversie wijkt af (fout) | De database loopt voor of achter op de applicatie. Loopt ze achter, draai dan de container `migrate` opnieuw; loopt ze voor, start dan het image dat bij de database hoort |
 
 De pagina toont geen omgevingswaarden, behalve de stand van `CONCEPTEN_INGESCHAKELD`, en nooit een wachtwoord, token of sleutel. Is de database niet bereikbaar, of mag `web` de tabellen niet lezen, dan meldt de pagina dat de database niet bereikbaar is en geeft `/status.json` 503. De foutklasse staat dan in het containerlog van `web`.
