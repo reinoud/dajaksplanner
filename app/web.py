@@ -1,4 +1,4 @@
-"""Startpagina en health endpoints, zonder inloggen en zonder details (ADR-010).
+"""Dashboard (startpagina) en health endpoints, zonder inloggen en zonder details (ADR-010).
 
 De health endpoints staan in een eigen blueprint: `web` en `api` registreren ze allebei."""
 
@@ -10,6 +10,8 @@ from flask import Blueprint, render_template
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
+from app.domein import dashboard, ideeen
+from app.domein import kalender as kal
 from app.models import db
 
 web = Blueprint("web", __name__)
@@ -21,7 +23,15 @@ HEAD = ScriptDirectory.from_config(Config(str(_INI))).get_current_head()
 
 @web.get("/")
 def start():
-    return render_template("start.html")
+    """Het dashboard (M3-09): leest alleen, voor elke rol."""
+    vandaag = ideeen.vandaag()
+    return render_template(
+        "start.html",
+        ideeen=dashboard.komende_ideeen(vandaag),
+        regels=dashboard.komende_waarschuwingen(vandaag),
+        aantallen=dashboard.aantallen(vandaag),
+        statussen=kal.STATUSSEN,
+    )
 
 
 @health.get("/health/live")

@@ -58,3 +58,13 @@
 .pl-mogelijk--niet { padding-inline: var(--space-3); border-left: 4px dashed var(--line-strong); background: var(--surface); color: var(--ink-muted); }
 .pl-mogelijk--niet a { color: var(--ink-muted); }
 .pl-mogelijk__tekst { flex-basis: 100%; font: var(--type-caption); }
+
+/* Dashboard (M3-09): drie blokken onder elkaar; de aantallen staan in een tabel die op smalle schermen zelf scrolt. */
+.pl-blok { margin: 0 0 var(--space-6); }
+.pl-blok__titel { margin: 0 0 var(--space-2); font: var(--type-title); }
+.pl-tabel-wrap { overflow-x: auto; }
+.pl-tabel { width: 100%; border-collapse: collapse; font: var(--type-body-sm); font-variant-numeric: tabular-nums; }
+.pl-tabel th, .pl-tabel td { padding: var(--space-2) var(--space-3); border-bottom: var(--stroke-1) solid var(--line-strong); text-align: right; }
+.pl-tabel th:first-child, .pl-tabel td:first-child { text-align: left; }
+.pl-tabel thead th { color: var(--ink-muted); font: var(--type-caption); font-weight: 700; }
+.pl-tabel tbody th { font-weight: 400; }
