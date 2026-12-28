@@ -2,7 +2,7 @@
 
 **Project:** Dajaks jaarplanner
 **Geldt voor:** alle agents in dit project
-**Versie overlay:** v0.6.18
+**Versie overlay:** v0.6.19
 **Beheer:** regie (hoofdsessie), na akkoord van de stakeholder
 **Status:** concept
 **Bijgewerkt:** 2026-12-28
@@ -31,7 +31,7 @@ Bronnen: de ADR's in `docs/architecture/adr/` (leidend), daarna het functionele 
 | Gevoeligheid | Accountgegevens en namen van organisatoren. De naam van een organisator gaat er 5 jaar na de einddatum af (ADR-006). |
 | Externe systemen | WordPress op dajaks.nl (ADR-012), schoolvakanties van de rijksoverheid en evenementen van Uit Dordrecht (ADR-017), elk via een eigen integratiecontainer die alleen via de API werkt. Uit Dordrecht hooguit één keer per week (besluit stakeholder 2026-12-23). Geen mail en geen e-boekhouden in de eerste versie. |
 | Uitrol | `INSTALLATIE=dajaks_planner` op de server van botenloodsbeheer, sleutelbeheer en Nextcloud. |
-| Stand | ADR-001, 002, 006, 007, 009, 010, 011, 013, 015, 016 en 017 vastgesteld, de rest in voorstel (2026-12-24). Milestone 1 (basis): M1-01 tot en met M1-08 gemerged, release 0.1.0 op 2026-12-24; backlog in `werk/backlog/milestone-1-basis.md`. Milestone 2 (plannen en livegang) afgestemd op 2026-12-24; backlog in `werk/backlog/milestone-2-plannen.md`; M2-01 tot en met M2-09 gemerged op 2026-12-24; statische analyse na M2 door aegis: geen hoog of middel (`werk/review/2026-12-24-aegis-milestone-2.md`); #31 door de stakeholder goedgekeurd op 2026-12-26 zonder bevindingen; repositorydeel van M2-11 gemerged (#64, #68); draaiboek en besluiten in `werk/uitrol/2026-12-25-draaiboek-m2-11.md`. #72 (`relatief` vanaf de tijdwissel) en #76 (SBOM bij een release) gemerged op 2026-12-25; prereleases v0.2.0-rc.1 en rc.2 gebouwd. #79 (eigen CSS in `planner.css`, basis 2.0.0) gemerged op 2026-12-26. Release 0.2.0 gepubliceerd op 2026-12-26 (image en SBOM in ghcr.io, pakket openbaar); stap B van het draaiboek gedaan (Traefik bijgewerkt naar v3.7.20, eisen in orde); #82 (kalender als maandraster) gemerged op 2026-12-27. Uitrol 0.2.0 op 2026-12-28: stap C en D van het draaiboek gedaan (bewijs in #11), terugzettoets van stap E nog open; #11 blijft open. Milestone 3 in voorbereiding. |
+| Stand | ADR-001, 002, 006, 007, 009, 010, 011, 013, 015, 016 en 017 vastgesteld, de rest in voorstel (2026-12-24). Milestone 1 (basis): M1-01 tot en met M1-08 gemerged, release 0.1.0 op 2026-12-24; backlog in `werk/backlog/milestone-1-basis.md`. Milestone 2 (plannen en livegang) afgestemd op 2026-12-24; backlog in `werk/backlog/milestone-2-plannen.md`; M2-01 tot en met M2-09 gemerged op 2026-12-24; statische analyse na M2 door aegis: geen hoog of middel (`werk/review/2026-12-24-aegis-milestone-2.md`); #31 door de stakeholder goedgekeurd op 2026-12-26 zonder bevindingen; repositorydeel van M2-11 gemerged (#64, #68); draaiboek en besluiten in `werk/uitrol/2026-12-25-draaiboek-m2-11.md`. #72 (`relatief` vanaf de tijdwissel) en #76 (SBOM bij een release) gemerged op 2026-12-25; prereleases v0.2.0-rc.1 en rc.2 gebouwd. #79 (eigen CSS in `planner.css`, basis 2.0.0) gemerged op 2026-12-26. Release 0.2.0 gepubliceerd op 2026-12-26 (image en SBOM in ghcr.io, pakket openbaar); stap B van het draaiboek gedaan (Traefik bijgewerkt naar v3.7.20, eisen in orde); #82 (kalender als maandraster) gemerged op 2026-12-27. Uitrol 0.2.0 op 2026-12-28: stap C en D van het draaiboek gedaan (bewijs in #11), terugzettoets van stap E nog open; #11 blijft open. Milestone 3: voorstel van apex in `werk/backlog/milestone-3-koppelingen.md` (v0.1.0), open vragen V1 tot en met V7 bij de stakeholder. |
 
 ## 4. Werkwijze
 
@@ -187,6 +187,8 @@ De regie loopt deze lijst na bij elke agentopdracht. Nieuwe lessen uit terugblik
 - Zet vóór de bouw per element in de opdracht welke contrastnorm geldt: tekst en cijfers 4,5:1, randen en vormen 3:1, vlakken die de stakeholder aanvaardt onder 3:1 met de tekst die de informatie ook draagt (#84).
 - Laat bij gecombineerde markeringen per combinatie een uitsnede van één dag op minstens 2x schaal maken, naast de volledige viewport (#84).
 - Elke volledige testrun van de regie krijgt een nieuwe testdatabase; geef een reviewer nooit de naam van die database (#85).
+- Noem bij een backlogvoorstel per onderdeel dat een vorige milestone doorschoof of een ADR de inhoud beschrijft; zo niet, dan is het een open vraag vóór de stories (M3).
+- Geef bij meer dan acht stories een woordbudget per story (bijvoorbeeld 180 woorden met tabel) naast het totaal (M3).
 
 ## 5. Projectcontracten
 
@@ -233,6 +235,7 @@ Elke overdracht noemt de geraakte bestanden, de uitgevoerde tests met het aantal
 
 | Versie | Datum | Wijziging | Reden |
 |--------|-------|-----------|-------|
+| v0.6.19 | 2026-12-28 | Briefingchecklist: bron per onderdeel en woordbudget per story in een backlogvoorstel; stand milestone 3 | Terugblik apex M3 |
 | v0.6.18 | 2026-12-28 | Stand: uitrol 0.2.0 (stap C en D), terugzettoets open, milestone 3 in voorbereiding | Uitrol #11 |
 | v0.6.17 | 2026-12-27 | Briefingchecklist: contrastnorm per element, uitsneden per combinatie, eigen testdatabase per run (#84, #85) | Terugblikken #84 |
 | v0.6.16 | 2026-12-27 | Briefingchecklist: visuele wijziging (screenshots, contrast, e2e), vormen in een raster, gerichte testrun met time-out, changelog na een rebase; stand #82 (#82) | Terugblikken #82 |
