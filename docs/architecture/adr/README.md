@@ -1,6 +1,6 @@
 # Architectuurbesluiten
 
-**Versie:** v1.9.0
+**Versie:** v1.10.0
 
 De ADR's van de jaarplanner volgen de nummering van botenloodsbeheer waar het onderwerp overeenkomt. Nieuwe onderwerpen beginnen bij 016. Elke ADR noemt de versie van botenloodsbeheer waarvan hij is afgeleid.
 
@@ -43,3 +43,4 @@ De ADR's van de jaarplanner volgen de nummering van botenloodsbeheer waar het on
 | v1.7.0 | 2026-12-28 | Aanvullingen uit de bouw van M3-02: ADR-005 v1.4.0 (401 of 403), ADR-009 v1.8.0, ADR-013 v1.6.0 (burst per IP) |
 | v1.8.0 | 2026-12-28 | Aanvullingen uit de bouw van M3-07 en M3-08: ADR-016 v1.14.0 (lijst met mogelijkheden), ADR-002 v1.4.0 (script) |
 | v1.9.0 | 2026-12-28 | Aanvulling uit de bouw van M3-04: ADR-016 v1.15.0 (rechten van `planner_taken` op `datum` en `einddatum`) |
+| v1.10.0 | 2026-12-28 | Aanvulling uit de bouw van M3-05: ADR-010 v1.4.0 (drempel van 8 dagen voor de evenementen) |
