@@ -168,7 +168,9 @@ Op de statuspagina staat een waarschuwing als een token binnen 31 dagen verloopt
 
 ## Accounts beheren (beheerders)
 
-Alleen een beheerder ziet de link **Accounts** bovenaan en kan het scherm openen. Het toont alle accounts met rol en status: **Actief**, **Wacht op instellen** (de uitnodiging is nog niet gebruikt) of **Geblokkeerd**.
+Alleen een beheerder ziet de link **Accounts** bovenaan en kan het scherm openen. Het toont alle accounts met rol en status: **Actief**, **Wacht op instellen** (de uitnodiging is nog niet gebruikt), **Vergrendeld** of **Geblokkeerd**.
+
+**Vergrendeld.** Na vijf foute pogingen achter elkaar (een fout wachtwoord, of een foute code van de authenticator-app na een goed wachtwoord) kan het account 15 minuten niet inloggen met een wachtwoord. Dat is de vergrendeling. Inloggen met een passkey blijft werken. Het scherm toont onder de lijst een korte uitleg zolang een account vergrendeld is. Daarna staat het account weer op **Actief**. Wil je het eerder oplossen, kies dan **Herstellen**: dat heft de vergrendeling op, maar wist ook het wachtwoord, de authenticator-app en de passkeys, dus de gebruiker stelt alles opnieuw in. **Deblokkeren** heft de vergrendeling niet op; dat werkt alleen bij een geblokkeerd account. Een geblokkeerd account toont **Geblokkeerd**, ook als het vergrendeld is.
 
 **Een handeling vraagt een recente inlog.** Uitnodigen, een rol wijzigen, blokkeren, deblokkeren, verwijderen en herstellen werken alleen als je inlog niet ouder is dan 10 minuten. Is hij ouder, dan stuurt de planner je naar het inlogscherm. Na het inloggen toont de planner de handeling die je wilde doen. Kies **Uitvoeren** om haar af te ronden, of **Annuleren**. Open je het scherm Accounts opnieuw, of wacht je langer dan 10 minuten, dan vervalt de handeling.
 

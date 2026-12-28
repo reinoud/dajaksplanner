@@ -96,6 +96,9 @@
         </tbody>
       </table>
     </div>
+    {% if rijen|selectattr('status', 'equalto', 'Vergrendeld')|list %}
+    <p>Vergrendeld: dit account kan een tijd niet inloggen met een wachtwoord, na vijf foute pogingen. Herstellen heft de vergrendeling op; deblokkeren niet.</p>
+    {% endif %}
   </section>
 </section>
 {% endblock %}

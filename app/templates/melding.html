@@ -7,6 +7,10 @@
     <span class="ds-notice__mark" aria-hidden="true">!</span>
     <p class="ds-notice__body" role="alert">{{ melding }}</p>
   </div>
+  {% if gebruiker %}
+  <p><a href="{{ url_for('web.start') }}">Naar de startpagina</a></p>
+  {% else %}
   <p><a href="{{ url_for('inloggen.inloggen') }}">Naar inloggen</a></p>
+  {% endif %}
 </section>
 {% endblock %}
