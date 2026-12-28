@@ -149,6 +149,9 @@ def test_koppelnet_uit_de_omgeving_is_de_standaardwhitelist(web_rol, monkeypatch
         (["--recht", RECHT, "--whitelist", "::/0"], "te breed"),
         (["--recht", RECHT, "--whitelist", "10.0.0.0/7"], "te breed"),
         (["--recht", RECHT, "--whitelist", "2001:db8::/31"], "te breed"),
+        (["--recht", RECHT, "--whitelist", "::ffff:0.0.0.0/96"], "IPv4-adressen in IPv6-vorm"),
+        (["--recht", RECHT, "--whitelist", "::ffff:10.0.0.0/104"], "IPv4-adressen in IPv6-vorm"),
+        (["--recht", RECHT, "--whitelist", "::/32"], "IPv4-adressen in IPv6-vorm"),
         (
             ["--recht", RECHT, "--whitelist", "10.207.0.0/24", "--whitelist", "0.0.0.0/0"],
             "te breed",

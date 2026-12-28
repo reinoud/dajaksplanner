@@ -59,6 +59,11 @@ def _netwerk(tekst):
         raise TokenFout(
             f"De reeks {netwerk} is te breed. Hij mag hooguit /8 (IPv4) of /32 (IPv6) zijn."
         )
+    # ::ffff:0:0/96 bevat elk IPv4-adres; een reeks die erin valt of eromheen ligt, omzeilt de /8.
+    if netwerk.version == 6 and netwerk.overlaps(ipaddress.ip_network("::ffff:0:0/96")):
+        raise TokenFout(
+            f"De reeks {netwerk} bevat IPv4-adressen in IPv6-vorm. Geef een IPv4-reeks op."
+        )
     return netwerk
 
 

@@ -18,7 +18,7 @@ De opdracht toont de waarde (`djp_` gevolgd door 60 tekens) één keer. Zet hem 
 | `--whitelist` | Een reeks in CIDR waarvandaan het token werkt, zoals `10.207.0.0/24`; herhaalbaar. Zonder opgave geldt `KOPPELNET` (standaard `10.207.0.0/24`) |
 | `--dagen` | De geldigheid, standaard 365 en hooguit 1095 (3 jaar) |
 
-De opdracht weigert, met een uitleg: geen recht of een onbekend recht, een geldigheid buiten 1 tot en met 1095 dagen, een reeks breder dan /8 (IPv4) of /32 (IPv6) (zoals `0.0.0.0/0`), een reeks met bits rechts van het masker (`10.207.0.5/24`), een naam die al bestaat (ook van een ingetrokken token) en een naam met andere tekens dan letters, cijfers, `-` en `_`. De naam is 2 tot 100 tekens. Naam, rechten en whitelist zijn daarna niet te wijzigen: vervang een token door een nieuw token met een nieuwe naam te maken en het oude in te trekken.
+De opdracht weigert, met een uitleg: geen recht of een onbekend recht, een geldigheid buiten 1 tot en met 1095 dagen, een reeks breder dan /8 (IPv4) of /32 (IPv6) (zoals `0.0.0.0/0`), een IPv6-reeks die IPv4-adressen in IPv6-vorm bevat (`::ffff:0:0/96`; geef dan een IPv4-reeks op), een reeks met bits rechts van het masker (`10.207.0.5/24`), een naam die al bestaat (ook van een ingetrokken token) en een naam met andere tekens dan letters, cijfers, `-` en `_`. De naam is 2 tot 100 tekens. Naam, rechten en whitelist zijn daarna niet te wijzigen: vervang een token door een nieuw token met een nieuwe naam te maken en het oude in te trekken.
 
 De opdracht schrijft de logregel `token.aangemaakt` (actor `cli`) met naam, rechten, whitelist en vervaldatum, nooit de waarde of de hash.
 
