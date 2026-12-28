@@ -1,0 +1,20 @@
+name: Audit
+
+# Wekelijks uv audit op uv.lock, ook zonder pull request (#59): een nieuwe kwetsbaarheid in een
+# vastgepind pakket komt zo binnen een week in beeld. Een mislukte geplande run meldt GitHub aan de beheerder.
+on:
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: pipx install uv==0.14.0
+      # uv audit is nog experimenteel in uv 0.14.0; de vlag houdt de waarschuwing stil.
+      - run: uv audit --frozen --preview-features audit-command
