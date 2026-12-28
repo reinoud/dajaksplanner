@@ -529,3 +529,63 @@ def test_api_rol_stopt_met_een_duidelijke_melding_als_de_rol_ontbreekt(alembic_c
     ):
         migratie.upgrade()
     engine.dispose()
+
+
+def test_api_rol_rechten_voor_de_import_en_de_downgrade_naar_0014(alembic_config):
+    """0015 geeft planner_api per kolom wat de import van vakanties gebruikt; de downgrade neemt het terug."""
+    kolom = "SELECT has_column_privilege('planner_api', :tabel, :kolom, :recht)"
+    tabel = "SELECT has_table_privilege('planner_api', :tabel, :recht)"
+    toegestaan = [
+        *[("vakantie", k, "SELECT") for k in ("naam", "van", "tot", "herkomst", "bron_sleutel")],
+        *[("vakantie", k, "INSERT") for k in ("naam", "van", "tot", "herkomst", "bron_sleutel")],
+        *[("vakantie", k, "UPDATE") for k in ("naam", "van", "tot")],
+        *[
+            ("taakrun", k, "INSERT")
+            for k in ("taak", "status", "gestart_op", "beeindigd_op", "aantallen", "foutmelding")
+        ],
+        ("taakrun", "id", "SELECT"),
+    ]
+    geweigerd = [  # herkomst en bron_sleutel zet alleen de INSERT; verwijderen en lezen van de rest niet
+        ("vakantie", "herkomst", "UPDATE"), ("vakantie", "bron_sleutel", "UPDATE"),
+        ("vakantie", "id", "SELECT"), ("vakantie", "id", "INSERT"), ("vakantie", "id", "UPDATE"),
+        ("taakrun", "taak", "SELECT"), ("taakrun", "aantallen", "SELECT"),
+        ("taakrun", "status", "UPDATE"), ("taakrun", "bijgewerkt_op", "INSERT"),
+        ("evenement", "naam", "SELECT"), ("evenement", "naam", "INSERT"),
+    ]  # fmt: skip
+    geen_tabelrecht = [
+        ("vakantie", "SELECT"), ("vakantie", "INSERT"), ("vakantie", "UPDATE"),
+        ("vakantie", "DELETE"), ("taakrun", "SELECT"), ("taakrun", "INSERT"),
+        ("taakrun", "UPDATE"), ("taakrun", "DELETE"),
+    ]  # fmt: skip
+
+    def stand(c):
+        return (
+            [c.scalar(text(kolom), {"tabel": t, "kolom": k, "recht": r}) for t, k, r in toegestaan],
+            [c.scalar(text(kolom), {"tabel": t, "kolom": k, "recht": r}) for t, k, r in geweigerd],
+            [c.scalar(text(tabel), {"tabel": t, "recht": r}) for t, r in geen_tabelrecht],
+        )
+
+    engine = create_engine(alembic_config.get_main_option("sqlalchemy.url"))
+    command.upgrade(alembic_config, "0015")
+    with engine.connect() as c:
+        ja, nee, tabellen = stand(c)
+        assert all(ja) and not any(nee) and not any(tabellen)
+
+    command.downgrade(alembic_config, "0014")
+    with engine.connect() as c:
+        ja, nee, tabellen = stand(c)
+        assert not any(ja) and not any(nee) and not any(tabellen)
+        # De rechten van 0014 blijven.
+        assert c.scalar(text("SELECT has_table_privilege('planner_api', 'robottoken', 'SELECT')"))
+        assert c.scalar(text("SELECT has_table_privilege('planner_api', 'logregel', 'INSERT')"))
+
+    command.upgrade(alembic_config, "head")  # en weer omhoog
+    with engine.connect() as c:
+        assert all(stand(c)[0])
+    engine.dispose()
+
+
+def test_de_migraties_hebben_een_head_en_0015_volgt_op_0014(alembic_config):
+    script = ScriptDirectory.from_config(alembic_config)
+    assert len(script.get_heads()) == 1
+    assert script.get_revision("0015").down_revision == "0014"

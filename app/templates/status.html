@@ -29,6 +29,9 @@
         <tr><th scope="row">Hartslag van de worker</th><td>{{ (status.hartslag | lokaal) if status.hartslag else 'Nog geen hartslag' }}</td></tr>
         <tr><th scope="row">Laatste opschoning</th>
           <td>{% if status.laatste_opschoning %}{{ status.laatste_opschoning.gestart_op | lokaal }}, {{ status.laatste_opschoning.status }}{% else %}Nog niet gedraaid{% endif %}</td></tr>
+        {% set lezing = status.laatste_lezing_vakanties %}
+        <tr><th scope="row">Laatste lezing vakanties</th>
+          <td>{% if lezing %}{{ lezing.gestart_op | lokaal }}, {{ lezing.status }}{% if lezing.reden %}, reden {{ lezing.reden }}{% elif lezing.aantallen %}, {{ lezing.aantallen.nieuw }} nieuw, {{ lezing.aantallen.bijgewerkt }} bijgewerkt, {{ lezing.aantallen.overgeslagen }} overgeslagen, {{ lezing.aantallen.ongeldig }} ongeldig{% endif %}{% else %}Nog niet gelezen{% endif %}</td></tr>
         <tr><th scope="row">Concepten naar WordPress</th><td>{{ status.concepten_ingeschakeld }}</td></tr>
       </tbody>
     </table>

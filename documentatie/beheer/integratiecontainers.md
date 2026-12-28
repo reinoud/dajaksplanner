@@ -1,0 +1,80 @@
+# Integratiecontainers
+
+Een integratiecontainer leest één extern systeem en geeft het door aan de API van de planner (ADR-012, ADR-017). Hij heeft geen databaserol, geen applicatiecode en alleen de standaardbibliotheek van Python. Deze pagina beschrijft `integratie-rijksoverheid`, die de schoolvakanties leest. `integratie-uitdordrecht` (evenementen, M3-05) en `integratie-wordpress` (milestone 4) volgen met hun eigen story.
+
+De uitrol op de server met `koppeling`, `buiten` en het token volgt met M3-11. Tot dan draait de container alleen lokaal, onder het profiel `integratie`.
+
+## Wat de container doet
+
+- Hij leest `https://opendata.rijksoverheid.nl` (`BRON_URL`) elke dag (`LEES_INTERVAL` 1440 minuten) en direct na een start. Hij begint bij het schooljaar van vandaag (een schooljaar begint in augustus) en vraagt elk volgend schooljaar op tot de eerste 404. Dat is het einde, geen storing.
+- Hij neemt de vakanties met regio `midden` of `heel Nederland`. Tijden in UTC rekent hij om naar Nederlandse tijd en hij neemt de datum: `2027-01-03T22:59:00.000Z` is 3 januari. `van` en `tot` tellen allebei mee.
+- Hij leest eerst alle schooljaren en geeft daarna elk schooljaar apart door met `PUT /api/v1/bronnen/vakanties`. Bij een storing geeft hij dus niets door en verandert er niets.
+- Hij volgt geen omleidingen, wacht hooguit 20 seconden en leest hooguit 20 MB per antwoord. Hij draait zonder root (uid 10001) en alleen-lezen, met `cap_drop: ALL`.
+- Hij bereikt alleen `api`, via het entrypoint `intern` van Traefik (`API_URL`, standaard `http://traefik:8081/api/v1`), en alleen zijn eigen bron op het netwerk `buiten`.
+
+## Wat de planner met de vakanties doet
+
+| Herkomst in de planner | Wat de import doet |
+|------------------------|--------------------|
+| `hand` (door een bewerker ingevoerd) | Raakt hem niet. Een vakantie met dezelfde naam komt er naast te staan |
+| `import` (gelezen en niet gewijzigd) | Werkt hem bij als naam, begin of einde verschilt |
+| `aangepast` (gelezen en daarna door een bewerker gewijzigd) | Slaat hem over |
+| `verwijderd` (gelezen en daarna door een bewerker verwijderd) | Slaat hem over; de kalender toont hem niet |
+
+De import voegt toe en werkt bij, en verwijdert niets. Een vakantie die de rijksoverheid later intrekt, blijft staan tot een bewerker haar verwijdert. De sleutel van een vakantie is het schooljaar plus de naam in kleine letters; krijgt een vakantie een andere naam, dan komt er een nieuwe rij naast de oude.
+
+De API controleert wat binnenkomt: de vorm, `van` niet na `tot`, een naam van 1 tot 100 tekens zonder besturingstekens, hooguit 100 vakanties per aanroep. Een ongeldige rij telt als ongeldig en de rest gaat door. Een naam is platte tekst; de pagina's coderen hem bij het tonen. Het resultaat staat als aantallen (ontvangen, nieuw, bijgewerkt, overgeslagen, ongeldig) in `taakrun`, per aanroep één run, niet als logregel per rij. Een rij zonder verschil telt als overgeslagen.
+
+## Instellingen
+
+| Variabele | Waarde voor `integratie-rijksoverheid` | Betekenis |
+|-----------|----------------------------------------|-----------|
+| `BRON` | `rijksoverheid` | Welke bron de container leest; een andere waarde stopt hem met een melding |
+| `BRON_URL` | `https://opendata.rijksoverheid.nl` | Het adres van de bron, zonder pad |
+| `LEES_INTERVAL` | `1440` | Minuten tussen twee lezingen, minstens 1 |
+| `API_URL` | `http://traefik:8081/api/v1` (standaard) | Het adres van de API op het entrypoint `intern` |
+| `API_TOKEN_FILE` | `/run/secrets/api_token` (standaard) | Het bestand met het robottoken; de container leest het bij elke aanroep opnieuw |
+
+De compose zet `BRON`, `BRON_URL` en `LEES_INTERVAL`; de rest zijn de standaardwaarden (ADR-009).
+
+## Het token
+
+1. Maak het token op de server in `web`: `docker compose exec web flask token robot integratie-rijksoverheid --recht vakanties:importeren`. De waarde verschijnt één keer (zie [Robottokens](tokens.md)). De standaardwhitelist is `KOPPELNET`.
+2. Zet de waarde in `secrets/api_token_rijksoverheid`, naast `docker-compose.yml`, zonder de waarde in je shellgeschiedenis te zetten:
+
+   ```
+   mkdir -p secrets && chmod 0700 secrets
+   read -rs TOKEN && printf '%s' "$TOKEN" > secrets/api_token_rijksoverheid && unset TOKEN
+   chmod 0644 secrets/api_token_rijksoverheid
+   ```
+
+   Het bestand moet leesbaar zijn voor uid 10001, want compose mount het zoals het op de host staat. De map `secrets/` blijft `0700`, zodat anderen op de host het bestand niet bereiken. `secrets/` staat in `.gitignore`.
+3. Het token verloopt na 365 dagen (`--dagen` past dat aan, hooguit 1095). `/status` waarschuwt 31 dagen van tevoren. Een nieuw token zet je in hetzelfde bestand; de container leest het bij de volgende aanroep.
+
+## Starten en controleren (lokaal)
+
+```
+docker compose -f compose.dev.yml --profile integratie up -d --build integratie-rijksoverheid
+docker compose -f compose.dev.yml --profile integratie logs integratie-rijksoverheid
+```
+
+Het log noemt per aanroep het pad en de status: `Doorgegeven aan de planner: /bronnen/vakanties, status 200`. Het log bevat nooit het token, een adres of tekst uit een antwoord van de bron; bij een fout staat alleen de soort fout. Open daarna `/status` als beheerder: **Laatste lezing vakanties** toont het tijdstip, `geslaagd` en de aantallen van de laatste aanroep. De vakanties staan onder **Vakanties**. `docker compose ps -a` toont de container ook als hij gestopt is.
+
+Op de server start je hem na M3-11 met `docker compose --profile integratie up -d integratie-rijksoverheid`.
+
+## Als de lezing mislukt
+
+De container meldt een storing met `POST /api/v1/bronnen/rijksoverheid/lezen-mislukt` en een reden uit een vaste lijst. De reden staat op `/status` en in `taakrun` (`foutmelding`), nooit een tekst uit het antwoord van de bron of een waarde uit de omgeving van de container.
+
+| Reden | Wanneer | Wat je doet |
+|-------|---------|-------------|
+| `site_onbereikbaar` | Time-out, verbroken verbinding of een 5xx van de bron | Meestal niets: de container probeert het de volgende dag opnieuw. Duurt het dagen, kijk dan of de bron bereikbaar is |
+| `site_geweigerd` | Een andere status dan 200 of 404, ook een omleiding | Kijk of de bron zijn adres wijzigde en pas `BRON_URL` aan |
+| `site_onleesbaar` | Het antwoord is geen geldige lijst van vakanties, een ander schooljaar dan gevraagd, of groter dan 20 MB | De bron veranderde van opzet; meld het aan de ontwikkelaar |
+| `site_leeg` | Geen enkel schooljaar, of een schooljaar zonder vakantie voor midden en heel Nederland | De rijksoverheid publiceert nog niet; wacht af. De andere schooljaren zijn wel doorgegeven |
+
+Kan de container de planner zelf niet bereiken (het token is verlopen of ingetrokken, de API staat uit, een verkeerde `API_URL`), dan kan hij ook niets melden. Het log noemt dan "De planner is niet bereikt" met de soort fout, of de status van de planner (401 voor een ongeldig token, 403 voor een token zonder recht `vakanties:importeren`), en `/status` waarschuwt na 3 dagen dat de vakanties niet zijn gelezen.
+
+## Een proef met een draaiende container
+
+`tests/proxy/draai.sh` start een wegwerpstack met de container, een nepbron en een losse Traefik, en toetst dat de container via `intern` aanroept, zonder root en alleen-lezen draait, geen omleiding volgt en geen nepgeheim uit zijn omgeving in zijn log, `taakrun` of de database laat komen (zie [bijwerken](bijwerken.md#proxyproeven)).

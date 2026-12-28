@@ -14,6 +14,7 @@ from sqlalchemy.engine import make_url
 from app import create_app
 from app.domein import accounts, log
 from app.models import db
+from tests.hulp import GEHEIM
 
 # Fernet-sleutel en geheim alleen voor de tests; geen echte waarden.
 GELDIGE_OMGEVING = {
@@ -188,3 +189,24 @@ def maak_account(web, klok):
 def totp_code(geheim, klok):
     """De code die de authenticator-app op dit moment van de vaste klok toont."""
     return pyotp.TOTP(geheim).at(klok.tijd)
+
+
+@pytest.fixture
+def api(web, omgeving, klok):
+    """De container api op de gemigreerde database, met de rechten van planner_api.
+
+    `web` staat voor de tokens (eigenaar van de database); daarna schakelt de omgeving naar `api`.
+    """
+    omgeving.setenv("DIENST", "api")
+    omgeving.setenv("API_PROXY_GEHEIM", GEHEIM)
+    app = create_app()
+    with app.app_context():
+
+        @event.listens_for(db.engine, "connect")
+        def _als_api(dbapi, _record):
+            dbapi.execute("SET ROLE planner_api")
+            dbapi.commit()  # anders draait de pool de rol terug
+
+        db.engine.dispose()
+    app.web = web  # voor de hulpfuncties hieronder
+    return app

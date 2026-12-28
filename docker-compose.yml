@@ -3,8 +3,8 @@
 # Een gedeelde Traefik in een eigen stack vindt web via de labels (ADR-013); deze compose bevat zelf
 # geen Traefik. Beheerdocumentatie: documentatie/beheer/installatie.md.
 # Deze uitrol heeft web, api, worker, migrate en db. Voor api heeft de gedeelde Traefik het entrypoint
-# `intern` nodig (ADR-013, documentatie/beheer/installatie.md). De integratiecontainers en de netwerken
-# koppeling en buiten volgen met M3-11.
+# `intern` nodig (ADR-013, documentatie/beheer/installatie.md). De integratiecontainers hebben het profiel
+# integratie en starten dus niet vanzelf; de uitrol op de server met de netwerken koppeling en buiten volgt met M3-11.
 
 x-app: &app
   build:
@@ -191,6 +191,34 @@ services:
       start_period: 30s
       retries: 3
 
+  # De integratiecontainer voor de schoolvakanties (ADR-017). Eigen image zonder applicatiecode en zonder
+  # databaserol; hij bereikt alleen `api`, via het entrypoint `intern` van Traefik op `koppeling`, en
+  # alleen opendata.rijksoverheid.nl op `buiten`. Het robottoken staat in secrets/api_token_rijksoverheid
+  # (`flask token robot integratie-rijksoverheid --recht vakanties:importeren`); het bestand moet leesbaar
+  # zijn voor uid 10001. Start met `--profile integratie`; de uitrol op de server volgt met M3-11.
+  integratie-rijksoverheid:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.integratie
+    image: dajaks-planner-integratie
+    profiles: [integratie]
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    environment:
+      TZ: ${TZ:-Europe/Amsterdam}
+      BRON: rijksoverheid
+      BRON_URL: https://opendata.rijksoverheid.nl
+      LEES_INTERVAL: "1440"
+    secrets:
+      - source: api_token_rijksoverheid
+        target: api_token
+    networks: [koppeling, buiten]
+    depends_on:
+      api: {condition: service_healthy}
+
 # ADR-013. voorkant maakt de beheerder eenmalig aan met `docker network create --internal`, zodat de
 # gedeelde Traefik het kan opnemen. Op voorkant staan alleen Traefik, web en api.
 networks:
@@ -199,6 +227,17 @@ networks:
     external: true
   achterkant:
     internal: true
+  # Zoals voorkant: de beheerder maakt koppeling vooraf aan (internal, subnet KOPPELNET), zodat de gedeelde Traefik
+  # het opneemt (documentatie/beheer/installatie.md). Alleen nodig voor het profiel integratie.
+  koppeling:
+    name: ${INSTALLATIE:-dajaks_planner}_koppeling
+    external: true
+  # Uitgaand, voor de integratiecontainers (ADR-013): elke container roept alleen zijn eigen BRON_URL aan.
+  buiten: {}
+
+secrets:
+  api_token_rijksoverheid:
+    file: ./secrets/api_token_rijksoverheid
 
 volumes:
   dbdata:

@@ -94,7 +94,7 @@ Bewerkers en beheerders zien bovenaan **Vakanties**, **Evenementen** en **Feestd
 
 **Toevoegen.** Vul bij Vakanties of Evenementen het formulier in en kies **Toevoegen**. Je geeft een naam en een begin- en einddatum (beide dagen tellen mee); bij een evenement kies je ook zeker of geschat. Klopt een veld niet, bijvoorbeeld een einddatum voor de begindatum, dan staat de uitleg bij dat veld en bewaart de planner niets.
 
-**Wijzigen en verwijderen.** Kies **Wijzigen** in de rij en daarna **Opslaan**. Bij **Verwijderen** bevestig je met de knop met de naam erop. Een rij die je zelf toevoegde (herkomst Hand) verdwijnt echt. Een rij die uit de import komt (volgt met milestone 3) telt na een wijziging als Aangepast, en een verwijderde rij blijft weg: een volgende lezing overschrijft ze niet.
+**Wijzigen en verwijderen.** Kies **Wijzigen** in de rij en daarna **Opslaan**. Bij **Verwijderen** bevestig je met de knop met de naam erop. Een rij die je zelf toevoegde (herkomst Hand) verdwijnt echt. Een vakantie die de planner zelf van de rijksoverheid las (herkomst Import; evenementen volgen met milestone 3) telt na een wijziging als Aangepast, en een verwijderde rij blijft weg: een volgende lezing overschrijft ze niet. De planner leest de schoolvakanties van regio midden en heel Nederland elke dag zelf, zodra de koppeling op de server draait (volgt met M3-11); je hoeft ze dan niet in te typen. Trekt de rijksoverheid een vakantie later in, dan blijft ze in de planner staan tot je haar verwijdert.
 
 **Feestdagen.** De worker voegt elke nacht de ontbrekende feestdagen toe, tot 18 maanden vooruit. Zelf toevoegen kan niet. Wijzig je naam of datum (binnen hetzelfde jaar), dan blijft dat zo. De lijsten tonen rijen vanaf 1 januari van dit jaar.
 

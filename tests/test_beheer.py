@@ -137,6 +137,7 @@ def test_status_en_status_json_komen_uit_dezelfde_functie(web_rol, maak_account,
         "migratieversie",
         "hartslag",
         "laatste_opschoning",
+        "laatste_lezing_vakanties",
         "concepten_ingeschakeld",
         "robottokens",
         "waarschuwingen",
@@ -397,3 +398,81 @@ def test_onleesbaar_geheim_laat_inloggen_en_blokkade_ongewijzigd(web_rol, maak_a
     with web_rol.app_context():
         rij = db.session.execute(text("SELECT geblokkeerd_tot FROM gebruiker")).one()
     assert rij.geblokkeerd_tot is not None
+
+
+# Laatste lezing van de vakanties (M3-03, ADR-010): mislukt, of geslaagd langer dan 3 dagen geleden
+
+
+def _lezing(db_sessie, status, leeftijd, **kwargs):
+    taken.hartslag(NU)
+    db_sessie.add(
+        Taakrun(taak="lezen_rijksoverheid", status=status, gestart_op=NU - leeftijd, **kwargs)
+    )
+    db_sessie.commit()
+
+
+def test_zonder_lezing_van_de_vakanties_geen_waarschuwing_en_geen_regel(db_sessie):
+    taken.hartslag(NU)
+
+    status = lees_status(NU)
+
+    assert status["laatste_lezing_vakanties"] is None
+    assert status["waarschuwingen"] == []
+
+
+def test_een_mislukte_lezing_geeft_een_waarschuwing_met_de_reden_uit_de_lijst(db_sessie):
+    _lezing(db_sessie, "mislukt", timedelta(hours=1), foutmelding="site_onbereikbaar")
+
+    status = lees_status(NU)
+
+    assert [w["tekst"] for w in status["waarschuwingen"]] == [
+        "De laatste lezing van de vakanties is mislukt (site_onbereikbaar)."
+    ]
+    assert status["laatste_lezing_vakanties"] == {
+        "gestart_op": (NU - timedelta(hours=1)).isoformat(),
+        "status": "mislukt",
+        "aantallen": {},
+        "reden": "site_onbereikbaar",
+    }
+
+
+@pytest.mark.parametrize(
+    ("leeftijd", "waarschuwing"),
+    [
+        (timedelta(days=3), False),
+        (timedelta(days=3, seconds=1), True),
+        (timedelta(hours=1), False),
+    ],
+)
+def test_een_geslaagde_lezing_van_meer_dan_3_dagen_geleden_geeft_een_waarschuwing(
+    db_sessie, leeftijd, waarschuwing
+):
+    _lezing(db_sessie, "geslaagd", leeftijd, aantallen={"nieuw": 2})
+
+    status = lees_status(NU)
+
+    teksten = [w["tekst"] for w in status["waarschuwingen"]]
+    assert teksten == (
+        ["De vakanties zijn langer dan 3 dagen niet gelezen."] if waarschuwing else []
+    )
+    assert status["laatste_lezing_vakanties"]["aantallen"] == {"nieuw": 2}
+
+
+def test_alleen_de_laatste_lezing_telt(db_sessie):
+    _lezing(db_sessie, "mislukt", timedelta(hours=2), foutmelding="site_leeg")
+    _lezing(db_sessie, "geslaagd", timedelta(hours=1))
+
+    assert lees_status(NU)["waarschuwingen"] == []
+
+
+def test_de_statuspagina_toont_de_lezing_van_de_vakanties_als_planner_web(
+    web_rol, worker_app, maak_account, klok
+):
+    client = inloggen_als(web_rol, maak_account, klok, "Bram", "beheerder")
+    zet_run(worker_app, "lezen_rijksoverheid", "mislukt", klok.tijd, foutmelding="site_geweigerd")
+
+    html = client.get("/status").text
+
+    assert "Laatste lezing vakanties" in html
+    assert "reden site_geweigerd" in html
+    assert "De laatste lezing van de vakanties is mislukt (site_geweigerd)." in html
