@@ -2,6 +2,8 @@
 
 import pytest
 from alembic import command
+from alembic.operations import Operations
+from alembic.runtime.migration import MigrationContext
 from alembic.script import ScriptDirectory
 from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.engine import make_url
@@ -456,4 +458,74 @@ def test_niet_dit_jaar_kolommen_rechten_checks_en_de_downgrade_naar_0012(alembic
         assert c.scalar(
             text(kolom), {"rol": "planner_taken", "kolom": "niet_dit_jaar_reden", "recht": "UPDATE"}
         )
+    engine.dispose()
+
+
+def test_api_rol_rechten_en_de_downgrade_naar_de_vorige_revisie(alembic_config):
+    """0014 geeft planner_api alleen wat M3-02 gebruikt; de downgrade neemt het allemaal terug."""
+    vorige = ScriptDirectory.from_config(alembic_config).get_revision("0014").down_revision
+    tabel = "SELECT has_table_privilege('planner_api', :tabel, :recht)"
+    kolom = "SELECT has_column_privilege('planner_api', :tabel, :kolom, :recht)"
+    toegestaan = [
+        ("robottoken", "SELECT"),
+        ("logregel", "INSERT"),
+        ("alembic_version", "SELECT"),
+    ]
+    toegestane_kolommen = [
+        ("robottoken", "laatst_gebruikt_op", "UPDATE"),
+        ("logregel", "id", "SELECT"),
+        ("logregel", "tijdstip", "SELECT"),
+    ]
+    geweigerd = [
+        ("robottoken", "INSERT"), ("robottoken", "UPDATE"), ("robottoken", "DELETE"),
+        ("logregel", "SELECT"), ("logregel", "UPDATE"), ("logregel", "DELETE"),
+        ("gebruiker", "SELECT"), ("taakrun", "SELECT"), ("vakantie", "SELECT"),
+        ("evenement", "SELECT"), ("activiteit", "SELECT"),
+    ]  # fmt: skip
+    geweigerde_kolommen = [
+        ("robottoken", "tokenhash", "UPDATE"),
+        ("robottoken", "ingetrokken_op", "UPDATE"),
+        ("logregel", "gegevens", "SELECT"),
+    ]
+
+    def stand(c):
+        return (
+            [c.scalar(text(tabel), {"tabel": t, "recht": r}) for t, r in toegestaan + geweigerd],
+            [
+                c.scalar(text(kolom), {"tabel": t, "kolom": k, "recht": r})
+                for t, k, r in toegestane_kolommen + geweigerde_kolommen
+            ],
+        )
+
+    engine = create_engine(alembic_config.get_main_option("sqlalchemy.url"))
+    command.upgrade(alembic_config, "0014")
+    with engine.connect() as c:
+        tabellen, kolommen = stand(c)
+        assert tabellen == [True] * len(toegestaan) + [False] * len(geweigerd)
+        assert kolommen == [True] * 3 + [False] * 3
+        assert c.scalar(text("SELECT has_schema_privilege('planner_api', 'public', 'USAGE')"))
+
+    command.downgrade(alembic_config, vorige)
+    with engine.connect() as c:
+        tabellen, kolommen = stand(c)
+        assert not any(tabellen) and not any(kolommen)
+        assert not c.scalar(text("SELECT has_schema_privilege('planner_api', 'public', 'USAGE')"))
+
+    command.upgrade(alembic_config, "0014")  # en weer terug
+    with engine.connect() as c:
+        assert stand(c)[0][0] is True
+    engine.dispose()
+
+
+def test_api_rol_stopt_met_een_duidelijke_melding_als_de_rol_ontbreekt(alembic_config, monkeypatch):
+    # Een rol is clusterbreed; hij verwijderen zou tests van anderen breken. Daarom een andere naam.
+    migratie = ScriptDirectory.from_config(alembic_config).get_revision("0014").module
+    monkeypatch.setattr(migratie, "API", "planner_bestaat_niet")
+    engine = create_engine(alembic_config.get_main_option("sqlalchemy.url"))
+    with (
+        engine.begin() as c,
+        Operations.context(MigrationContext.configure(c)),
+        pytest.raises(RuntimeError, match="planner_bestaat_niet bestaat niet.*db-init.sh"),
+    ):
+        migratie.upgrade()
     engine.dispose()

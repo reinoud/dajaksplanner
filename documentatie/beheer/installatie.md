@@ -9,26 +9,29 @@ Andere delen: [back-up en terugzetten](back-up.md), [bijwerken](bijwerken.md), [
 | Dienst | Taak | Netwerken |
 |--------|------|-----------|
 | `web` | de webinterface | `achterkant`, `voorkant` |
+| `api` | de API voor de integratiecontainers (ADR-005), alleen via het entrypoint `intern` van Traefik | `achterkant`, `voorkant` |
 | `worker` | achtergrondtaken, zoals de opschoning | `achterkant` |
 | `migrate` | databasemigraties bij het starten | `achterkant` |
 | `db` | PostgreSQL 17 | `achterkant` |
 
-`achterkant` maakt compose zelf, als intern netwerk. `voorkant` maakt de beheerder vooraf, zodat de gedeelde Traefik het kan opnemen. Op `voorkant` staan alleen Traefik en `web`. Een andere dienst op de server bereikt `web` dus niet buiten Traefik om.
+`achterkant` maakt compose zelf, als intern netwerk. `voorkant` maakt de beheerder vooraf, zodat de gedeelde Traefik het kan opnemen. Op `voorkant` staan alleen Traefik, `web` en `api`. Een andere dienst op de server bereikt `web` en `api` dus niet buiten Traefik om.
 
-De API (`api`), de integratiecontainers en de netwerken `koppeling` en `buiten` volgen met milestone 3. Deze installatie heeft ze niet nodig; de planner werkt zonder.
+`api` draait mee, maar niemand roept hem aan zolang de integratiecontainers ontbreken. Die en de netwerken `koppeling` en `buiten` volgen met M3-11. Deze installatie heeft ze niet nodig; de planner werkt zonder.
+
+`api` is niet bereikbaar op `https://planner.dajaks.nl/api/...`: de publieke router kent `/api/` niet (404 van Traefik). Hij antwoordt alleen op het entrypoint `intern`, voor aanroepen vanaf het netwerk `koppeling`, en alleen als Traefik de kop `X-Planner-Proxy` zet. Een aanroep rechtstreeks naar `api:8000` krijgt 404; alleen `/health/live` en `/health/ready` antwoorden.
 
 ## Eisen aan de gedeelde Traefik
 
 De labels zijn getest met `traefik:v3.8.1` en `traefik:v3.7.20`; de gedeelde Traefik mag op een van beide staan. Na een wijziging aan de labels van `web` geldt de regel onder [Proxyproeven](bijwerken.md#proxyproeven). Een andere versie vraagt dat `tests/proxy/draai.sh` opnieuw slaagt (zie [bijwerken](bijwerken.md)). De Traefik moet:
 
 - de Docker-provider gebruiken met `exposedByDefault=false`;
-- de entrypoints `web` (80) en `websecure` (443) hebben, met precies die namen;
+- de entrypoints `web` (80) en `websecure` (443) hebben, met precies die namen, en een entrypoint `intern` (8081) voor de API. Publiceer poort 8081 niet op de host. Heeft Traefik `intern` niet, dan kent hij de router van `api` niet: `web` werkt, de API blijft onbereikbaar;
 - op die entrypoints geen `forwardedHeaders.trustedIPs` of `forwardedHeaders.insecure` zetten, zodat hij een binnenkomende `X-Forwarded-For` niet vertrouwt;
-- op beide `http.aliasHeadersStrategy=delete` zetten (`--entrypoints.<naam>.http.aliasheadersstrategy=delete`), zodat een kop als `X_Forwarded_For` niet ongewijzigd doorgaat;
+- op alle drie `http.aliasHeadersStrategy=delete` zetten (`--entrypoints.<naam>.http.aliasheadersstrategy=delete`), zodat een kop als `X_Forwarded_For` niet ongewijzigd doorgaat;
 - aangesloten zijn op `<INSTALLATIE>_voorkant`;
 - de TLS-optie `modern` hebben, in de file provider (`--providers.file.filename=...` of `--providers.file.directory=...`), zoals in `documentatie/beheer/voorbeelden/traefik/tls.yml`: alleen TLS 1.3 met de curves `X25519MLKEM768`, `X25519`, `CurveP256` en `CurveP384`. Traefik kan een TLS-optie niet met labels definiëren, dus de routers van de planner verwijzen ernaar met `tls.options=modern@file`. Bestaat de optie niet, dan sluit Traefik elke verbinding op die routers. De optie moet gelijk zijn aan de optie `default`, anders geeft Traefik een 421 als een browser een verbinding met een andere dajaks-site hergebruikt. Op de gedeelde Traefik bestaat `modern@file` en is hij gelijk aan `default` (vastgesteld op 2026-12-23);
 - een certresolver hebben die het certificaat van `DOMEIN` bij Let's Encrypt aanvraagt. De naam komt in `TRAEFIK_CERTRESOLVER`;
-- zijn dashboard en API niet openstellen: met milestone 3 staat daar een geheim in.
+- zijn dashboard en API niet openstellen: in de labels van `api` staat het geheim `API_PROXY_GEHEIM`.
 
 Traefik leest de Docker-socket. Wie die socket leest, heeft de rechten van root op de host. Laat Traefik daarom via een socketproxy lezen die alleen leesrechten op containers geeft. Ook met alleen leesrechten zijn via `inspect` alle omgevingsvariabelen van de containers leesbaar, dus ook de geheimen in `.env`. Geef de socketproxy daarom alleen aan Traefik.
 
@@ -42,7 +45,7 @@ Kies een naam voor de installatie (`INSTALLATIE`, voor de planner `dajaks_planne
 docker network create --internal dajaks_planner_voorkant
 ```
 
-Neem het op in de compose van Traefik (als extern netwerk) en start die opnieuw. Het netwerk `dajaks_planner_koppeling` met subnet `10.207.0.0/24` (op 2026-12-23 vrij op de server) volgt met milestone 3.
+Neem het op in de compose van Traefik (als extern netwerk) en start die opnieuw. Het netwerk `dajaks_planner_koppeling` met subnet `10.207.0.0/24` (op 2026-12-23 vrij op de server) volgt met M3-11, samen met de integratiecontainers.
 
 ## Stap 2: bestanden en instellingen
 
@@ -90,9 +93,10 @@ Vul de waarden in de tabel in. Wachtwoorden en sleutels bevatten alleen letters 
 | `WEBAUTHN_RP_ID` | leeg: de host uit `BASIS_URL`; passkeys hangen eraan |
 | `SECRET_KEY` | ondertekent sessiecookies, minstens 32 tekens |
 | `TOTP_SLEUTEL` | Fernet-sleutel voor de TOTP-geheimen, zie `.env.example` |
-| `DB_SUPERUSER_WACHTWOORD`, `POSTGRES_PASSWORD`, `DB_WEB_WACHTWOORD`, `DB_TAKEN_WACHTWOORD` | de databaserollen, zie [Databaserollen](#databaserollen) |
-| `PROXY_HOPS` | `1`: het aantal vertrouwde proxy's vóór `web`, hier alleen Traefik; bepaalt het clientadres in het log en het schema (https); `0` vertrouwt geen kop van een proxy |
-| `KOPPELNET` | Het subnet van het netwerk `koppeling` (standaard `10.207.0.0/24`, ADR-013): de standaardwhitelist van een robottoken. Een ongeldige waarde stopt `web`. Zie [Robottokens](tokens.md) |
+| `DB_SUPERUSER_WACHTWOORD`, `POSTGRES_PASSWORD`, `DB_WEB_WACHTWOORD`, `DB_TAKEN_WACHTWOORD`, `DB_API_WACHTWOORD` | de databaserollen, zie [Databaserollen](#databaserollen) |
+| `API_PROXY_GEHEIM` | minstens 32 tekens (`openssl rand -hex 32`): Traefik zet het als kop `X-Planner-Proxy` en `api` antwoordt 404 zonder die kop. Wie de omgeving of de labels van `api` kan lezen, kent het. Wijzigen: nieuwe waarde in `.env` en `docker compose up -d api`; `api` en zijn labels volgen samen |
+| `PROXY_HOPS` | `1`: het aantal vertrouwde proxy's vóór `web` en `api`, hier alleen Traefik; bepaalt het clientadres in het log, het schema (https) en het adres dat de whitelist van een robottoken toetst; `0` vertrouwt geen kop van een proxy, waarna geen token meer binnenkomt |
+| `KOPPELNET` | Het subnet van het netwerk `koppeling` (standaard `10.207.0.0/24`, ADR-013): de standaardwhitelist van een robottoken. Een ongeldige waarde stopt `web`; `api` leest hem niet, alleen het label van zijn router. Zie [Robottokens](tokens.md) |
 | `VERSIE` | de versie van de release, bijvoorbeeld `1.2.3` |
 | `CONCEPTEN_INGESCHAKELD` | laat op `uit`; concepten naar WordPress volgen met milestone 3 |
 | `OPSCHOON_TIJDSTIP`, `TZ`, `LOG_NIVEAU` | dagelijkse opschoning (standaard `04:00`), tijdzone (`Europe/Amsterdam`) en logniveau (`INFO`) |
@@ -143,19 +147,19 @@ Controleer ook het toegangslog van `web`: `docker compose logs web` toont per ve
 
 Open daarna `/status` als beheerder: de worker heeft een hartslag, de migratieversie klopt en er staan geen waarschuwingen.
 
-Nog niet uit te proberen, want het volgt met milestone 3: de proef op de API vanaf het netwerk `koppeling`, `proxykop` en het entrypoint `intern`.
+`docker compose ps -a` toont `api` als `healthy`. De proeven op de API (de 404 op de publieke router, de 404 zonder `X-Planner-Proxy`, de 429 en de 413) staan in `tests/proxy/draai.sh`. De proef vanaf het echte netwerk `koppeling`, met een integratiecontainer, volgt met M3-11.
 
 ## Databaserollen
 
-De webapplicatie en de worker gebruiken elk een eigen databaserol met alleen de rechten die ze nodig hebben (ADR-006, ADR-007). `planner_web` mag het log lezen en aanvullen, `planner_taken` mag het ook opschonen. De eigenaar `planner` is een gewone rol, geen superuser, en wordt alleen door `migrate` gebruikt. De superuser `postgres` is alleen voor `docker/db-init.sh`; alleen de dienst `db` krijgt zijn wachtwoord.
+De webapplicatie, de worker en de API gebruiken elk een eigen databaserol met alleen de rechten die ze nodig hebben (ADR-005, ADR-006, ADR-007). `planner_web` mag het log lezen en aanvullen, `planner_taken` mag het ook opschonen, `planner_api` mag alleen tokens lezen, `laatst_gebruikt_op` bijwerken en weigeringen in het log zetten ([Robottokens](tokens.md)). De eigenaar `planner` is een gewone rol, geen superuser, en wordt alleen door `migrate` gebruikt. De superuser `postgres` is alleen voor `docker/db-init.sh`; alleen de dienst `db` krijgt zijn wachtwoord.
 
-- Zet in `.env` `DB_SUPERUSER_WACHTWOORD`, `POSTGRES_PASSWORD` (de eigenaar `planner`), `DB_WEB_WACHTWOORD` en `DB_TAKEN_WACHTWOORD`, elk een eigen waarde met `openssl rand -hex 32` (alleen letters en cijfers).
+- Zet in `.env` `DB_SUPERUSER_WACHTWOORD`, `POSTGRES_PASSWORD` (de eigenaar `planner`), `DB_WEB_WACHTWOORD`, `DB_TAKEN_WACHTWOORD` en `DB_API_WACHTWOORD`, elk een eigen waarde met `openssl rand -hex 32` (alleen letters en cijfers).
 - Bij een lege database maakt `docker/db-init.sh` de rollen. Heeft de server al een database, voer dan na het bijwerken van `.env` eenmalig uit: `docker compose exec db sh /docker-entrypoint-initdb.d/rollen.sh`. Het script maakt ontbrekende rollen aan, zet de wachtwoorden opnieuw en maakt `planner` eigenaar van de database. Een bestaand volume waarin `planner` de superuser is, kun je niet omzetten: PostgreSQL staat niet toe dat de rol waarmee het volume is gemaakt zijn superuserrecht verliest. Maak dan een nieuw volume en zet de gegevens over met `pg_dump` (zie [back-up en terugzetten](back-up.md)).
-- Draai de rollen vóór de migratie. De migratie zet de rechten en stopt als een rol ontbreekt.
+- Draai de rollen vóór de migratie. De migratie zet de rechten en stopt als een rol ontbreekt; voor `planner_api` met de melding dat `docker/db-init.sh` eerst moet draaien. Bij een bestaande installatie die `api` toevoegt: zet `DB_API_WACHTWOORD` en `API_PROXY_GEHEIM` in `.env`, draai `rollen.sh` (hierboven), en start dan pas de nieuwe versie.
 
 ### Probleem: wachtwoord van een databaserol geweigerd
 
-In de log van `db` staat bijvoorbeeld `FATAL:  password authentication failed for user "planner_taken"`. De rol bestaat, maar het wachtwoord in de database is niet het wachtwoord in `.env`. `docker/db-init.sh` zet de wachtwoorden alleen bij de eerste start met een lege database. Een gewijzigd wachtwoord of een volume van een eerdere installatie geeft deze fout. `planner_taken` hoort bij `worker`, `planner_web` bij `web` en `planner` bij `migrate`.
+In de log van `db` staat bijvoorbeeld `FATAL:  password authentication failed for user "planner_taken"`. De rol bestaat, maar het wachtwoord in de database is niet het wachtwoord in `.env`. `docker/db-init.sh` zet de wachtwoorden alleen bij de eerste start met een lege database. Een gewijzigd wachtwoord of een volume van een eerdere installatie geeft deze fout. `planner_taken` hoort bij `worker`, `planner_web` bij `web`, `planner_api` bij `api` en `planner` bij `migrate`.
 
 Staat er ook `has no password assigned`, dan heeft het script nooit gedraaid op deze database. Controleer met `docker compose exec db ls -l /docker-entrypoint-initdb.d/` dat `rollen.sh` een bestand is en geen map (een regel die met `d` begint). Is het een map, stop dan de stack, verwijder `docker/db-init.sh` op de host, haal het bestand opnieuw op en start opnieuw.
 
@@ -164,7 +168,7 @@ Zet daarna de wachtwoorden uit `.env` in de database:
 ```sh
 docker compose up -d db
 docker compose exec db sh /docker-entrypoint-initdb.d/rollen.sh
-docker compose restart worker web
+docker compose restart worker web api
 ```
 
 De eerste regel maakt `db` opnieuw aan als `.env` is gewijzigd: het script leest de wachtwoorden uit de omgeving van de container en die staat vast vanaf het moment dat de container is gemaakt. De gegevens in het volume blijven bewaard. Blijft de fout, controleer dan of het wachtwoord alleen letters en cijfers bevat: een teken als `@`, `/`, `:` of `%` breekt de database-URL.

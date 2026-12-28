@@ -27,7 +27,7 @@ bp = Blueprint("inloggen", __name__)
 
 SESSIE_GELDIG = 12 * 3600  # seconden (ADR-001)
 # Deze endpoints laden geen account: ze mogen werken zonder sessie en zonder database.
-ZONDER_SESSIE = frozenset({"static", "web.live", "web.ready"})
+ZONDER_SESSIE = frozenset({"static", "health.live", "health.ready"})
 OPEN = frozenset(
     {
         "inloggen.inloggen",

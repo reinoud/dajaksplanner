@@ -32,7 +32,7 @@ Dependabot past de digest aan in `docker/Dockerfile`, `docker-compose.yml` en `c
 ## De planner bijwerken op de server
 
 1. Maak een back-up ([back-up en terugzetten](back-up.md)). Een migratie is niet altijd terug te draaien; de back-up is dan de weg terug.
-2. Lees de releasenotes in `CHANGELOG.md`: een nieuwe release kan nieuwe variabelen in `.env` vragen of `docker-compose.yml` wijzigen. Haal `docker-compose.yml` en `.env.example` opnieuw op bij de tag (zie [installatie](installatie.md), stap 2) en vul nieuwe waarden aan in `.env`.
+2. Lees de releasenotes in `CHANGELOG.md`: een nieuwe release kan nieuwe variabelen in `.env` vragen of `docker-compose.yml` wijzigen. Haal `docker-compose.yml` en `.env.example` opnieuw op bij de tag (zie [installatie](installatie.md), stap 2) en vul nieuwe waarden aan in `.env`. De release met de API (M3-02) vraagt `DB_API_WACHTWOORD` en `API_PROXY_GEHEIM`; draai ook eerst `rollen.sh` (zie [Databaserollen](installatie.md#databaserollen)), want de migratie stopt als `planner_api` ontbreekt. De gedeelde Traefik heeft dan het entrypoint `intern` (8081) nodig.
 3. Zet de nieuwe versie in `.env` (`VERSIE=1.2.4`) en start:
 
    ```sh
@@ -40,7 +40,7 @@ Dependabot past de digest aan in `docker/Dockerfile`, `docker-compose.yml` en `c
    docker compose up -d
    ```
 
-   `migrate` draait de databasemigraties vóór `web` en `worker` starten.
+   `migrate` draait de databasemigraties vóór `web`, `api` en `worker` starten.
 4. Controleer: `docker compose ps -a` (`migrate` op `Exited (0)`, de rest `healthy`), `curl -s https://planner.dajaks.nl/health/ready` en `/status` als beheerder.
 
 Een herstart van Traefik is niet nodig: hij volgt de containers via de labels. Vraagt de release nieuwe labels of een andere Traefik-versie, draai dan eerst `tests/proxy/draai.sh` (zie [Proxyproeven](#proxyproeven)).
@@ -49,9 +49,9 @@ Een herstart van Traefik is niet nodig: hij volgt de containers via de labels. V
 
 ## Proxyproeven
 
-Na een wijziging aan de labels van `web` geldt alleen de versie in `tests/proxy/compose.proef.yml`: zet de gedeelde Traefik dan op die versie, of draai `tests/proxy/draai.sh` ook met de versie van de gedeelde Traefik. Voor dat laatste zet je tijdelijk de regel `image:` van `traefik` in `tests/proxy/compose.proef.yml` op de versie en digest van de gedeelde Traefik (op de server: `docker image inspect --format '{{index .RepoDigests 0}}' <image van Traefik>`; of uit de geschiedenis: `git log -p tests/proxy/compose.proef.yml`), draai je het script en zet je de regel terug, zonder te committen.
+Na een wijziging aan de labels van `web` of `api` geldt alleen de versie in `tests/proxy/compose.proef.yml`: zet de gedeelde Traefik dan op die versie, of draai `tests/proxy/draai.sh` ook met de versie van de gedeelde Traefik. Voor dat laatste zet je tijdelijk de regel `image:` van `traefik` in `tests/proxy/compose.proef.yml` op de versie en digest van de gedeelde Traefik (op de server: `docker image inspect --format '{{index .RepoDigests 0}}' <image van Traefik>`; of uit de geschiedenis: `git log -p tests/proxy/compose.proef.yml`), draai je het script en zet je de regel terug, zonder te committen.
 
-`tests/proxy/draai.sh` voert de proeven van ADR-013 uit die `web` raken, tegen een wegwerpstack met een losse Traefik op de versie van `tests/proxy/compose.proef.yml`: TLS 1.3 en de terugval, de doorverwijzing van 80, de koppen, de rem op inloggen (`/inloggen`, `/uitnodiging`, `/herstel`; GET nooit), de 404 op `/api/`, de 400 op een gecodeerd pad, de grens van 1 MB, `/health/*` zonder rem, het toegangslog zonder querystring of code, en dat Traefik zelf geen verzoek aan `web` logt. Draai het vanuit de repository na elke wijziging aan de labels van `web`, aan het toegangslog of aan de Traefik-versie:
+`tests/proxy/draai.sh` voert de proeven van ADR-013 uit die `web` en `api` raken, tegen een wegwerpstack met een losse Traefik op de versie van `tests/proxy/compose.proef.yml`: TLS 1.3 en de terugval, de doorverwijzing van 80, de koppen, de rem op inloggen (`/inloggen`, `/uitnodiging`, `/herstel`; GET nooit), de 404 op `/api/`, de 400 op een gecodeerd pad, de grens van 1 MB, `/health/*` zonder rem, het toegangslog zonder querystring of code, en dat Traefik zelf geen verzoek aan `web` logt. Voor `api`: een geldig token via `intern` (200), de 401 zonder of met een onbekend token, een vervalste `X-Planner-Proxy` of `X-Forwarded-For` zonder effect, de 404 op de publieke router en vanaf een ander netwerk dan `koppeling`, de 404 van `api:8000` zonder `X-Planner-Proxy` (met `/health/` bereikbaar), de 413 bij 2,1 MB (JSON) en 3,5 MB (Traefik), de 429 bij 12 aanroepen in een seconde en geen tokenwaarde in de logs. Draai het vanuit de repository na elke wijziging aan de labels van `web` of `api`, aan het toegangslog of aan de Traefik-versie:
 
 ```sh
 tests/proxy/draai.sh

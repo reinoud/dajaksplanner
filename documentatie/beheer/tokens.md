@@ -1,6 +1,6 @@
 # Robottokens
 
-Een robottoken geeft één integratiecontainer, zoals `integratie-rijksoverheid`, een eigen recht op de API van de planner (ADR-005). Er zijn alleen robottokens, geen persoonlijke tokens. De API zelf volgt met M3-02; tot dan maak je tokens alleen aan en trek je ze in.
+Een robottoken geeft één integratiecontainer, zoals `integratie-rijksoverheid`, een eigen recht op de API van de planner (ADR-005). Er zijn alleen robottokens, geen persoonlijke tokens. De container `api` controleert ze bij elke aanroep (zie [Hoe de API een token controleert](#hoe-de-api-een-token-controleert)); de integratiecontainers die ze gebruiken volgen met M3-11.
 
 ## Een token maken
 
@@ -40,7 +40,22 @@ Een ingetrokken token werkt direct niet meer en kan niet worden hersteld. Een tw
 
 ## Wat de status toont
 
-`/status` en `/status.json` (zie [Log en status lezen](log-en-status.md)) tonen onder **Robottokens** per token dat niet is ingetrokken de naam, de vervaldatum en wanneer het laatst is gebruikt (`Nog niet gebruikt` zolang de API niet draait). Er staat een waarschuwing als een token binnen 31 dagen verloopt ("Het robottoken ... verloopt binnen 31 dagen") of al is verlopen ("Het robottoken ... is verlopen"). Een verlopen token blijft waarschuwen tot je het intrekt of vervangt. De waarschuwing noemt alleen de naam, nooit de waarde.
+`/status` en `/status.json` (zie [Log en status lezen](log-en-status.md)) tonen onder **Robottokens** per token dat niet is ingetrokken de naam, de vervaldatum en wanneer het laatst is gebruikt (`Nog niet gebruikt` zolang er geen aanroep met het token is geslaagd). Er staat een waarschuwing als een token binnen 31 dagen verloopt ("Het robottoken ... verloopt binnen 31 dagen") of al is verlopen ("Het robottoken ... is verlopen"). Een verlopen token blijft waarschuwen tot je het intrekt of vervangt. De waarschuwing noemt alleen de naam, nooit de waarde.
+
+## Hoe de API een token controleert
+
+Een integratiecontainer stuurt het token mee als `Authorization: Bearer djp_...` naar het entrypoint `intern` van Traefik. Traefik laat alleen aanroepen van het netwerk `koppeling` door, zet de kop `X-Planner-Proxy` en remt (60 aanroepen per minuut per token, 300 per minuut per IP-adres). `api` controleert dan, in deze volgorde: de kop `X-Planner-Proxy` (anders 404), de grootte (boven 2 MB 413), het token, de vervaldatum, intrekking, het clientadres tegen de whitelist en het recht.
+
+| Antwoord | Wanneer |
+|----------|---------|
+| 200 | Het token is geldig. `GET /api/v1/ik` toont naam, rechten en vervaldatum van het token zelf. `laatst_gebruikt_op` wordt bijgewerkt; een geslaagde aanroep schrijft geen logregel |
+| 401 | Geen, een onbekend, verlopen of ingetrokken token, of een adres buiten de whitelist |
+| 403 | Het token is geldig, maar mist het recht dat het endpoint vraagt |
+| 404 | De kop `X-Planner-Proxy` ontbreekt of klopt niet, of het pad bestaat niet |
+| 413 | De body is groter dan 2 MB |
+| 429 | Traefik remt: meer dan 60 aanroepen per minuut per token of 300 per IP-adres; het antwoord noemt `Retry-After` |
+
+De client leest nooit de reden van een 401 of 403. Het technische log (`/log`) krijgt wel een regel `api.geweigerd` met de tokennaam en de reden: `onbekend`, `verlopen`, `ingetrokken`, `ip` of `recht`. Een aanroep zonder bruikbaar token, of met een waarde die bij geen token hoort, staat daar als `onbekend token`, zonder waarde. Een aanroep zonder geldige `X-Planner-Proxy` komt niet in het log. Het adres waartegen de whitelist toetst, komt van Traefik (`PROXY_HOPS=1`); een `X-Forwarded-For` van de client telt niet.
 
 ## Bewaren
 
@@ -49,3 +64,5 @@ Een ingetrokken of verlopen token blijft in de tabel `robottoken` staan, zonder 
 ## Rechten van de databaserol
 
 De migratie `0012_robottoken` geeft `planner_web` lezen en toevoegen op `robottoken`, en bijwerken alleen van de kolom `ingetrokken_op`. Toevoegen is nodig voor `flask token robot` in `web`; geen route van `web` voegt een token toe. Verwijderen kan niet. `planner_taken` heeft geen enkel recht op de tabel. Terugdraaien (`alembic downgrade 0011`) verwijdert de tabel, met alle tokens.
+
+De migratie `0014_api_rol` geeft `planner_api` alleen wat de API nu gebruikt: `robottoken` lezen en alleen `laatst_gebruikt_op` bijwerken, aan `logregel` toevoegen (met lezen van alleen `id` en `tijdstip`, voor het resultaat van de INSERT) en `alembic_version` lezen, voor `/health/ready`. Rechten op vakanties en evenementen komen met de migraties van M3-03 en M3-05, op activiteiten en keuzelijsten met milestone 4. De migratie stopt met een melding als de rol `planner_api` ontbreekt (zie [Databaserollen](installatie.md#databaserollen)). Terugdraaien naar de vorige revisie neemt alle rechten van de rol terug; de rol zelf blijft bestaan.

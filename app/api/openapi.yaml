@@ -1,0 +1,119 @@
+# Het contract van de API /api/v1 (ADR-005, ADR-011): met de hand geschreven. tests/test_api.py toetst dat
+# het een geldige specificatie is en dat elke route van de blueprint hier staat en andersom.
+# De API bestaat alleen voor de integratiecontainers en is alleen bereikbaar via het entrypoint `intern`
+# van Traefik (ADR-013). Een weigering noemt nooit de reden; de reden staat in het technische log.
+openapi: 3.1.0
+info:
+  title: Dajaks jaarplanner, API voor de integratiecontainers
+  version: 1.0.0
+servers:
+  - url: /api/v1
+security:
+  - robottoken: []
+paths:
+  /ik:
+    get:
+      operationId: ik
+      summary: Wie roept aan
+      description: >-
+        Geeft de naam, de rechten en de vervaldatum van het token in de aanroep. Vraagt geen recht,
+        dus elk geldig token mag dit. Werkt `laatst_gebruikt_op` van het token bij; een geslaagde
+        aanroep geeft geen logregel.
+      security:
+        - robottoken: []
+      responses:
+        "200":
+          description: Het token is geldig.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Ik"
+        "401":
+          $ref: "#/components/responses/NietGeautoriseerd"
+        "403":
+          $ref: "#/components/responses/Verboden"
+        "404":
+          $ref: "#/components/responses/NietGevonden"
+        "413":
+          $ref: "#/components/responses/TeGroot"
+        "429":
+          $ref: "#/components/responses/TeVaak"
+components:
+  securitySchemes:
+    robottoken:
+      type: http
+      scheme: bearer
+      description: >-
+        Een robottoken (`djp_` met een prefix en een geheim) van `flask token robot` (ADR-005). Het
+        clientadres moet in de whitelist van het token staan.
+  schemas:
+    Ik:
+      type: object
+      additionalProperties: false
+      required: [token, rechten, verloopt_op]
+      properties:
+        token:
+          type: string
+          description: De naam van het token.
+        rechten:
+          type: array
+          minItems: 1
+          items:
+            type: string
+            enum:
+              - site:importeren
+              - concepten:verwerken
+              - vakanties:importeren
+              - evenementen:importeren
+        verloopt_op:
+          type: string
+          format: date-time
+    Fout:
+      type: object
+      additionalProperties: false
+      required: [fout]
+      properties:
+        fout:
+          type: string
+          description: De standaardnaam van de status, nooit de reden.
+  responses:
+    NietGeautoriseerd:
+      description: >-
+        Het token ontbreekt, is onbekend, verlopen of ingetrokken, of het clientadres staat niet in de
+        whitelist. De reden staat alleen in het log.
+      headers:
+        WWW-Authenticate:
+          schema:
+            type: string
+            const: Bearer
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Fout"
+    Verboden:
+      description: Het token is geldig, maar mist het recht dat dit endpoint vraagt.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Fout"
+    NietGevonden:
+      description: >-
+        Het pad bestaat niet, of de aanroep kwam niet via Traefik (de kop `X-Planner-Proxy` klopt niet).
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Fout"
+    TeGroot:
+      description: De body is groter dan 2 MB. Traefik weigert een body vanaf 3 MB zelf, met platte tekst.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Fout"
+    TeVaak:
+      description: >-
+        Meer dan 60 aanroepen per minuut per token (burst 10) of 300 per minuut per IP-adres. Dit antwoord
+        komt van Traefik, als platte tekst met `Retry-After`; lees alleen de status.
+      headers:
+        Retry-After:
+          schema:
+            type: integer

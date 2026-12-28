@@ -2,8 +2,8 @@
 
 De waarde van een token bestaat alleen in het antwoord van `maak`; de database bewaart de prefix en de
 SHA-256 van het hele token. Elke fout die de beheerder mag zien, is een TokenFout met een vaste tekst.
-`controleer` is de controle per aanroep (ADR-005) zonder route: de API komt met M3-02, en die werkt
-ook `laatst_gebruikt_op` bij.
+`controleer` is de controle per aanroep (ADR-005); de API (`app/api`) roept hem aan en werkt daarna
+`laatst_gebruikt_op` bij.
 """
 
 import base64
@@ -153,9 +153,10 @@ def controleer(waarde, adres, recht, nu):
     """Controle per aanroep in de volgorde van ADR-005. Geeft (token, None) of (token of None, reden).
 
     De reden is `onbekend`, `verlopen`, `ingetrokken`, `ip` of `recht`; de aanroeper toont hem nooit aan
-    de client, maar logt hem. De kop `X-Planner-Proxy` controleert de route, vóór deze functie.
+    de client, maar logt hem. De kop `X-Planner-Proxy` controleert de API vóór deze functie. `waarde`
+    is None of leeg bij een ontbrekende kop: `onbekend`. `recht` is None als een route geen recht vraagt.
     """
-    if len(waarde) != LENGTE or not waarde.startswith(VOORVOEGSEL):
+    if not isinstance(waarde, str) or len(waarde) != LENGTE or not waarde.startswith(VOORVOEGSEL):
         return None, "onbekend"
     prefix = waarde[len(VOORVOEGSEL) : len(VOORVOEGSEL) + 8]
     token = db.session.scalar(select(Robottoken).where(Robottoken.prefix == prefix))
@@ -171,7 +172,7 @@ def controleer(waarde, adres, recht, nu):
         return token, "ip"
     if not any(client in ipaddress.ip_network(str(reeks)) for reeks in token.whitelist):
         return token, "ip"
-    if recht not in token.rechten:
+    if recht is not None and recht not in token.rechten:
         return token, "recht"
     return token, None
 

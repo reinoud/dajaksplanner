@@ -2,8 +2,9 @@
 # Geheimen komen uit .env naast dit bestand (mode 0600); zie .env.example.
 # Een gedeelde Traefik in een eigen stack vindt web via de labels (ADR-013); deze compose bevat zelf
 # geen Traefik. Beheerdocumentatie: documentatie/beheer/installatie.md.
-# Deze uitrol heeft web, worker, migrate en db. De API, de integratiecontainers en de netwerken
-# koppeling en buiten volgen met milestone 3.
+# Deze uitrol heeft web, api, worker, migrate en db. Voor api heeft de gedeelde Traefik het entrypoint
+# `intern` nodig (ADR-013, documentatie/beheer/installatie.md). De integratiecontainers en de netwerken
+# koppeling en buiten volgen met M3-11.
 
 x-app: &app
   build:
@@ -33,10 +34,11 @@ services:
       # De superuser postgres is alleen voor docker/db-init.sh; geen enkele dienst logt ermee in (ADR-009).
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: ${DB_SUPERUSER_WACHTWOORD:?DB_SUPERUSER_WACHTWOORD ontbreekt in .env}
-      # Voor docker/db-init.sh, dat de rollen van eigenaar, web en worker maakt (ADR-009).
+      # Voor docker/db-init.sh, dat de rollen van eigenaar, web, worker en api maakt (ADR-009).
       DB_PLANNER_WACHTWOORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD ontbreekt in .env}
       DB_WEB_WACHTWOORD: ${DB_WEB_WACHTWOORD:?DB_WEB_WACHTWOORD ontbreekt in .env}
       DB_TAKEN_WACHTWOORD: ${DB_TAKEN_WACHTWOORD:?DB_TAKEN_WACHTWOORD ontbreekt in .env}
+      DB_API_WACHTWOORD: ${DB_API_WACHTWOORD:?DB_API_WACHTWOORD ontbreekt in .env}
     networks: [achterkant]
     volumes:
       - dbdata:/var/lib/postgresql/data
@@ -130,6 +132,47 @@ services:
       timeout: 3s
       retries: 5
 
+  # De API voor de integratiecontainers (ADR-005, ADR-013): alleen bereikbaar via het entrypoint `intern` van
+  # Traefik, vanaf het netwerk koppeling. Traefik zet de kop X-Planner-Proxy; zonder die kop antwoordt de
+  # API 404, behalve op /health/. Een gedeelde Traefik moet het entrypoint `intern` (8081) hebben.
+  api:
+    <<: *app
+    environment:
+      <<: *omgeving
+      DIENST: api
+      DATABASE_URL: postgresql+psycopg://planner_api:${DB_API_WACHTWOORD}@db/planner
+      API_PROXY_GEHEIM: ${API_PROXY_GEHEIM:?API_PROXY_GEHEIM ontbreekt in .env}
+      PROXY_HOPS: ${PROXY_HOPS:-1}
+    networks: [achterkant, voorkant]
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=${INSTALLATIE:-dajaks_planner}_voorkant
+      - traefik.http.services.${INSTALLATIE:-dajaks_planner}-api.loadbalancer.server.port=8000
+      - traefik.http.middlewares.${INSTALLATIE:-dajaks_planner}-proxykop.headers.customrequestheaders.X-Planner-Proxy=${API_PROXY_GEHEIM}
+      - traefik.http.middlewares.${INSTALLATIE:-dajaks_planner}-api-kop.headers.contentTypeNosniff=true
+      # Rem: 60 per minuut per token (burst 10) en 300 per minuut per IP-adres (ADR-013). De burst per IP
+      # (20) staat niet in de ADR; hij moet boven die van het token liggen, anders remt het IP eerst.
+      - traefik.http.middlewares.${INSTALLATIE:-dajaks_planner}-api-tokenrem.ratelimit.average=60
+      - traefik.http.middlewares.${INSTALLATIE:-dajaks_planner}-api-tokenrem.ratelimit.period=1m
+      - traefik.http.middlewares.${INSTALLATIE:-dajaks_planner}-api-tokenrem.ratelimit.burst=10
+      - traefik.http.middlewares.${INSTALLATIE:-dajaks_planner}-api-tokenrem.ratelimit.sourcecriterion.requestheadername=Authorization
+      - traefik.http.middlewares.${INSTALLATIE:-dajaks_planner}-api-iprem.ratelimit.average=300
+      - traefik.http.middlewares.${INSTALLATIE:-dajaks_planner}-api-iprem.ratelimit.period=1m
+      - traefik.http.middlewares.${INSTALLATIE:-dajaks_planner}-api-iprem.ratelimit.burst=20
+      # Grens op de grootte, in het geheugen: 3 MB. De applicatie weigert vanaf 2 MB zelf, als JSON.
+      - traefik.http.middlewares.${INSTALLATIE:-dajaks_planner}-api-3mb.buffering.maxRequestBodyBytes=3145728
+      - traefik.http.middlewares.${INSTALLATIE:-dajaks_planner}-api-3mb.buffering.memRequestBodyBytes=3145728
+      - traefik.http.routers.${INSTALLATIE:-dajaks_planner}-api.rule=ClientIP(`${KOPPELNET:-10.207.0.0/24}`) && PathPrefix(`/api/v1/`)
+      - traefik.http.routers.${INSTALLATIE:-dajaks_planner}-api.entrypoints=intern
+      - traefik.http.routers.${INSTALLATIE:-dajaks_planner}-api.middlewares=${INSTALLATIE:-dajaks_planner}-api-kop,${INSTALLATIE:-dajaks_planner}-api-iprem,${INSTALLATIE:-dajaks_planner}-api-tokenrem,${INSTALLATIE:-dajaks_planner}-api-3mb,${INSTALLATIE:-dajaks_planner}-proxykop
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/live')"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
   worker:
     <<: *app
     command: ["flask", "taken", "draai"]
@@ -149,7 +192,7 @@ services:
       retries: 3
 
 # ADR-013. voorkant maakt de beheerder eenmalig aan met `docker network create --internal`, zodat de
-# gedeelde Traefik het kan opnemen. Op voorkant staan alleen Traefik en web.
+# gedeelde Traefik het kan opnemen. Op voorkant staan alleen Traefik, web en api.
 networks:
   voorkant:
     name: ${INSTALLATIE:-dajaks_planner}_voorkant

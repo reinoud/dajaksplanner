@@ -1,7 +1,7 @@
 # Backlog milestone 3: koppelingen
 
 **Project:** Dajaks jaarplanner
-**Versie:** v0.2.2
+**Versie:** v0.2.3
 **Datum:** 2026-12-28
 **Opgesteld door:** apex
 **Status:** afgestemd met de stakeholder op 2026-12-28; issues in GitHub-milestone M3
@@ -66,7 +66,7 @@ Twee lijnen: de koppeling (M3-01 tot en met M3-05, M3-10, M3-11) en de planfunct
 | 4 | De publieke router | `https://DOMEIN/api/v1/ik` | 404 |
 | 5 | 12 aanroepen in een seconde; een body van 2,1 MB | Aanroep | 429 met `Retry-After`; 413 als JSON |
 
-**Tabellen en rollen:** nieuwe databaserol `planner_api` met alleen de rechten die M3-01, M3-03 en M3-05 nodig hebben; compose met `api`, `koppeling` (`KOPPELNET`) en `intern` in `compose.dev.yml`.
+**Tabellen en rollen:** nieuwe databaserol `planner_api` met alleen de rechten die de API nu gebruikt (`robottoken` lezen, `laatst_gebruikt_op` bijwerken, `logregel` schrijven, `alembic_version` lezen); de rechten op `vakantie` en `evenement` komen met M3-03 en M3-05. Compose met `api`, `koppeling` (`KOPPELNET`) en `intern` in `compose.dev.yml` en `docker-compose.yml`; de uitrol op de server hoort bij M3-11.
 **Verschil met ADR-012:** daar krijgt `planner_api` ook rechten op activiteiten en keuzelijsten. Die komen met milestone 4.
 
 ### M3-03 Vakanties van de rijksoverheid (#91)
@@ -270,4 +270,5 @@ Elke story raakt `app/rollen.py` en de keten van migraties. Bouwen twee lijnen t
 | v0.1.0 | 2026-12-28 | Eerste voorstel |
 | v0.2.0 | 2026-12-28 | Afgestemd: alle aanbevelingen V1 tot en met V7 en het voorstel per issue overgenomen; ADR-005 vastgesteld, ADR-012 deels |
 | v0.2.1 | 2026-12-28 | Ontwerppunten van foundation verwerkt (ADR-016 v1.12.0): M3-04 criterium 1 met het moment van herrekenen, verwijzingen bij M3-06, M3-07 en M3-09 |
+| v0.2.3 | 2026-12-28 | M3-02: rechten van `planner_api` alleen voor wat de API nu gebruikt, compose in beide bestanden (besluit regie, #90) |
 | v0.2.2 | 2026-12-28 | M3-01 criterium 5: binnen 31 dagen, zoals ADR-005 en ADR-010 (bouw #89) |

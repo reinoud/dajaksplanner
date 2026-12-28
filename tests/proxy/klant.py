@@ -9,12 +9,19 @@ via de losse Traefik. Elke functie is een proef en geeft exitcode 1 als een uitk
     klant.py health                         100 aanroepen op /health/live en /health/ready
     klant.py groot                          een body van 0,9 MB gaat door, een van 1,1 MB krijgt 413
     klant.py http                           poort 80 verwijst door naar https
+    klant.py api_wacht                      wacht tot Traefik de router van api kent
+    klant.py ik <naam>                      GET /api/v1/ik met TOKEN: 200 met naam, rechten en verloopt_op
+    klant.py api_groot                      POST op /api/v1/ik: 2,1 MB geeft 413 als JSON van de applicatie,
+                                            3,5 MB een 413 van Traefik
+    klant.py api_rem                        12 aanroepen met TOKEN in een seconde: 429 met Retry-After van Traefik
 
 Omgeving: DOEL (adres:poort van Traefik), SCHEMA (https of http), DOMEIN (Host-kop), PROXY (voor
-http: adres:poort van het entrypoint web), KOP (extra kop "Naam: waarde").
+http: adres:poort van het entrypoint web), KOP (extra kop "Naam: waarde"), TOKEN (een robottoken,
+meegestuurd als Authorization: Bearer).
 """
 
 import http.client
+import json
 import os
 import socket
 import ssl
@@ -55,6 +62,8 @@ def aanroep(methode, pad, verbinding=None, lichaam=None, lengte=None):
     if os.environ.get("KOP"):
         naam, waarde = os.environ["KOP"].split(":", 1)
         verbinding.putheader(naam.strip(), waarde.strip())
+    if os.environ.get("TOKEN"):
+        verbinding.putheader("Authorization", f"Bearer {os.environ['TOKEN']}")
     verbinding.endheaders(lichaam)
     antwoord = verbinding.getresponse()
     inhoud = antwoord.read()
@@ -173,6 +182,83 @@ def http_():
     return meld(ok, f"http naar https: {antwoord.status} naar {plek}")
 
 
+def api_wacht():
+    # Traefik kent de router van api pas als api gezond is; tot dan 404 van Traefik. Zonder token geeft
+    # de applicatie 401: dat is het teken dat de router bestaat.
+    for _ in range(60):
+        try:
+            antwoord, _inhoud = aanroep("GET", "/api/v1/ik")
+            if antwoord.status != 404:
+                return meld(True, f"api bereikbaar via intern ({antwoord.status} zonder token)")
+        except ConnectionError, OSError:
+            pass
+        time.sleep(0.5)
+    return meld(False, "api niet bereikbaar via intern binnen 30 s")
+
+
+def ik(naam):
+    antwoord, inhoud = aanroep("GET", "/api/v1/ik")
+    try:
+        gegevens = json.loads(inhoud)
+    except ValueError:
+        gegevens = {}
+    ok = (
+        antwoord.status == 200
+        and laag(antwoord) == "app"
+        and gegevens.get("token") == naam
+        and gegevens.get("rechten") == ["site:importeren"]
+        and bool(gegevens.get("verloopt_op"))
+        and antwoord.getheader("X-Content-Type-Options") == "nosniff"
+    )
+    return meld(
+        ok, f"GET /api/v1/ik: {antwoord.status} van {laag(antwoord)}, velden {sorted(gegevens)}"
+    )
+
+
+def api_groot():
+    # De applicatie weigert vanaf 2 MB (2 MiB) met JSON; Traefik vanaf 3 MB (3 MiB) op de Content-Length.
+    middel, inhoud = aanroep("POST", "/api/v1/ik", lichaam=b"x" * 2_100_000)
+    groot_, _ = aanroep("POST", "/api/v1/ik", lengte=3_500_000)
+    # Chunked, zonder Content-Length: Traefik buffert en zet de lengte, dus de app weigert ook hier.
+    verbinding = verbind()
+    kop = {"Host": DOMEIN, "Authorization": f"Bearer {os.environ['TOKEN']}"}
+    stukken = (b"x" * 100_000 for _ in range(25))
+    verbinding.request("POST", "/api/v1/ik", body=stukken, headers=kop, encode_chunked=True)
+    chunked = verbinding.getresponse()
+    chunked_inhoud = chunked.read()
+    verbinding.close()
+    ok = (
+        chunked.status == 413
+        and laag(chunked) == "app"
+        and json.loads(chunked_inhoud) == {"fout": "Request Entity Too Large"}
+        and middel.status == 413
+        and laag(middel) == "app"
+        and json.loads(inhoud) == {"fout": "Request Entity Too Large"}
+        and groot_.status == 413
+        and laag(groot_) == "traefik"
+    )
+    return meld(
+        ok,
+        f"2,1 MB: {middel.status} van {laag(middel)}; 3,5 MB: {groot_.status} van {laag(groot_)}; "
+        f"2,5 MB chunked: {chunked.status} van {laag(chunked)}",
+    )
+
+
+def api_rem():
+    """12 aanroepen over één verbinding op een verse Traefik: burst 10, dus de 11e of 12e is een 429."""
+    verbinding = verbind()
+    antwoorden = [aanroep("GET", "/api/v1/ik", verbinding)[0] for _ in range(12)]
+    verbinding.close()
+    codes = [a.status for a in antwoorden]
+    remmen = [a for a in antwoorden if a.status == 429]
+    ok = (
+        codes[:10] == [200] * 10
+        and bool(remmen)
+        and all(laag(a) == "traefik" and a.getheader("Retry-After") for a in remmen)
+    )
+    return meld(ok, f"12 aanroepen in een seconde: {codes}")
+
+
 if __name__ == "__main__":
     proeven = {
         "wacht": wacht,
@@ -182,5 +268,9 @@ if __name__ == "__main__":
         "health": health,
         "groot": groot,
         "http": http_,
+        "api_wacht": api_wacht,
+        "ik": ik,
+        "api_groot": api_groot,
+        "api_rem": api_rem,
     }
     sys.exit(0 if proeven[sys.argv[1]](*sys.argv[2:]) else 1)

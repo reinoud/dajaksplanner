@@ -1,4 +1,6 @@
-"""Startpagina en health endpoints, zonder inloggen en zonder details (ADR-010)."""
+"""Startpagina en health endpoints, zonder inloggen en zonder details (ADR-010).
+
+De health endpoints staan in een eigen blueprint: `web` en `api` registreren ze allebei."""
 
 from pathlib import Path
 
@@ -11,6 +13,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from app.models import db
 
 web = Blueprint("web", __name__)
+health = Blueprint("health", __name__)
 
 _INI = Path(__file__).resolve().parents[1] / "alembic.ini"
 HEAD = ScriptDirectory.from_config(Config(str(_INI))).get_current_head()
@@ -21,12 +24,12 @@ def start():
     return render_template("start.html")
 
 
-@web.get("/health/live")
+@health.get("/health/live")
 def live():
     return {"status": "ok"}
 
 
-@web.get("/health/ready")
+@health.get("/health/ready")
 def ready():
     """Gereed als de database antwoordt en op de verwachte migratieversie staat."""
     try:

@@ -40,3 +40,4 @@ De ADR's van de jaarplanner volgen de nummering van botenloodsbeheer waar het on
 | v1.4.0 | 2026-12-28 | ADR-005 vastgesteld, ADR-012 deels, voor milestone 3 |
 | v1.5.0 | 2026-12-28 | Ontwerppunten milestone 3: ADR-016 v1.12.0 (V4, V5, M3-04, M3-07), ADR-007 v1.4.0, ADR-006 v1.5.0 |
 | v1.6.0 | 2026-12-28 | Aanvullingen uit de bouw: ADR-005 v1.3.0 (whitelist), ADR-016 v1.13.0 (andere datum) |
+| v1.7.0 | 2026-12-28 | Aanvullingen uit de bouw van M3-02: ADR-005 v1.4.0 (401 of 403), ADR-009 v1.8.0, ADR-013 v1.6.0 (burst per IP) |
