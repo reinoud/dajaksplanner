@@ -1,9 +1,12 @@
-{% macro formulier(velden, invoer, fouten, voorvoegsel, basis_opties, waarschuwingen=()) %}
+{# `live`: het id van de activiteit ("" bij een nieuwe) laat `waarschuwing.js` de waarschuwingen bij het datumveld verversen (M3-08). #}
+{% from "_waarschuwingen.html" import waarschuwingen_blok %}
+{% macro formulier(velden, invoer, fouten, voorvoegsel, basis_opties, waarschuwingen=(), live=none) %}
 {% for v in velden %}
 {% set id = voorvoegsel ~ '-' ~ v.naam %}
 {% set opties = basis_opties if v.naam == 'basis_id' else v.opties %}
 {% set w = waarschuwingen if v.naam == 'datum' else () %}
-{% set beschrijving = ((id ~ '-hulp ') if v.hulp else '') ~ ((id ~ '-fout ') if fouten[v.naam] else '') ~ ((id ~ '-waarschuwing') if w else '') %}
+{% set blok = v.naam == 'datum' and (w or live is not none) %}
+{% set beschrijving = ((id ~ '-hulp ') if v.hulp else '') ~ ((id ~ '-fout ') if fouten[v.naam] else '') ~ ((id ~ '-waarschuwing') if blok else '') %}
 <div class="ds-field">
   {% if v.type == 'checkbox' %}
   <label class="ds-check" for="{{ id }}">
@@ -25,11 +28,8 @@
   {% endif %}
   {% if v.hulp %}<p class="ds-field__hint" id="{{ id }}-hulp">{{ v.hulp }}</p>{% endif %}
   {% if fouten[v.naam] %}<p class="ds-field__error" id="{{ id }}-fout">{{ fouten[v.naam] }}</p>{% endif %}
-  {% if w %}
-  <div id="{{ id }}-waarschuwing">
-    <p class="ds-field__hint">Let op: opslaan kan gewoon, maar deze datum botst.</p>
-    {% from "_waarschuwingen.html" import waarschuwingen_lijst %}{{ waarschuwingen_lijst(w, false) }}
-  </div>
+  {% if blok %}
+  <div id="{{ id }}-waarschuwing"{% if live is not none %} role="status" data-waarschuwingen data-url="{{ url_for('planning.waarschuwingen') }}" data-id="{{ live }}"{% endif %}>{{ waarschuwingen_blok(w) }}</div>
   {% endif %}
 </div>
 {% endfor %}

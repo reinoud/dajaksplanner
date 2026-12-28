@@ -45,7 +45,7 @@
     <p><a class="ds-btn" href="{{ url_for('planning.andere_datum', activiteit_id=a.id) }}">Andere datum</a> toont drie voorstellen zonder botsing.</p>
     <form class="ds-stack" method="post" action="{{ url_for('planning.opslaan', activiteit_id=a.id) }}">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      {{ formulier(velden, invoer, fouten, 'wijzig', {}, waarschuwingen) }}
+      {{ formulier(velden, invoer, fouten, 'wijzig', {}, waarschuwingen, a.id) }}
       {% if verschuivingen %}
       <input type="hidden" name="keuze" value="ja">
       <div class="ds-notice ds-notice--info">
@@ -148,3 +148,4 @@
   <p><a href="{{ url_for('planning.kalender') }}">Terug naar de kalender</a></p>
 </section>
 {% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/waarschuwing.js') }}" defer></script>{% endblock %}

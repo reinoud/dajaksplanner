@@ -1,4 +1,9 @@
 {# Waarschuwingen W1 tot en met W8 (M2-09): als tekst met de code, nooit alleen met kleur. Bij een les staat de dag al in de regel (`met_dag` is dan onwaar). #}
+{# Het stuk bij het datumveld: leeg zonder waarschuwingen. Formulier en `waarschuwing.js` tonen dezelfde tekst. #}
+{% macro waarschuwingen_blok(lijst) %}{% if lijst %}
+<p class="ds-field__hint">Let op: opslaan kan gewoon, maar deze datum botst.</p>
+{{ waarschuwingen_lijst(lijst, false) }}
+{% endif %}{% endmacro %}
 {% macro waarschuwingen_lijst(lijst, met_dag=true) %}
 <ul class="pl-waarschuwingen">
   {% for w in lijst %}

@@ -70,7 +70,9 @@ def test_wies_ziet_waarschuwingen_bij_het_datumveld_en_kees_in_de_kalender(live,
     wies.get_by_role("link", name="Terug naar de kalender").click()
     voeg_toe(wies, "Rustige proef", "overig", rustig)
     expect(wies.get_by_role("heading", name="Rustige proef")).to_be_visible()
-    expect(wies.locator("#wijzig-datum-waarschuwing")).to_have_count(0)
+    expect(
+        wies.locator("#wijzig-datum-waarschuwing")
+    ).to_be_empty()  # het veld staat er voor het script (M3-08)
     expect(wies.get_by_text("Waarschuwing")).to_have_count(0)
 
     # Kees leest de waarschuwing in de kalender en op de pagina, als tekst, zonder formulier.

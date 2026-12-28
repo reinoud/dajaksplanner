@@ -113,6 +113,16 @@ def nieuw():
     return render_template("activiteit_nieuw.html", velden=domein.VELDEN, fouten={}, invoer={})
 
 
+@bp.get("/activiteiten/waarschuwingen")
+def waarschuwingen():
+    """De waarschuwingen bij wat het formulier nu toont, als stuk HTML voor `waarschuwing.js` (M3-08)."""
+    try:
+        lijst = domein.waarschuwingen_bij(request.args.to_dict())
+    except ValueError:
+        abort(422)
+    return render_template("waarschuwingen_deel.html", waarschuwingen=lijst)
+
+
 @bp.post("/activiteiten/toevoegen")
 def toevoegen():
     try:

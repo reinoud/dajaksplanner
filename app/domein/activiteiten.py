@@ -9,6 +9,7 @@ gelijk blijft: `app.domein.ideeen` laat zo'n idee dan staan. De fouten van het f
 veld in `Ongeldig`.
 """
 
+import re
 from datetime import timedelta
 
 from sqlalchemy import any_, select
@@ -26,8 +27,9 @@ from app.domein.vaste_activiteiten import (
     _tekst,
 )
 from app.domein.vaste_gegevens import MAX_ID, Onbekend, Ongeldig, _datum, _json, _tijd
+from app.domein.waarschuwingen import van_plan
 from app.models import Activiteit, Logregel, db
-from app.planregels import CURSUSTIJDEN, VARIANTEN
+from app.planregels import CURSUSTIJDEN, VARIANTEN, Plan
 
 LESSOORTEN = ideeen.LESSOORTEN
 VELDEN = (
@@ -128,6 +130,34 @@ def vind(activiteit_id, vergrendel=False):
     if a is None:
         raise Onbekend
     return a
+
+
+def waarschuwingen_bij(invoer):
+    """De waarschuwingen van wat het formulier nu toont, zoals ze na het opslaan zouden zijn (M3-08).
+
+    Leeg zolang de invoer niet compleet of niet te plannen is: dan meldt het formulier de fout pas bij het
+    verzenden. `ValueError` bij een waarde die geen keuze, datum, tijd of id is: de route antwoordt 422.
+    """
+    for naam, lees_waarde, opties in (
+        ("soort", _keuze, SOORTEN), ("variant", _keuze, VARIANTEN),
+        ("datum", _datum, None), ("einddatum", _datum, None),
+        ("begin", _tijd, None), ("eind", _tijd, None),
+    ):  # fmt: skip
+        waarde = invoer.get(naam, "").strip()
+        if waarde:
+            lees_waarde(waarde, *([opties] if opties else []))
+    activiteit_id = invoer.get("id", "").strip()
+    if activiteit_id and not (
+        re.fullmatch("[0-9]{1,10}", activiteit_id) and 0 < int(activiteit_id) <= MAX_ID
+    ):
+        raise ValueError("Onbekend id.")
+    try:
+        w = lees({**invoer, "naam": "-", "commissie": "-"})
+    except Ongeldig:
+        return []
+    plan = Plan(int(activiteit_id) if activiteit_id else None, "", w["soort"], w["datum"],
+                w["einddatum"], w["begin"], w["eind"], w["variant"])  # fmt: skip
+    return van_plan(plan)
 
 
 def invoer_van(a):
