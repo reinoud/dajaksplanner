@@ -12,7 +12,7 @@ from sqlalchemy import select
 
 from app.domein import ideeen
 from app.domein.waarschuwingen import laad_context
-from app.models import Feestdag, Vakantie, WekelijkseTocht, db
+from app.models import Activiteit, Feestdag, Gebruiker, Vakantie, WekelijkseTocht, db
 from app.planregels import AANTAL_LESSEN, lange_weekenden, lessen, tocht_datums, waarschuwingen_van
 
 MAANDEN_VOORUIT = ideeen.VOORUIT_MAANDEN
@@ -191,3 +191,21 @@ def kalender(dag):
     """De kalender vanaf de eerste van de maand van `dag`: de 18 maanden."""
     van, tot = venster(dag)
     return bouw(van, tot, laad(van, tot))
+
+
+def mogelijkheden(dag):
+    """De ideeën van `dag` tot 18 maanden vooruit, op datum, ook die dit jaar niet staan (M3-07).
+
+    Geeft `[(activiteit, naam van wie koos)]`; de naam is `None` zonder account of zonder keuze.
+    """
+    van, tot = ideeen.venster(dag)
+    lijst = db.session.scalars(
+        select(Activiteit)
+        .where(Activiteit.status == "idee", Activiteit.datum >= van, Activiteit.datum <= tot)
+        .order_by(Activiteit.datum, Activiteit.id)
+    ).all()
+    ids = {a.niet_dit_jaar_door for a in lijst} - {None}
+    namen = {
+        g.id: g.naam for g in db.session.scalars(select(Gebruiker).where(Gebruiker.id.in_(ids)))
+    }
+    return [(a, namen.get(a.niet_dit_jaar_door)) for a in lijst]

@@ -26,7 +26,7 @@ from app.domein import kalender as kal
 from app.domein.activiteiten import Geweigerd, Onbekend, Ongeldig
 from app.domein.vaste_activiteiten import SOORTEN
 from app.domein.waarschuwingen import van_activiteit
-from app.models import Logregel, db
+from app.models import Gebruiker, Logregel, db
 from app.planregels import lessen
 
 bp = Blueprint("planning", __name__)
@@ -59,11 +59,13 @@ def _scherm(a, fouten=None, invoer=None, fout=None, status=200, verschuivingen=(
             soorten=SOORTEN,
             lesdatums=les,
             wijzigbaar=wijzigbaar,
+            niet_dit_jaar=a.niet_dit_jaar_op is not None,
+            door=db.session.get(Gebruiker, a.niet_dit_jaar_door) if a.niet_dit_jaar_door else None,
             eigen=domein.is_eigen(a),
             verschuivingen=verschuivingen,
             meeschuiven_standaard=verzetten.MEESCHUIVEN_STANDAARD,
             waarschuwingen=[]
-            if fouten
+            if fouten or a.niet_dit_jaar_op
             else van_activiteit(a),  # bij foute invoer past ze niet bij het formulier
             fouten=fouten or {},
             invoer=invoer or domein.invoer_van(a),
@@ -91,6 +93,17 @@ def kalender():
         maanden=kal.kalender(vandaag),
         vandaag=vandaag,
         statussen=kal.STATUSSEN,
+        meldingen=get_flashed_messages(),
+    )
+
+
+@bp.get("/mogelijkheden")
+def mogelijkheden():
+    vandaag = ideeen.vandaag()
+    return render_template(
+        "mogelijkheden.html",
+        rijen=kal.mogelijkheden(vandaag),
+        wijzigbaar=g.gebruiker.rol in ("bewerker", "beheerder"),
         meldingen=get_flashed_messages(),
     )
 
@@ -199,6 +212,35 @@ def verzet(activiteit_id):
         db.session.rollback()
         return _na_weigering(activiteit_id, fout=" ".join(fout.fouten.values()), status=422)
     flash("De activiteit staat op de nieuwe datum." + _meegeschoven(verschoven))
+    return redirect(url_for("planning.activiteit", activiteit_id=activiteit_id))
+
+
+@bp.post("/activiteiten/<int:activiteit_id>/dit-jaar-niet")
+def dit_jaar_niet(activiteit_id):
+    try:
+        domein.dit_jaar_niet(_actor(), activiteit_id, request.form.get("reden", ""))
+    except Onbekend:
+        abort(404)
+    except Geweigerd as fout:
+        db.session.rollback()
+        return _na_weigering(activiteit_id, fout=fout.uitleg, status=409)
+    except Ongeldig as fout:
+        db.session.rollback()
+        return _na_weigering(activiteit_id, fout=" ".join(fout.fouten.values()), status=422)
+    flash("Het idee staat voor dit jaar niet in de kalender.")
+    return redirect(url_for("planning.activiteit", activiteit_id=activiteit_id))
+
+
+@bp.post("/activiteiten/<int:activiteit_id>/toch-plannen")
+def toch_plannen(activiteit_id):
+    try:
+        a = domein.toch_plannen(_actor(), activiteit_id)
+    except Onbekend:
+        abort(404)
+    except Geweigerd as fout:
+        db.session.rollback()
+        return _na_weigering(activiteit_id, fout=fout.uitleg, status=409)
+    flash(f"Het idee staat weer in de kalender, op {kal.dag_tekst(a.datum)} {a.datum.year}.")
     return redirect(url_for("planning.activiteit", activiteit_id=activiteit_id))
 
 

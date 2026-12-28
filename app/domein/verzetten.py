@@ -13,7 +13,7 @@ from app.domein import ideeen, log
 from app.domein.vaste_gegevens import _json
 from app.domein.waarschuwingen import laad_context, plan_van
 from app.models import Activiteit, VasteActiviteit, db
-from app.planregels import AANTAL_LESSEN, LESSOORTEN, VENSTER_DAGEN, lessen, voorstellen
+from app.planregels import AANTAL_LESSEN, LESSOORTEN, VENSTER_DAGEN, lessen, voorstellen, vrij
 
 # Open punt A (ADR-016 v1.12.0): of het vinkje "meeschuiven" standaard aan staat. Eén plek; nu uit.
 MEESCHUIVEN_STANDAARD = False
@@ -48,7 +48,6 @@ def afhankelijke_ideeen(a, vergrendel=False):
     ids = ideeen.afhankelijk(
         {a.vaste_activiteit_id}, {v.id: v for v in db.session.scalars(select(VasteActiviteit))}
     ) - {a.vaste_activiteit_id}
-    # shortcut: "dit jaar niet" (M3-07, #94) bestaat nog niet; dan komt hier een filter bij.
     zoek = (
         select(Activiteit)
         .where(
@@ -56,6 +55,7 @@ def afhankelijke_ideeen(a, vergrendel=False):
             Activiteit.jaar == a.jaar,
             Activiteit.status == "idee",
             Activiteit.eigen_datum.is_(False),
+            Activiteit.niet_dit_jaar_op.is_(None),
             Activiteit.datum >= ideeen.vandaag(),
         )
         .order_by(Activiteit.datum, Activiteit.id)
@@ -97,9 +97,24 @@ def schuif_mee(actor, a, oude_datum):
     return uit
 
 
-def voorstellen_voor(a):
-    """De voorstellen voor een andere datum van `a`, elk met wat er dan meeschuift: `[(Voorstel, [Verschuiving])]`."""
+def _plan_en_context(a):
     plan = plan_van(a)
     ruimte = timedelta(VENSTER_DAGEN)
     context, _ = laad_context(a.datum - ruimte, a.einddatum + ruimte + timedelta(7 * AANTAL_LESSEN))
+    return plan, context
+
+
+def voorstellen_voor(a):
+    """De voorstellen voor een andere datum van `a`, elk met wat er dan meeschuift: `[(Voorstel, [Verschuiving])]`."""
+    plan, context = _plan_en_context(a)
     return [(v, meeschuivers(a, v.datum)) for v in voorstellen(plan, context, ideeen.vandaag())]
+
+
+def datum_voor_terugkeer(a):
+    """De datum waarop een idee dat dit jaar niet staat terugkomt: de oude datum als die vrij is (zelfde
+    voorwaarden als een voorstel), anders het eerste voorstel; `None` als er geen is."""
+    plan, context = _plan_en_context(a)
+    if vrij(plan, context, ideeen.vandaag()):
+        return a.datum
+    eerste = voorstellen(plan, context, ideeen.vandaag())[:1]
+    return eerste[0].datum if eerste else None

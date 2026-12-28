@@ -43,6 +43,8 @@ PLANNING = frozenset(
         "activiteit.toegevoegd",
         "activiteit.gewijzigd",
         "activiteit.meegeschoven",
+        "activiteit.dit_jaar_niet",
+        "activiteit.toch_gepland",
         "activiteit.status_gewijzigd",
         "activiteit.verwijderd",
     }

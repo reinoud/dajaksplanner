@@ -1,7 +1,8 @@
 """Waarschuwingen W1 tot en met W8 uit de database (M2-09, ADR-016): rijen worden `Plan` en `Context`.
 
 Dit module schrijft niets. De regels zelf staan in `app/planregels/waarschuwingen.py`; formulier en
-kalender gebruiken dezelfde functie. Rijen met herkomst `verwijderd` tellen niet mee.
+kalender gebruiken dezelfde functie. Rijen met herkomst `verwijderd` en ideeën die dit jaar niet staan
+tellen niet mee.
 """
 
 from datetime import timedelta
@@ -40,7 +41,11 @@ def laad_context(van, tot):
     vaste = {v.id: v for v in db.session.scalars(select(VasteActiviteit))}
     activiteiten = db.session.scalars(
         select(Activiteit).where(
-            Activiteit.datum <= tot + RUIMTE, Activiteit.einddatum >= van - RUIMTE
+            Activiteit.datum <= tot + RUIMTE,
+            Activiteit.einddatum >= van - RUIMTE,
+            Activiteit.niet_dit_jaar_op.is_(
+                None
+            ),  # dit jaar niet: weg uit kalender en buren (M3-07)
         )
     )
     plannen = [(a, plan_van(a, vaste.get(a.vaste_activiteit_id))) for a in activiteiten]

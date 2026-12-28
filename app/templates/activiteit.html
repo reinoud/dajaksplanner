@@ -3,6 +3,7 @@
 {% from "_logtabel.html" import logtabel %}
 {% from "_waarschuwingen.html" import waarschuwingen_lijst %}
 {% from "_meeschuiven.html" import meeschuiven %}
+{% from "_niet_dit_jaar.html" import wie_wanneer %}
 {% block titel %}{{ a.naam }} · Dajaks jaarplanner{% endblock %}
 {% block inhoud %}
 <section class="dj-section">
@@ -20,7 +21,22 @@
   </div>
   {% endif %}
 
-  {% if wijzigbaar and a.status == 'idee' %}
+  {% if niet_dit_jaar %}
+  <section class="dj-panel pl-mogelijk--niet" aria-labelledby="niet-kop">
+    <h2 class="dj-panel__title" id="niet-kop">Dit jaar niet</h2>
+    <p>{{ wie_wanneer(a, door.naam if door else None) }}</p>
+    <p>Het idee staat niet in de kalender en kan niet worden gewijzigd. Het volgende jaar komt er weer een idee.</p>
+    {% if wijzigbaar %}
+    <form method="post" action="{{ url_for('planning.toch_plannen', activiteit_id=a.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="ds-btn ds-btn--primary">Toch plannen</button>
+    </form>
+    <p>Toch plannen zet het idee terug op de oude datum als die nog vrij is, anders op het eerste voorstel.</p>
+    {% endif %}
+  </section>
+  {% endif %}
+
+  {% if wijzigbaar and a.status == 'idee' and not niet_dit_jaar %}
   <section class="dj-panel" aria-labelledby="wijzig-kop">
     <h2 class="dj-panel__title" id="wijzig-kop">Wijzigen</h2>
     {% if not eigen %}
@@ -89,7 +105,23 @@
   </section>
   {% endif %}
 
-  {% if wijzigbaar and a.status == 'idee' %}
+  {% if wijzigbaar and a.status == 'idee' and not niet_dit_jaar and not eigen %}
+  <section class="dj-panel" aria-labelledby="niet-kop">
+    <h2 class="dj-panel__title" id="niet-kop">Dit jaar niet</h2>
+    <p>Gaat dit idee dit jaar niet door? Het verdwijnt dan uit de kalender en blijft grijs in de lijst met mogelijkheden. Het volgende jaar komt er weer een idee, en je kunt het later terughalen met Toch plannen.</p>
+    <form class="ds-stack" method="post" action="{{ url_for('planning.dit_jaar_niet', activiteit_id=a.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="ds-field">
+        <label class="ds-field__label" for="niet-reden">Reden</label>
+        <input class="ds-input" id="niet-reden" name="reden" type="text" maxlength="200" aria-describedby="niet-reden-hulp">
+        <p class="ds-field__hint" id="niet-reden-hulp">Hooguit 200 tekens; mag leeg. De reden en wie je bent staan 5 jaar bij het idee.</p>
+      </div>
+      <button type="submit" class="ds-btn">Dit jaar niet</button>
+    </form>
+  </section>
+  {% endif %}
+
+  {% if wijzigbaar and a.status == 'idee' and not niet_dit_jaar %}
   <section class="dj-panel" aria-labelledby="weg-kop">
     <h2 class="dj-panel__title" id="weg-kop">Verwijderen</h2>
     {% if eigen %}

@@ -382,3 +382,78 @@ def test_basis_wissel_rechten_beperking_en_de_downgrade_naar_0010(alembic_config
         c.rollback()
     draai()  # en weer omhoog
     engine.dispose()
+
+
+def test_niet_dit_jaar_kolommen_rechten_checks_en_de_downgrade_naar_0012(alembic_config):
+    url = alembic_config.get_main_option("sqlalchemy.url")
+    kolom = "SELECT has_column_privilege(:rol, 'activiteit', :kolom, :recht)"
+    nieuw = ("niet_dit_jaar_op", "niet_dit_jaar_door", "niet_dit_jaar_reden")
+    rij = (
+        "INSERT INTO activiteit (jaar, naam, commissie, soort, datum, einddatum{k}) "
+        "VALUES (2027, 'Proefles vlakwater', 'Opleidingen', 'overig', '2027-03-16', '2027-03-16'{w})"
+    )
+    engine = create_engine(url)
+
+    command.upgrade(alembic_config, "0013")
+    with engine.connect() as c:
+        assert set(nieuw) <= {k["name"] for k in inspect(c).get_columns("activiteit")}
+        # planner_web: de rechten van 0009 gelden voor de hele tabel; planner_taken schrijft alleen wie en reden.
+        verwacht = {
+            ("planner_web", n, r): True for n in nieuw for r in ("SELECT", "INSERT", "UPDATE")
+        }
+        verwacht |= {("planner_taken", n, "SELECT"): True for n in nieuw}
+        verwacht |= {
+            ("planner_taken", n, "INSERT"): True for n in nieuw
+        }  # de taak `ideeen` vult ze niet
+        verwacht |= {
+            ("planner_taken", "niet_dit_jaar_op", "UPDATE"): False,
+            ("planner_taken", "niet_dit_jaar_door", "UPDATE"): True,
+            ("planner_taken", "niet_dit_jaar_reden", "UPDATE"): True,
+            ("planner_taken", "naam", "UPDATE"): False,  # de rest van de tabel blijft dicht
+            ("planner_taken", "datum", "UPDATE"): False,
+        }
+        for (rol, naam, recht), waar in verwacht.items():
+            assert c.scalar(text(kolom), {"rol": rol, "kolom": naam, "recht": recht}) is waar, (
+                rol,
+                naam,
+                recht,
+            )
+        # Wie en reden horen bij een tijdstip; het tijdstip mag alleen staan.
+        c.execute(text(rij.format(k=", niet_dit_jaar_op", w=", now()")))
+        c.commit()
+        with pytest.raises(IntegrityError, match="niet_dit_jaar"):
+            c.execute(text(rij.format(k=", niet_dit_jaar_reden", w=", 'Geen trainer'")))
+        c.rollback()
+        with pytest.raises(Exception, match="value too long"):
+            c.execute(
+                text(
+                    rij.format(
+                        k=", niet_dit_jaar_op, niet_dit_jaar_reden",
+                        w=", now(), '" + "x" * 201 + "'",
+                    )
+                )
+            )
+        c.rollback()
+
+    command.downgrade(alembic_config, "0012")
+    with engine.connect() as c:
+        assert not set(nieuw) & {k["name"] for k in inspect(c).get_columns("activiteit")}
+        assert (
+            c.scalar(text("SELECT count(*) FROM activiteit")) == 1
+        )  # de rij blijft, zonder de keuze
+        for naam in nieuw:
+            with pytest.raises(ProgrammingError, match=naam):  # kolomrecht is mee weg
+                c.scalar(text(kolom), {"rol": "planner_taken", "kolom": naam, "recht": "UPDATE"})
+            c.rollback()
+        # De rechten van 0009 op de tabel blijven.
+        assert c.scalar(text("SELECT has_table_privilege('planner_web', 'activiteit', 'UPDATE')"))
+        assert c.scalar(text("SELECT has_table_privilege('planner_taken', 'activiteit', 'INSERT')"))
+        assert not c.scalar(
+            text("SELECT has_table_privilege('planner_taken', 'activiteit', 'UPDATE')")
+        )
+    command.upgrade(alembic_config, "head")  # en weer omhoog
+    with engine.connect() as c:
+        assert c.scalar(
+            text(kolom), {"rol": "planner_taken", "kolom": "niet_dit_jaar_reden", "recht": "UPDATE"}
+        )
+    engine.dispose()

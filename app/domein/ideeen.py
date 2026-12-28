@@ -7,7 +7,8 @@ in rijen van `activiteit` en voegt ze toe. Twee aanroepers:
 - opslaan of verwijderen in web (`herreken`) rekent de vaste activiteit en alles wat er via `relatief`
   van afhangt opnieuw uit, alleen voor ideeën vanaf vandaag met status idee en zonder eigen datum.
 
-Een idee dat een bewerker met de hand wijzigde (`eigen_datum`, ook als de datum gelijk bleef), een activiteit vanaf klaar en een idee uit het verleden
+Een idee dat een bewerker met de hand wijzigde (`eigen_datum`, ook als de datum gelijk bleef), een idee dat
+dit jaar niet staat (`niet_dit_jaar_op`), een activiteit vanaf klaar en een idee uit het verleden
 blijven staan. Hun sleutel (vaste activiteit, jaar, volgnummer) bezet de plaats: de planner maakt er
 geen tweede idee naast.
 """
@@ -189,7 +190,8 @@ def herreken(actor, ids, dag):
             nieuw[id_, rij["jaar"], rij["volgnummer"]] = rij
     aantallen = {"toegevoegd": 0, "bijgewerkt": 0, "verwijderd": 0}
     for sleutel, a in bestaand.items():
-        if a.status != "idee" or a.eigen_datum or a.datum < dag:
+        # Een idee dat dit jaar niet staat is beschermd en houdt zijn sleutel bezet (M3-07).
+        if a.status != "idee" or a.eigen_datum or a.niet_dit_jaar_op or a.datum < dag:
             continue
         if sleutel not in nieuw:
             db.session.delete(a)

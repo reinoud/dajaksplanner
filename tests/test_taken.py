@@ -143,7 +143,7 @@ def test_na_het_tijdstip_een_run_met_aantallen_en_een_logregel_en_daarna_niet_me
     (run,) = runs("opschoning")
     assert (run.status, run.aantallen) == (
         "geslaagd",
-        {"logregels": 1, "taakruns": 0, "challenges": 0},
+        {"logregels": 1, "taakruns": 0, "activiteiten": 0, "challenges": 0},
     )
     assert run.beeindigd_op == NU
     (regel,) = logregels("opschoning.uitgevoerd")

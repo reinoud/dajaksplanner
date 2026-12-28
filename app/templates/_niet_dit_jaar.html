@@ -1,0 +1,2 @@
+{# Wie, wanneer en waarom een idee dit jaar niet doorgaat (ADR-016). `naam` is `None` bij een verwijderd account. #}
+{% macro wie_wanneer(a, naam) %}Dit jaar niet, gekozen door {{ naam or 'verwijderd account' }} op {{ a.niet_dit_jaar_op | lokaal }}.{% if a.niet_dit_jaar_reden %} Reden: {{ a.niet_dit_jaar_reden }}{% endif %}{% endmacro %}
