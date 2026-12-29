@@ -59,6 +59,22 @@ def roep_api(config, methode, pad, invoer):
     return vraag(config.api_url + pad, methode, koppen, json.dumps(invoer).encode())[0]
 
 
+def meld_antwoord(gelukt, wat, status):
+    """Logt het antwoord van de planner; alleen een 2xx telt als gelukt (#146). Nooit token of antwoordtekst."""
+    if 200 <= status < 300:
+        logger.info("%s: %s, status %s", gelukt, wat, status)
+    elif status in (401, 403):
+        logger.warning(
+            "De planner weigerde de aanroep: %s, status %s; controleer het token op /tokens",
+            wat,
+            status,
+        )
+    elif status == 422:
+        logger.warning("De planner wees de invoer af: %s, status %s", wat, status)
+    else:
+        logger.warning("De planner gaf een fout: %s, status %s", wat, status)
+
+
 def lees_en_stuur(config, vandaag):
     """Eén lezing: eerst alles lezen, dan pas doorgeven; een storing laat de planner ongemoeid."""
     try:
@@ -74,12 +90,12 @@ def lees_en_stuur(config, vandaag):
     try:
         for pad, invoer in aanroepen:
             status = roep_api(config, "PUT", pad, invoer)
-            logger.info("Doorgegeven aan de planner: %s, status %s", pad, status)
+            meld_antwoord("Doorgegeven aan de planner", pad, status)
         if reden:
             status = roep_api(
                 config, "POST", f"/bronnen/{config.bron}/lezen-mislukt", {"reden": reden}
             )
-            logger.info("Mislukte lezing gemeld: %s, status %s", reden, status)
+            meld_antwoord("Mislukte lezing gemeld", reden, status)
     except Exception as fout:  # noqa: BLE001 - ook een onleesbaar tokenbestand; nooit de tekst loggen
         logger.error("De planner is niet bereikt (%s)", type(fout).__name__)
 
