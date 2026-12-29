@@ -7,6 +7,7 @@ De API draait als `planner_api` (fixture `api`), zoals in productie; tokens maak
 """
 
 import ast
+import io
 import re
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -18,7 +19,7 @@ from openapi_spec_validator import validate
 from sqlalchemy import select
 from sqlalchemy.exc import ProgrammingError
 
-from app.api import MAX_BODY, token_vereist
+from app.api import LEEGLEZEN, MAX_BODY, token_vereist
 from app.domein import accounts, log, tokens
 from app.models import Logregel, Robottoken, db
 from tests.hulp import GEHEIM, KOPPELING, NAAM, RECHT, maak_token, roep
@@ -254,6 +255,50 @@ def test_een_body_van_2_1_mb_geeft_413_als_json(api):
     antwoord = roep(api, token=waarde, methode="POST", data=b"x" * 2_100_000)
     assert antwoord.status_code == 413
     assert antwoord.get_json() == {"fout": "Request Entity Too Large"}
+
+
+class TelStroom(io.BytesIO):
+    """Een invoerstroom die telt hoeveel bytes de applicatie leest."""
+
+    gelezen = 0
+
+    def read(self, n=-1):
+        stuk = super().read(n)
+        self.gelezen += len(stuk)
+        return stuk
+
+    def readinto(self, b):  # Werkzeug leest een chunked body met readinto
+        n = super().readinto(b)
+        self.gelezen += n
+        return n
+
+
+def test_een_te_grote_body_wordt_leeggelezen_voor_de_413_maar_begrensd(api):
+    # Zonder het leeglezen ziet Traefik een afgebroken verbinding en geeft hij 502 (#127).
+    waarde = maak_token(api)
+    for grootte, verwacht in ((2_100_000, 2_100_000), (LEEGLEZEN + 1_000_000, LEEGLEZEN)):
+        stroom = TelStroom(b"x" * grootte)
+        antwoord = roep(
+            api, token=waarde, methode="POST", input_stream=stroom, content_length=grootte
+        )
+        assert antwoord.status_code == 413
+        assert stroom.gelezen == verwacht
+
+
+def test_een_te_grote_chunked_body_wordt_ook_leeggelezen(api):
+    # lees_body (chunked, zonder Content-Length) roept dezelfde te_groot aan als registreer (#127).
+    stroom = TelStroom(b"x" * 2_100_000)
+    antwoord = roep(
+        api,
+        "/api/v1/bronnen/vakanties",
+        token=maak_token(api, rechten=["vakanties:importeren"]),
+        methode="PUT",
+        input_stream=stroom,
+        headers={"Transfer-Encoding": "chunked"},
+        environ_overrides={"wsgi.input_terminated": True},
+    )
+    assert antwoord.status_code == 413
+    assert stroom.gelezen == 2_100_000
 
 
 def test_de_grens_is_precies_2_mb_en_de_grootte_gaat_voor_het_token(api):

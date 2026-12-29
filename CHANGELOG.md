@@ -2,6 +2,11 @@
 
 Per versie de wijzigingen, gelijk aan de releasenotes op GitHub (https://github.com/reinoud/dajaksplanner/releases). De nieuwste versie staat bovenaan.
 
+## Onuitgebracht
+
+**Hersteld**
+- Een te groot verzoek (boven 2 MB) naar `api` gaf soms 502 in plaats van 413 (#127): `api` antwoordde en sloot de verbinding voordat Traefik de body kwijt was. `api` leest de rest van zo'n body nu leeg (hooguit 3 MB, de grens van Traefik) voor het 413 als JSON vertrekt. `tests/proxy/draai.sh` eist 20 keer 2,1 MB op rij steeds 413.
+
 ## 0.4.0 (2026-12-29)
 
 Milestone 3 (koppelingen): robottokens en de API `api` achter het entrypoint `intern`, de schoolvakanties van de rijksoverheid en de evenementen van Uit Dordrecht via twee integratiecontainers, en in de planner **Andere datum**, meeschuiven bij `relatief`, **Dit jaar niet**, een waarschuwing tijdens het invullen, het dashboard en het herrekenen van ideeën na een wijziging van vakanties. Migraties `0012` tot en met `0017`. Bijwerken vanaf 0.2.0 of 0.3.0 vraagt nieuwe waarden in `.env` en eenmalig `rollen.sh`: lees eerst de paragrafen hieronder en `documentatie/beheer/bijwerken.md`. De integratiecontainers starten niet vanzelf; hun uitrol staat in `documentatie/beheer/installatie.md` (Integratiecontainers op de server).

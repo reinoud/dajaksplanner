@@ -182,6 +182,7 @@ intern_elders() {
 TOKEN=$token controle "intern vanaf een ander netwerk dan koppeling: 404 van Traefik" intern_elders
 # Criterium 5, grootte: 2,1 MB geeft 413 als JSON van de applicatie, 3,5 MB een 413 van Traefik.
 TOKEN=$token controle "2,1 MB op api: 413 als JSON; 3,5 MB: 413 van Traefik" intern api_groot
+TOKEN=$token controle "2,1 MB op api, 20 keer achter elkaar: steeds 413 (nooit 502)" intern api_groot20
 # Criterium 3: zonder geldige X-Planner-Proxy is alleen /health/ bereikbaar. web staat met api op voorkant en
 # achterkant, dus api:8000 is bereikbaar zonder Traefik; de applicatie weigert.
 rechtstreeks() {

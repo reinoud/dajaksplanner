@@ -18,6 +18,8 @@ from app.domein import accounts, log, tokens
 from app.models import Robottoken, db
 
 MAX_BODY = 2 * 1024 * 1024  # 2 MB; Traefik buffert tot 3 MB (ADR-013)
+# Zoveel van een te grote body lezen we leeg voor het 413 vertrekt; Traefik laat niet meer dan 3 MB door.
+LEEGLEZEN = 3 * 1024 * 1024
 GEEN_PROXYKOP = frozenset({"health.live", "health.ready"})
 
 bp = Blueprint("api", __name__, url_prefix="/api/v1")
@@ -47,7 +49,7 @@ def registreer(app):
         # vangt hem in de route; een route die de body op een andere manier leest, ziet een afgekapte body. Traefik
         # buffert elke body en zet naar verwachting de lengte (niet in tests/proxy getoetst).
         if request.content_length is not None and request.content_length > MAX_BODY:
-            abort(413)
+            te_groot()
 
     @app.after_request
     def niet_bewaren(antwoord):
@@ -64,6 +66,20 @@ def registreer(app):
     app.register_blueprint(bp)
 
 
+def te_groot():
+    """413, nadat de rest van de body (hooguit LEEGLEZEN) is gelezen.
+
+    Antwoordt en sluit `api` voordat Traefik de body kwijt is, dan ziet Traefik een afgebroken verbinding
+    en geeft 502 in plaats van 413 (#127). De grens voorkomt dat een client die `api:8000` rechtstreeks
+    aanspreekt de worker laat lezen zonder einde;
+    in tijd begrenst alleen de timeout van gunicorn (AEG-14).
+    """
+    over = LEEGLEZEN
+    while over > 0 and (stuk := request.environ["wsgi.input"].read(min(65536, over))):
+        over -= len(stuk)
+    abort(413)
+
+
 def lees_body():
     """De body van het verzoek als bytes, of 413 als hij groter is dan MAX_BODY.
 
@@ -72,7 +88,7 @@ def lees_body():
     """
     data = request.get_data()
     if request.content_length is None and len(data) >= MAX_BODY:
-        abort(413)
+        te_groot()
     return data
 
 
