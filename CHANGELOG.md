@@ -14,6 +14,11 @@ Per versie de wijzigingen, gelijk aan de releasenotes op GitHub (https://github.
 - `documentatie/beheer/installatie.md` (Databaserollen) en `bijwerken.md`: vóór `rollen.sh` eerst `docker compose up -d --wait db`, anders kent de container een nieuw wachtwoord zoals `DB_API_WACHTWOORD` niet en stopt het script.
 - Een te groot verzoek (boven 2 MB) naar `api` gaf soms 502 in plaats van 413 (#127): `api` antwoordde en sloot de verbinding voordat Traefik de body kwijt was. `api` leest de rest van zo'n body nu leeg (hooguit 3 MB, de grens van Traefik) voor het 413 als JSON vertrekt. `tests/proxy/draai.sh` eist 20 keer 2,1 MB op rij steeds 413.
 - `documentatie/beheer/installatie.md`: na het aanmaken van `voorkant` en `koppeling` een controle op `intern=true`, met het herstel als een centraal netwerkbestand `internal: true` mist. `integratiecontainers.md`: `read -rs` op een eigen regel, en een lengtecontrole van het tokenbestand die witruimte negeert.
+- Een integratiecontainer logde een 401, 403 of 422 van de planner als "Doorgegeven aan de planner". Alleen een 2xx logt dat nog; een weigering of afgewezen invoer geeft een waarschuwing met de status en wat de beheerder doet (`documentatie/beheer/integratiecontainers.md`) (#146).
+- `documentatie/beheer/bijwerken.md`: bij elke update een controle dat `voorkant` en `koppeling` intern zijn. `docker-compose.yml`, `compose.dev.yml` en `integratiecontainers.md` zeggen niet meer dat het netwerk `buiten` de bestemming beperkt; dat doet alleen `BRON_URL` in de code (#145).
+
+**Onderhoud**
+- `.github/workflows/audit.yml` heeft een tweede job, `imagescan` (#147): elke maandag, en met `workflow_dispatch`, scant Trivy de tags `latest` van `dajaks-planner-app` en `dajaks-planner-integratie` uit ghcr.io, met het Trivy-image uit `docker/Dockerfile.trivy`, dezelfde opties en dezelfde waivercontrole als `images.yml`. Een kwetsbaarheid die na de release bekend wordt, valt zo binnen een week op in plaats van bij de volgende release. Zonder geheimen, `permissions: contents: read`. `SECURITY.md` en `documentatie/beheer/bijwerken.md` noemen de scan en de patchrelease die de beheerder dan maakt.
 
 ## 0.4.0 (2026-12-29)
 

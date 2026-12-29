@@ -645,6 +645,49 @@ def test_een_afwijzing_door_de_planner_wordt_gelogd_en_de_rest_gaat_door(
     assert "geheime-uitleg" not in caplog.text
 
 
+@pytest.mark.parametrize(
+    "status, niveau, tekst",
+    [
+        (200, logging.INFO, "Doorgegeven aan de planner: /bronnen/vakanties, status 200"),
+        (
+            401,
+            logging.WARNING,
+            "De planner weigerde de aanroep: /bronnen/vakanties, status 401; controleer het token op /tokens",
+        ),
+        (
+            403,
+            logging.WARNING,
+            "De planner weigerde de aanroep: /bronnen/vakanties, status 403; controleer het token op /tokens",
+        ),
+        (422, logging.WARNING, "De planner wees de invoer af: /bronnen/vakanties, status 422"),
+        (500, logging.WARNING, "De planner gaf een fout: /bronnen/vakanties, status 500"),
+    ],
+)
+def test_alleen_een_2xx_logt_doorgegeven(nep, tokenbestand, caplog, status, niveau, tekst):
+    planner = nep(lambda methode, pad: (status, b"geheime-uitleg-van-de-planner", {}))
+    config = instelling(nep(bron()).url, planner.url, tokenbestand)
+
+    with caplog.at_level(logging.INFO, logger="integratie"):
+        hoofd.lees_en_stuur(config, VANDAAG)
+
+    regels = [(r.levelno, r.getMessage()) for r in caplog.records]
+    assert (niveau, tekst) in regels
+    assert ("Doorgegeven" in caplog.text) == (status == 200)
+    assert TOKEN not in caplog.text
+    assert "geheime-uitleg" not in caplog.text
+
+
+def test_een_geweigerde_melding_van_een_mislukte_lezing_logt_geen_gemeld(nep, tokenbestand, caplog):
+    planner = nep(lambda methode, pad: (401, b"", {}))
+    config = instelling(nep(bron({})).url, planner.url, tokenbestand)
+
+    with caplog.at_level(logging.INFO, logger="integratie"):
+        hoofd.lees_en_stuur(config, VANDAAG)
+
+    assert "Mislukte lezing gemeld" not in caplog.text
+    assert "De planner weigerde de aanroep: site_leeg, status 401" in caplog.text
+
+
 # De instellingen (ADR-009)
 
 

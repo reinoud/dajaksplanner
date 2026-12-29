@@ -22,4 +22,4 @@ Alleen de laatste release krijgt beveiligingsupdates. Werk bij volgens `document
 
 ## Afhankelijkheden
 
-`uv audit` toetst de vastgepinde pakketten bij elk pull request en elke maandag (`.github/workflows/audit.yml`). Een bekende kwetsbaarheid laat de geplande run falen, en GitHub meldt dat aan de beheerder.
+`uv audit` toetst de vastgepinde pakketten bij elk pull request en elke maandag (`.github/workflows/audit.yml`). Een bekende kwetsbaarheid laat de geplande run falen, en GitHub meldt dat aan de beheerder. Dezelfde workflow scant elke maandag ook de laatste release van de images `dajaks-planner-app` en `dajaks-planner-integratie` uit ghcr.io met Trivy (kritiek of hoog, met een oplossing), zodat een kwetsbaarheid in het basisimage of in een Debian-pakket die na de release bekend wordt, binnen een week opvalt.
