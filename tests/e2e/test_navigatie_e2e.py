@@ -77,3 +77,7 @@ def test_tekst_buiten_de_componenten_gebruikt_de_letters_van_de_huisstijl(live, 
     assert link.evaluate(familie).startswith('"PT Sans"')
     kop = page.get_by_role("heading", name="Robottokens", exact=True)
     assert kop.evaluate(familie).startswith("Rubik")
+    page.goto(basis + "/tokens")
+    code = page.locator("code").first  # #154: de monospace-token, ook in grootte
+    assert code.evaluate(familie).startswith("ui-monospace")
+    assert code.evaluate("el => getComputedStyle(el).fontSize") == "14px"
