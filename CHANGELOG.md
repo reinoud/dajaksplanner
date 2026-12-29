@@ -8,6 +8,7 @@ Per versie de wijzigingen, gelijk aan de releasenotes op GitHub (https://github.
 - De Traefik van `compose.dev.yml` zet `aliasheadersstrategy=delete` op de entrypoints `web` en `intern`, zoals de proefopstelling en de eisen aan de gedeelde Traefik (#112). Alleen de ontwikkelomgeving.
 - `documentatie/beheer/installatie.md` (stap 5) en `bijwerken.md` noemen een controle van de databaseverbinding van `api` met `/health/ready` in de container. De healthcheck van `api` blijft `/health/live` (ADR-010) en ziet een fout wachtwoord van `planner_api` niet (#128).
 - De navigatie past op een scherm van 360 px voor elke rol: logo, navigaties en account breken af over regels in plaats van over de rand (#110). Links hebben een kleur uit de tokens (`--accent`), ook bezocht en in het donkere thema, en halen 4,5:1 tegen elke achtergrond (#116).
+- `documentatie/beheer/installatie.md` (Databaserollen) en `bijwerken.md`: vóór `rollen.sh` eerst `docker compose up -d --wait db`, anders kent de container een nieuw wachtwoord zoals `DB_API_WACHTWOORD` niet en stopt het script.
 
 ## 0.4.0 (2026-12-29)
 
