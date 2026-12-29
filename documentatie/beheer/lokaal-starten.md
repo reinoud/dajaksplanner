@@ -85,3 +85,15 @@ uv run pytest
 ```
 
 Bij elk pull request draait GitHub Actions dezelfde controles, met een wegwerpdatabase en zonder geheimen (`.github/workflows/test.yml`).
+
+## Schermen voor de README
+
+De schermafbeeldingen in `documentatie/afbeeldingen/` (gebruikt door `README.md`) maakt `tests/e2e/screenshots_readme.py`. Het script zaait een testdatabase met verzonnen planning (Bram, Wies en Kees, een toertocht in de Kerstvakantie), zet de klok vast op 1 december 2026 en schrijft vijf PNG's: de kalender, het dashboard, een activiteit met waarschuwingen, `/status` en de kalender op 360 px. Het bestand heet niet `test_...`, dus de gewone suite draait het niet.
+
+```
+set -a; . ./.env; set +a
+export TEST_DATABASE_URL="postgresql+psycopg://postgres:${DB_SUPERUSER_WACHTWOORD}@127.0.0.1:5432/planner_readme_test"
+uv run env PYTHONPATH=.:tests pytest -p conftest -p e2e.conftest -p no:cacheprovider tests/e2e/screenshots_readme.py
+```
+
+De database moet op `_test` eindigen en wordt bij elke run leeggemaakt; gebruik nooit de database van de dev-compose. Twee runs geven dezelfde bestanden, op de machine waar ze draaien; een ander lettertype of een andere Postgres-versie (die staat op `/status`) kan een pixel of een regel verschuiven. Houd elk bestand onder 300 kB. Kijk de schermen na voor je ze commit: ze staan in een openbare repository.

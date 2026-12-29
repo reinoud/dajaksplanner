@@ -4,6 +4,9 @@ Per versie de wijzigingen, gelijk aan de releasenotes op GitHub (https://github.
 
 ## Onuitgebracht
 
+**Gewijzigd**
+- De README toont de architectuur als Mermaid-diagram (containers, netwerken, entrypoints van de gedeelde Traefik en de externe bronnen; `integratie-wordpress` gestippeld, want milestone 4) en heeft een paragraaf Schermen met vijf schermafbeeldingen in `documentatie/afbeeldingen/`. `tests/e2e/screenshots_readme.py` maakt ze opnieuw, met verzonnen gegevens en een vaste klok; de opdracht staat in `documentatie/beheer/lokaal-starten.md`. De zin over de containers noemt `integratie-wordpress` niet meer als bestaand.
+
 **Hersteld**
 - De Traefik van `compose.dev.yml` zet `aliasheadersstrategy=delete` op de entrypoints `web` en `intern`, zoals de proefopstelling en de eisen aan de gedeelde Traefik (#112). Alleen de ontwikkelomgeving.
 - `documentatie/beheer/installatie.md` (stap 5) en `bijwerken.md` noemen een controle van de databaseverbinding van `api` met `/health/ready` in de container. De healthcheck van `api` blijft `/health/live` (ADR-010) en ziet een fout wachtwoord van `planner_api` niet (#128).
