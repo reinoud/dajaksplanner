@@ -13,6 +13,8 @@ via de losse Traefik. Elke functie is een proef en geeft exitcode 1 als een uitk
     klant.py ik <naam>                      GET /api/v1/ik met TOKEN: 200 met naam, rechten en verloopt_op
     klant.py api_groot                      POST op /api/v1/ik: 2,1 MB geeft 413 als JSON van de applicatie,
                                             3,5 MB een 413 van Traefik
+    klant.py api_groot20                    20 keer 2,1 MB achter elkaar op /api/v1/ik: steeds 413 als JSON van de
+                                            applicatie, nooit 502 van Traefik (#127)
     klant.py api_rem                        12 aanroepen met TOKEN in een seconde: 429 met Retry-After van Traefik
 
 Omgeving: DOEL (adres:poort van Traefik), SCHEMA (https of http), DOMEIN (Host-kop), PROXY (voor
@@ -244,6 +246,20 @@ def api_groot():
     )
 
 
+def api_groot20():
+    # Zonder dat api de body leegleest, brak de verbinding soms af en gaf Traefik 502 (#127): 8 pogingen gaven 2 keer 502.
+    # Een pauze van 1,2 s per aanroep houdt de tokenrem (60 per minuut, burst 10) vol, zodat een 429 de uitkomst niet vertroebelt.
+    antwoorden = []
+    for _ in range(20):
+        antwoorden.append(aanroep("POST", "/api/v1/ik", lichaam=b"x" * 2_100_000)[0])
+        time.sleep(1.2)
+    codes = [a.status for a in antwoorden]
+    ok = codes == [413] * 20 and all(laag(a) == "app" for a in antwoorden)
+    return meld(
+        ok, f"20 keer 2,1 MB: {sorted(set(codes))}, {sum(c == 413 for c in codes)} keer 413"
+    )
+
+
 def api_rem():
     """12 aanroepen over één verbinding op een verse Traefik: burst 10, dus de 11e of 12e is een 429."""
     verbinding = verbind()
@@ -271,6 +287,7 @@ if __name__ == "__main__":
         "api_wacht": api_wacht,
         "ik": ik,
         "api_groot": api_groot,
+        "api_groot20": api_groot20,
         "api_rem": api_rem,
     }
     sys.exit(0 if proeven[sys.argv[1]](*sys.argv[2:]) else 1)
