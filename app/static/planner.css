@@ -1,5 +1,9 @@
 /* Eigen componenten van de planner, bovenop de Dajaks-aanvulling (dj-components.css). Niet uit het designsystem. */
 
+/* Basisletter (#150): het designsystem zet een lettertype alleen per component; zonder deze regels valt de rest terug op de browserletter. */
+body { font-family: var(--font-body); }
+h1, h2, h3 { font-family: var(--font-heading); }
+
 .pl-textarea { box-sizing: border-box; width: 100%; min-height: calc(var(--control-height) * 2); padding: var(--space-3); border: var(--stroke-2) solid var(--ink); border-radius: var(--radius-field); background: var(--surface-raised); color: var(--ink); font: var(--type-body-sm); }
 .pl-textarea:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .pl-textarea[aria-invalid="true"] { border-color: var(--danger); }

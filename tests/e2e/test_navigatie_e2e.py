@@ -65,3 +65,15 @@ def test_een_link_met_een_eigen_klasse_houdt_zijn_kleur(live, page, selector, st
     voor = page.locator(selector).screenshot()
     forceer(staat)
     assert page.locator(selector).screenshot() == voor
+
+
+def test_tekst_buiten_de_componenten_gebruikt_de_letters_van_de_huisstijl(live, page):
+    """Navigatie en losse koppen erven PT Sans en Rubik uit de tokens, niet de browserletter (#150)."""
+    app, basis = live
+    stel_in(page, nodig_uit(app, "Bram"), "Bram")
+    page.goto(basis + "/status")
+    familie = "el => getComputedStyle(el).fontFamily"
+    link = page.locator("header").get_by_role("link", name="Kalender", exact=True)
+    assert link.evaluate(familie).startswith('"PT Sans"')
+    kop = page.get_by_role("heading", name="Robottokens", exact=True)
+    assert kop.evaluate(familie).startswith("Rubik")
