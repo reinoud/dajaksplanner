@@ -46,9 +46,18 @@ De compose zet `BRON`, `BRON_URL` en `LEES_INTERVAL`; de rest zijn de standaardw
 
    ```
    mkdir -p secrets && chmod 0700 secrets
-   read -rs TOKEN && printf '%s' "$TOKEN" > secrets/api_token_rijksoverheid && unset TOKEN
-   chmod 0644 secrets/api_token_rijksoverheid
+   read -rs TOKEN
    ```
+
+   Plak bij de tweede opdracht alleen de waarde (`djp_…`) en druk op Enter; je ziet niets verschijnen. Plak deze opdrachten één voor één: plak je ze als blok, dan leest `read` de volgende regel als token. Daarna:
+
+   ```
+   printf '%s' "$TOKEN" > secrets/api_token_rijksoverheid && unset TOKEN
+   chmod 0644 secrets/api_token_rijksoverheid
+   tr -d '[:space:]' < secrets/api_token_rijksoverheid | wc -c
+   ```
+
+   De laatste opdracht hoort `64` te tonen. Een spatie of regeleinde die met het plakken meekwam, is onschadelijk: de container haalt die weg.
 
    Het bestand moet leesbaar zijn voor uid 10001, want compose mount het zoals het op de host staat. De map `secrets/` blijft `0700`, zodat anderen op de host het bestand niet bereiken. `secrets/` staat in `.gitignore`.
 3. Het token verloopt na 365 dagen (`--dagen` past dat aan, hooguit 1095). `/status` waarschuwt 31 dagen van tevoren. Een nieuw token zet je in hetzelfde bestand; de container leest het bij de volgende aanroep.

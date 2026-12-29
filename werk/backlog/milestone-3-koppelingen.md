@@ -10,17 +10,17 @@
 
 Milestone 3 zet de API en de robottokens op en laat de planner schoolvakanties en evenementen in de stad zelf lezen. Een bewerker hoeft vakanties dan niet meer over te typen, en W7 verschijnt pas na wat de rijksoverheid heeft gepubliceerd. Daarnaast komen de planfuncties die milestone 2 naar hier schoof: andere datum, dit jaar niet, toch plannen, `waarschuwing.js` en het dashboard. De koppeling met WordPress stelt apex voor als milestone 4 (vraag V1).
 
-De milestone is af als:
+De milestone is af als (alle punten gehaald op 2026-12-29; bewijs in #98, `werk/review/2026-12-29-aegis-milestone-3.md` en `werk/retrospective/2026-12-29-milestone-3.md`):
 
-- [ ] M3-01 tot en met M3-11 gemerged zijn op `main`, en elk issue met "mee" uit §6 ook, elk gesloten met commit, test en bewijs;
-- [ ] de volledige suite slaagt, met het aantal overgeslagen tests genoemd; E2E met Playwright, happy en unhappy flow, voor elk nieuw scherm;
-- [ ] een test `app/api/openapi.yaml` vergelijkt met de routes en de spec valideert (ADR-011);
-- [ ] de test op `app.url_map` voor elke nieuwe route 403 geeft als kijker en bewerker, behalve voor de bewust geopende routes (ADR-015);
-- [ ] de proeven uit ADR-013 die `api` en `intern` raken, slagen in `tests/proxy/` en op de server;
+- [x] M3-01 tot en met M3-11 gemerged zijn op `main`, en elk issue met "mee" uit §6 ook, elk gesloten met commit, test en bewijs;
+- [x] de volledige suite slaagt, met het aantal overgeslagen tests genoemd; E2E met Playwright, happy en unhappy flow, voor elk nieuw scherm;
+- [x] een test `app/api/openapi.yaml` vergelijkt met de routes en de spec valideert (ADR-011);
+- [x] de test op `app.url_map` voor elke nieuwe route 403 geeft als kijker en bewerker, behalve voor de bewust geopende routes (ADR-015);
+- [x] de proeven uit ADR-013 die `api` en `intern` raken, slagen in `tests/proxy/` en op de server;
 - [x] de stakeholder tokens en API heeft beoordeeld (M3-10) en geen bevinding met `ernst:hoog` openstaat;
-- [ ] aegis de statische analyse na de milestone heeft gedaan en de bevindingen in issues staan;
-- [ ] `api`, `integratie-rijksoverheid` en `integratie-uitdordrecht` na akkoord op de server draaien en `/status` voor beide bronnen een geslaagde lezing toont;
-- [ ] `README.md`, `CHANGELOG.md` en `documentatie/` bijgewerkt zijn, met tokens, secrets en integratiecontainers in `documentatie/beheer/`.
+- [x] aegis de statische analyse na de milestone heeft gedaan en de bevindingen in issues staan;
+- [x] `api`, `integratie-rijksoverheid` en `integratie-uitdordrecht` na akkoord op de server draaien en `/status` voor beide bronnen een geslaagde lezing toont;
+- [x] `README.md`, `CHANGELOG.md` en `documentatie/` bijgewerkt zijn, met tokens, secrets en integratiecontainers in `documentatie/beheer/`.
 
 ## 2. Uitgangspunten
 
