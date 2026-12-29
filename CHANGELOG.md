@@ -2,6 +2,12 @@
 
 Per versie de wijzigingen, gelijk aan de releasenotes op GitHub (https://github.com/reinoud/dajaksplanner/releases). De nieuwste versie staat bovenaan.
 
+## Onuitgebracht
+
+**Hersteld**
+- De Traefik van `compose.dev.yml` zet `aliasheadersstrategy=delete` op de entrypoints `web` en `intern`, zoals de proefopstelling en de eisen aan de gedeelde Traefik (#112). Alleen de ontwikkelomgeving.
+- `documentatie/beheer/installatie.md` (stap 5) en `bijwerken.md` noemen een controle van de databaseverbinding van `api` met `/health/ready` in de container. De healthcheck van `api` blijft `/health/live` (ADR-010) en ziet een fout wachtwoord van `planner_api` niet (#128).
+
 ## 0.4.0 (2026-12-29)
 
 Milestone 3 (koppelingen): robottokens en de API `api` achter het entrypoint `intern`, de schoolvakanties van de rijksoverheid en de evenementen van Uit Dordrecht via twee integratiecontainers, en in de planner **Andere datum**, meeschuiven bij `relatief`, **Dit jaar niet**, een waarschuwing tijdens het invullen, het dashboard en het herrekenen van ideeën na een wijziging van vakanties. Migraties `0012` tot en met `0017`. Bijwerken vanaf 0.2.0 of 0.3.0 vraagt nieuwe waarden in `.env` en eenmalig `rollen.sh`: lees eerst de paragrafen hieronder en `documentatie/beheer/bijwerken.md`. De integratiecontainers starten niet vanzelf; hun uitrol staat in `documentatie/beheer/installatie.md` (Integratiecontainers op de server).
