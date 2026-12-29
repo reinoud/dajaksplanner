@@ -4,7 +4,8 @@
 # geen Traefik. Beheerdocumentatie: documentatie/beheer/installatie.md.
 # Deze uitrol heeft web, api, worker, migrate en db. Voor api heeft de gedeelde Traefik het entrypoint
 # `intern` nodig (ADR-013, documentatie/beheer/installatie.md). De integratiecontainers hebben het profiel
-# integratie en starten dus niet vanzelf; de uitrol op de server met de netwerken koppeling en buiten volgt met M3-11.
+# integratie en starten dus niet vanzelf; de uitrol op de server met de netwerken koppeling en buiten staat in
+# documentatie/beheer/installatie.md en integratiecontainers.md.
 
 x-app: &app
   build:
@@ -195,7 +196,7 @@ services:
   # databaserol; hij bereikt alleen `api`, via het entrypoint `intern` van Traefik op `koppeling`, en
   # alleen opendata.rijksoverheid.nl op `buiten`. Het robottoken staat in secrets/api_token_rijksoverheid
   # (`flask token robot integratie-rijksoverheid --recht vakanties:importeren`); het bestand moet leesbaar
-  # zijn voor uid 10001. Start met `--profile integratie`; de uitrol op de server volgt met M3-11.
+  # zijn voor uid 10001. Start met `--profile integratie`; de uitrol op de server staat in documentatie/beheer/installatie.md.
   integratie-rijksoverheid:
     build:
       context: .
@@ -207,6 +208,11 @@ services:
     tmpfs: [/tmp]
     security_opt: [no-new-privileges:true]
     cap_drop: [ALL]
+    # Geheugengrens (AEG-07): gemeten piek 580 MB bij een antwoord van 20 MB met kleine JSON-objecten, grens ruim twee keer
+    # zo hoog. DNS: een opzoeking die hangt telt niet mee in de grens van 20 seconden; het image gebruikt glibc, dus
+    # Python leest deze opties uit /etc/resolv.conf (documentatie/beheer/integratiecontainers.md).
+    mem_limit: 1200m
+    dns_opt: ["timeout:2", "attempts:2"]
     environment:
       TZ: ${TZ:-Europe/Amsterdam}
       BRON: rijksoverheid
@@ -223,7 +229,7 @@ services:
   # leest hooguit eens per week (een lagere LEES_INTERVAL wordt 10080) en wacht na een start eerst een volle week.
   # BRON_CATEGORIEEN kiest de categorieën (slugs, gescheiden door komma's). Het robottoken staat in
   # secrets/api_token_uitdordrecht (`flask token robot integratie-uitdordrecht --recht evenementen:importeren`);
-  # leesbaar voor uid 10001. Start met `--profile integratie`; de uitrol op de server volgt met M3-11.
+  # leesbaar voor uid 10001. Start met `--profile integratie`; de uitrol op de server staat in documentatie/beheer/installatie.md.
   integratie-uitdordrecht:
     build:
       context: .
@@ -235,6 +241,8 @@ services:
     tmpfs: [/tmp]
     security_opt: [no-new-privileges:true]
     cap_drop: [ALL]
+    mem_limit: 1200m
+    dns_opt: ["timeout:2", "attempts:2"]
     environment:
       TZ: ${TZ:-Europe/Amsterdam}
       BRON: uitdordrecht
