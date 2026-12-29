@@ -36,7 +36,7 @@ Dependabot past de digest aan in `docker/Dockerfile`, `docker-compose.yml` en `c
 ## De planner bijwerken op de server
 
 1. Maak een back-up ([back-up en terugzetten](back-up.md)). Een migratie is niet altijd terug te draaien; de back-up is dan de weg terug.
-2. Lees de releasenotes in `CHANGELOG.md`: een nieuwe release kan nieuwe variabelen in `.env` vragen of `docker-compose.yml` wijzigen. Haal `docker-compose.yml` en `.env.example` opnieuw op bij de tag (zie [installatie](installatie.md), stap 2) en vul nieuwe waarden aan in `.env`. De release met de API (M3-02) vraagt `DB_API_WACHTWOORD` en `API_PROXY_GEHEIM`; draai ook eerst `rollen.sh` (zie [Databaserollen](installatie.md#databaserollen)), want de migratie stopt als `planner_api` ontbreekt. De gedeelde Traefik heeft dan het entrypoint `intern` (8081) nodig.
+2. Lees de releasenotes in `CHANGELOG.md`: een nieuwe release kan nieuwe variabelen in `.env` vragen of `docker-compose.yml` wijzigen. Haal `docker-compose.yml` en `.env.example` opnieuw op bij de tag (zie [installatie](installatie.md), stap 2) en vul nieuwe waarden aan in `.env`. De release met de API (M3-02) vraagt `DB_API_WACHTWOORD` en `API_PROXY_GEHEIM`; haal ook `docker/db-init.sh` opnieuw op en draai eerst `rollen.sh`, na `docker compose up -d --wait db` (zie [Databaserollen](installatie.md#databaserollen)), want de migratie stopt als `planner_api` ontbreekt. De gedeelde Traefik heeft dan het entrypoint `intern` (8081) nodig.
 3. Zet de nieuwe versie in `.env` (`VERSIE=1.2.4`) en start:
 
    ```sh

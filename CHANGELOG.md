@@ -7,6 +7,7 @@ Per versie de wijzigingen, gelijk aan de releasenotes op GitHub (https://github.
 **Hersteld**
 - De Traefik van `compose.dev.yml` zet `aliasheadersstrategy=delete` op de entrypoints `web` en `intern`, zoals de proefopstelling en de eisen aan de gedeelde Traefik (#112). Alleen de ontwikkelomgeving.
 - `documentatie/beheer/installatie.md` (stap 5) en `bijwerken.md` noemen een controle van de databaseverbinding van `api` met `/health/ready` in de container. De healthcheck van `api` blijft `/health/live` (ADR-010) en ziet een fout wachtwoord van `planner_api` niet (#128).
+- `documentatie/beheer/installatie.md` (Databaserollen) en `bijwerken.md`: vóór `rollen.sh` eerst `docker compose up -d --wait db`, anders kent de container een nieuw wachtwoord zoals `DB_API_WACHTWOORD` niet en stopt het script.
 
 ## 0.4.0 (2026-12-29)
 
