@@ -45,7 +45,7 @@ Dependabot past de digest aan in `docker/Dockerfile`, `docker-compose.yml` en `c
    ```
 
    `migrate` draait de databasemigraties vóór `web`, `api` en `worker` starten.
-4. Controleer: `docker compose ps -a` (`migrate` op `Exited (0)`, de rest `healthy`), `curl -s https://planner.dajaks.nl/health/ready` en `/status` als beheerder.
+4. Controleer: `docker compose ps -a` (`migrate` op `Exited (0)`, de rest `healthy`), `curl -s https://planner.dajaks.nl/health/ready` en `/status` als beheerder. Controleer ook de databaseverbinding van `api`, want `healthy` zegt daar niets over (opdracht in [installatie, stap 5](installatie.md#stap-5-controleren)).
 
 Een herstart van Traefik is niet nodig: hij volgt de containers via de labels. Vraagt de release nieuwe labels of een andere Traefik-versie, draai dan eerst `tests/proxy/draai.sh` (zie [Proxyproeven](#proxyproeven)).
 

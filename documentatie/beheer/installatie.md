@@ -148,7 +148,13 @@ Controleer ook het toegangslog van `web`: `docker compose logs web` toont per ve
 
 Open daarna `/status` als beheerder: de worker heeft een hartslag, de migratieversie klopt en er staan geen waarschuwingen.
 
-`docker compose ps -a` toont `api` als `healthy`. De proeven op de API (de 404 op de publieke router, de 404 zonder `X-Planner-Proxy`, de 429 en de 413) staan in `tests/proxy/draai.sh`. De proef vanaf het echte netwerk `koppeling` staat in de volgende paragraaf.
+`docker compose ps -a` toont `api` als `healthy`. Die healthcheck kijkt alleen of het proces antwoordt (`/health/live`, ADR-010), niet of `api` bij de database kan. Controleer dat apart:
+
+```sh
+docker compose exec api python -c "import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:8000/health/ready').read().decode())"
+```
+
+Verwacht: `{"status":"ok"}`. Een fout met `HTTP Error 503` betekent dat `planner_api` niet bij de database kan, meestal omdat het wachtwoord in de database niet dat uit `.env` is: zie [Probleem: wachtwoord van een databaserol geweigerd](#probleem-wachtwoord-van-een-databaserol-geweigerd). De proeven op de API (de 404 op de publieke router, de 404 zonder `X-Planner-Proxy`, de 429 en de 413) staan in `tests/proxy/draai.sh`. De proef vanaf het echte netwerk `koppeling` staat in de volgende paragraaf.
 
 ## Integratiecontainers op de server
 

@@ -2,7 +2,7 @@
 
 **Project:** Dajaks jaarplanner
 **Geldt voor:** alle agents in dit project
-**Versie overlay:** v0.6.29
+**Versie overlay:** v0.6.30
 **Beheer:** regie (hoofdsessie), na akkoord van de stakeholder
 **Status:** concept
 **Bijgewerkt:** 2026-12-29
@@ -248,6 +248,7 @@ De regie loopt deze lijst na bij elke agentopdracht. Nieuwe lessen uit terugblik
 - Noem in de opdracht de bestanden waarin een oude term staat (`grep`, ook buiten de diff, zoals `compose.dev.yml`) en welke het agent mag wijzigen (M3-11).
 - Laat reviewers een compose-wijziging toetsen met `docker compose config --format json` en een verzonnen env-bestand (M3-11).
 - Geef bij een review die de gedeelde Traefik raakt de bekende instellingen van die Traefik mee (toegangslog, koppen in het log), of zeg dat ze onbekend zijn (M3-11).
+- Een regel onder `Onuitgebracht` in `CHANGELOG.md` gebruikt de kopjes van de vorige release (`Nieuw`, `Gewijzigd`, `Hersteld`, `Onderhoud`) (#112).
 - Hangt de migratie van de ene lijn af van die van een andere, dan merget de lijn met de lagere migratie eerst; de regie zet daarna `down_revision` om en draait de suite opnieuw (#46, #92).
 
 ## 5. Projectcontracten
@@ -295,6 +296,7 @@ Elke overdracht noemt de geraakte bestanden, de uitgevoerde tests met het aantal
 
 | Versie | Datum | Wijziging | Reden |
 |--------|-------|-----------|-------|
+| v0.6.30 | 2026-12-29 | Briefingchecklist: kopjes onder `Onuitgebracht` | Terugblik Sentinel (#112, #128) |
 | v0.6.29 | 2026-12-29 | Stand: #135 dicht, release 0.4.0 (stap B); briefingchecklist: storingen naspelen, mutatieproef in `draai.sh` | Terugblikken Sentinel en Aegis (#135) |
 | v0.6.28 | 2026-12-29 | Stand: draaiboek M3-11, stap A, #130 dicht, #135; briefingchecklist: lessen uit stap A | Terugblikken pipeline, Sentinel en Aegis |
 | v0.6.27 | 2026-12-29 | Stand: #11 dicht zonder bewijs van de terugzettoets, akkoord V6, #130 | Besluit van de stakeholder |

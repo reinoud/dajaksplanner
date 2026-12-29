@@ -222,8 +222,10 @@ services:
       - --providers.docker.exposedbydefault=false
       - --providers.docker.constraints=Label(`traefik.docker.network`,`${INSTALLATIE:-dajaks_planner}_voorkant`)
       - --entrypoints.web.address=:8080
+      - --entrypoints.web.http.aliasheadersstrategy=delete
       # Het interne entrypoint voor de API (ADR-013): niet gepubliceerd, alleen bereikbaar vanaf koppeling.
       - --entrypoints.intern.address=:8081
+      - --entrypoints.intern.http.aliasheadersstrategy=delete
       - --log.level=INFO
     ports: ["127.0.0.1:8080:8080"]
     volumes:
