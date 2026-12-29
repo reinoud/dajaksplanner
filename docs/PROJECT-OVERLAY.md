@@ -251,6 +251,7 @@ De regie loopt deze lijst na bij elke agentopdracht. Nieuwe lessen uit terugblik
 - Een regel onder `Onuitgebracht` in `CHANGELOG.md` gebruikt de kopjes van de vorige release (`Nieuw`, `Gewijzigd`, `Hersteld`, `Onderhoud`) (#112).
 - Geef een stakeholder serverstappen als losse opdrachten wanneer een opdracht om invoer vraagt (`read -rs`); een geplakt blok voert de volgende regel als invoer in (M3-11).
 - Laat een controle op de server na elke `docker network create` of compose-wijziging de eigenschap zelf tonen (`intern=true`, subnet, alias), niet alleen het bestaan (M3-11).
+- Een draaiboek voor een uitrol neemt de netwerkcontrole uit `documentatie/beheer/bijwerken.md` (stap 5) over als vaste stap (#145).
 - Vraag vóór een draaiboek welke versie op de server draait en hoe de server netwerken aanmaakt (los of centraal bestand) (M3-11).
 - Een globale regel op een element (`a`, `button`) in `planner.css` gebruikt geen pseudoklasse met eigen gewicht: `a { … }` en `a:where(:hover) { … }`; toets met geforceerde `:visited` en `:hover` (CDP) dat `.ds-btn--primary`, `.dj-skip` en `.dj-logo` hun kleur houden (#116).
 - Wie de gelezen bytes van een invoerstroom telt, telt `read()`, `readinto()` en `readline()`; Werkzeug leest een chunked body met `readinto()` (#127).
