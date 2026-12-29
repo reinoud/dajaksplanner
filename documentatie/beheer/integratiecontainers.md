@@ -84,7 +84,16 @@ De container meldt een storing met `POST /api/v1/bronnen/rijksoverheid/lezen-mis
 | `site_onleesbaar` | Het antwoord is geen geldige lijst van vakanties, een ander schooljaar dan gevraagd, of groter dan 20 MB | De bron veranderde van opzet; meld het aan de ontwikkelaar |
 | `site_leeg` | Geen enkel schooljaar, of een schooljaar zonder vakantie voor midden en heel Nederland | De rijksoverheid publiceert nog niet; wacht af. De andere schooljaren zijn wel doorgegeven |
 
-Kan de container de planner zelf niet bereiken (het token is verlopen of ingetrokken, de API staat uit, een verkeerde `API_URL`), dan kan hij ook niets melden. Het log noemt dan "De planner is niet bereikt" met de soort fout, of de status van de planner (401 voor een ongeldig token, 403 voor een token zonder recht `vakanties:importeren`), en `/status` waarschuwt na 3 dagen dat de vakanties niet zijn gelezen.
+Kan de container de planner zelf niet bereiken (het token is verlopen of ingetrokken, de API staat uit, een verkeerde `API_URL`), dan kan hij ook niets melden. Het log noemt dan "De planner is niet bereikt" met de soort fout, en `/status` waarschuwt na 3 dagen dat de vakanties niet zijn gelezen. Antwoordt de planner wel maar weigert hij, dan staat er een waarschuwing in het log in plaats van "Doorgegeven aan de planner" (#146):
+
+| Regel in het log | Betekenis | Wat je doet |
+|---|---|---|
+| `De planner weigerde de aanroep: <pad>, status 401; controleer het token op /tokens` | Het token is verlopen, ingetrokken of onbekend, of het adres van de container staat niet in de whitelist | Kijk op `/tokens`; maak zo nodig een nieuw token en zet het in het tokenbestand |
+| `De planner weigerde de aanroep: <pad>, status 403; controleer het token op /tokens` | Het token mist het recht, zoals `vakanties:importeren` of `evenementen:importeren` | Kijk op `/tokens` naar de rechten van het token |
+| `De planner wees de invoer af: <pad>, status 422` | De planner keurde de gelezen gegevens af | Meld het aan de ontwikkelaar; het technisch log van de planner noemt de reden |
+| `De planner gaf een fout: <pad>, status <status>` | Een andere fout van de planner, zoals 500 | Kijk in het technisch log van de planner |
+
+Weigert de planner de melding van een mislukte lezing, dan staat in de regel de reden (zoals `site_leeg`) in plaats van het pad. Het log bevat nooit het token of tekst uit het antwoord van de planner.
 
 Loopt de container in een OOM-lus (zie de geheugengrens hierboven), dan meldt hij niets, want de kernel stopt hem voordat hij kan melden. Je ziet het aan een oplopend aantal herstarts: draai de opdracht twee keer, een paar minuten na elkaar. `OOMKilled` staat alleen op `true` zolang hij herstart; draait hij weer, dan zet Docker het terug op `false`:
 
