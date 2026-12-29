@@ -160,7 +160,7 @@ services:
   # databaserol; hij bereikt alleen `api`, via het entrypoint `intern` van Traefik op `koppeling`, en
   # alleen opendata.rijksoverheid.nl op `buiten`. Het robottoken staat in secrets/api_token_rijksoverheid
   # (`flask token robot integratie-rijksoverheid --recht vakanties:importeren`); het bestand moet leesbaar
-  # zijn voor uid 10001. Start met `--profile integratie`; de uitrol op de server volgt met M3-11.
+  # zijn voor uid 10001. Start met `--profile integratie`; de uitrol op de server staat in documentatie/beheer/installatie.md.
   integratie-rijksoverheid:
     build:
       context: .
@@ -188,7 +188,7 @@ services:
   # leest hooguit eens per week (een lagere LEES_INTERVAL wordt 10080) en wacht na een start eerst een volle week.
   # BRON_CATEGORIEEN kiest de categorieën (slugs, gescheiden door komma's). Het robottoken staat in
   # secrets/api_token_uitdordrecht (`flask token robot integratie-uitdordrecht --recht evenementen:importeren`);
-  # leesbaar voor uid 10001. Start met `--profile integratie`; de uitrol op de server volgt met M3-11.
+  # leesbaar voor uid 10001. Start met `--profile integratie`; de uitrol op de server staat in documentatie/beheer/installatie.md.
   integratie-uitdordrecht:
     build:
       context: .
@@ -237,7 +237,7 @@ networks:
   voorkant:
     name: ${INSTALLATIE:-dajaks_planner}_voorkant
     internal: true
-  # Traefik en de integratiecontainers (profiel integratie) staan hier; de uitrol op de server volgt met M3-11.
+  # Traefik en de integratiecontainers (profiel integratie) staan hier; de uitrol op de server staat in documentatie/beheer/installatie.md.
   koppeling:
     name: ${INSTALLATIE:-dajaks_planner}_koppeling
     internal: true
