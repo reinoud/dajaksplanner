@@ -30,9 +30,73 @@ Deze README beschrijft verder wat de eerste versie gaat doen.
 - **Uitrol.** Een productie-`docker-compose.yml` met `web`, `api`, `worker`, `migrate` en `db` achter de gedeelde Traefik: TLS 1.3, koppen met een strenge CSP, een rem op inloggen (30 per minuut per IP, alleen POST) en een toegangslog zonder querystring en zonder codes. Bij elke release bouwt GitHub Actions het image en scant het met Trivy vóór de push. `tests/proxy/draai.sh` voert de proeven van ADR-013 uit op een wegwerpstack. Back-up en terugzetten staan in `documentatie/beheer/back-up.md`.
 - **Status.** `/status` en `/status.json` tonen voor een beheerder de versies, de hartslag van de worker, de laatste opschoning, de laatste lezing van de vakanties en van de evenementen en de schakelaar voor concepten, met een waarschuwing als de worker stil is, de opschoning of een lezing mislukte, de vakanties langer dan 3 dagen of de evenementen langer dan 8 dagen niet zijn gelezen of een robottoken binnen 31 dagen verloopt.
 
+## Schermen
+
+Alle schermen hebben verzonnen gegevens (beheerder Bram, bewerker Wies, kijker Kees). `tests/e2e/screenshots_readme.py` maakt ze opnieuw; de opdracht staat in `documentatie/beheer/lokaal-starten.md`.
+
+![De kalender van december 2026 tot en met februari 2027: per maand een raster met gekleurde dagen voor feestdagen, schoolvakanties en activiteiten, en eronder een lijst met de activiteiten en hun waarschuwingen.](documentatie/afbeeldingen/kalender.png)
+
+![Het dashboard als kijker: ideeën in de komende 8 weken, waarschuwingen in de komende 6 maanden en een tabel met het aantal activiteiten per maand en status.](documentatie/afbeeldingen/dashboard.png)
+
+![Het formulier van de activiteit Toertocht Biesbosch met de waarschuwingen W4 (week van Kerst) en W6 (Kerstvakantie) bij het datumveld.](documentatie/afbeeldingen/activiteit-met-waarschuwing.png)
+
+![De statuspagina voor een beheerder: geen waarschuwingen, de versies, de hartslag van de worker, de laatste opschoning en lezingen, en de robottokens van de integratiecontainers.](documentatie/afbeeldingen/status.png)
+
+![De kalender op een scherm van 360 pixels breed: het raster van december 2026 met de lijst van de maand eronder.](documentatie/afbeeldingen/kalender-mobiel.png)
+
 ## Architectuur
 
-Python, Flask, Gunicorn en PostgreSQL in docker-compose, achter de gedeelde Traefik. De containers zijn `web`, `api`, `worker`, `migrate` en `db`, plus een integratiecontainer per extern systeem: `integratie-wordpress`, `integratie-rijksoverheid` en `integratie-uitdordrecht`. Die praten alleen met de API van de planner. De besluiten staan in `docs/architecture/adr/`, met een overzicht in de `README.md` daar.
+Python, Flask, Gunicorn en PostgreSQL in docker-compose, achter de gedeelde Traefik. De containers zijn `web`, `api`, `worker`, `migrate` en `db`, plus een integratiecontainer per extern systeem: `integratie-rijksoverheid` en `integratie-uitdordrecht`, en later `integratie-wordpress` (milestone 4, ADR-012). Die praten alleen met de API van de planner. De besluiten staan in `docs/architecture/adr/`, met een overzicht in de `README.md` daar.
+
+```mermaid
+flowchart LR
+    browser(["Browser van een lid of beheerder"])
+
+    subgraph traefik["Gedeelde Traefik, eigen stack"]
+        ep_web["entrypoint web :80"]
+        ep_sec["entrypoint websecure :443"]
+        ep_int["entrypoint intern :8081"]
+    end
+
+    subgraph achterkant["Netwerk achterkant, intern"]
+        web["web"]
+        api["api"]
+        worker["worker"]
+        migrate["migrate, draait eerst"]
+        db[("db, PostgreSQL")]
+    end
+
+    subgraph integratie["Integratiecontainers, profiel integratie"]
+        rijksoverheid["integratie-rijksoverheid"]
+        uitdordrecht["integratie-uitdordrecht"]
+        wordpress["integratie-wordpress, volgt in milestone 4"]
+    end
+
+    bron_rijk(["opendata.rijksoverheid.nl, schoolvakanties"])
+    bron_uit(["uitdordrecht.com, evenementen"])
+    bron_wp(["dajaks.nl, WordPress, volgt in milestone 4"])
+
+    browser -->|"https"| ep_sec
+    browser -->|"http, alleen omleiding"| ep_web
+    ep_sec -->|"voorkant"| web
+    ep_int -->|"voorkant, alleen /api/v1/"| api
+    web --> db
+    api --> db
+    worker --> db
+    migrate --> db
+
+    rijksoverheid -->|"koppeling"| ep_int
+    uitdordrecht -->|"koppeling"| ep_int
+    rijksoverheid -->|"buiten"| bron_rijk
+    uitdordrecht -->|"buiten"| bron_uit
+    wordpress -.->|"koppeling"| ep_int
+    wordpress -.->|"buiten"| bron_wp
+
+    style wordpress stroke-dasharray: 5 5
+    style bron_wp stroke-dasharray: 5 5
+```
+
+`web` en `api` staan op `voorkant` en `achterkant`; `worker`, `migrate` en `db` alleen op `achterkant`, dat intern is. Elke dienst heeft een eigen databaserol; `migrate` draait eerst, als eigenaar. Browsers komen binnen op `websecure`; het entrypoint `web` (poort 80) leidt alleen om naar https. De integratiecontainers starten niet vanzelf (profiel `integratie`), hebben geen databaserol en geen applicatiecode. Ze bereiken `api` alleen via het entrypoint `intern` op `koppeling` en gaan via `buiten` naar hun bron. `buiten` beperkt het uitgaande verkeer niet: dat een container alleen zijn eigen `BRON_URL` aanroept, doet de code (#145). `integratie-wordpress` is er nog niet (ADR-012) en staat gestippeld in het diagram.
 
 ## Documentatie
 
