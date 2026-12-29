@@ -1,6 +1,6 @@
 # Robottokens
 
-Een robottoken geeft één integratiecontainer, zoals `integratie-rijksoverheid`, een eigen recht op de API van de planner (ADR-005). Er zijn alleen robottokens, geen persoonlijke tokens. De container `api` controleert ze bij elke aanroep (zie [Hoe de API een token controleert](#hoe-de-api-een-token-controleert)); `integratie-rijksoverheid` gebruikt het recht `vakanties:importeren` (zie [Integratiecontainers](integratiecontainers.md)); de uitrol op de server volgt met M3-11.
+Een robottoken geeft één integratiecontainer, zoals `integratie-rijksoverheid`, een eigen recht op de API van de planner (ADR-005). Er zijn alleen robottokens, geen persoonlijke tokens. De container `api` controleert ze bij elke aanroep (zie [Hoe de API een token controleert](#hoe-de-api-een-token-controleert)); `integratie-rijksoverheid` gebruikt het recht `vakanties:importeren` (zie [Integratiecontainers](integratiecontainers.md)); de uitrol op de server staat in [Installatie](installatie.md#integratiecontainers-op-de-server).
 
 ## Een token maken
 

@@ -13,10 +13,11 @@ Andere delen: [back-up en terugzetten](back-up.md), [bijwerken](bijwerken.md), [
 | `worker` | achtergrondtaken, zoals de opschoning | `achterkant` |
 | `migrate` | databasemigraties bij het starten | `achterkant` |
 | `db` | PostgreSQL 17 | `achterkant` |
+| `integratie-rijksoverheid`, `integratie-uitdordrecht` | lezen de schoolvakanties en de evenementen en geven ze door aan `api`; alleen met het profiel `integratie` | `koppeling`, `buiten` |
 
 `achterkant` maakt compose zelf, als intern netwerk. `voorkant` maakt de beheerder vooraf, zodat de gedeelde Traefik het kan opnemen. Op `voorkant` staan alleen Traefik, `web` en `api`. Een andere dienst op de server bereikt `web` en `api` dus niet buiten Traefik om.
 
-`api` draait mee, maar niemand roept hem aan zolang de integratiecontainers ontbreken. `docker-compose.yml` bevat `integratie-rijksoverheid` onder het profiel `integratie`, dus hij start niet vanzelf; de uitrol met de netwerken `koppeling` en `buiten` en het token volgt met M3-11 (zie [Integratiecontainers](integratiecontainers.md)). Deze installatie heeft ze niet nodig; de planner werkt zonder.
+`api` draait mee, maar niemand roept hem aan zolang de integratiecontainers ontbreken. `docker-compose.yml` bevat `integratie-rijksoverheid` en `integratie-uitdordrecht` onder het profiel `integratie`, dus ze starten niet vanzelf. Het netwerk `koppeling`, het entrypoint `intern` en de tokens staan in [Integratiecontainers op de server](#integratiecontainers-op-de-server); de containers zelf in [Integratiecontainers](integratiecontainers.md). De planner werkt zonder ze.
 
 `api` is niet bereikbaar op `https://planner.dajaks.nl/api/...`: de publieke router kent `/api/` niet (404 van Traefik). Hij antwoordt alleen op het entrypoint `intern`, voor aanroepen vanaf het netwerk `koppeling`, en alleen als Traefik de kop `X-Planner-Proxy` zet. Een aanroep rechtstreeks naar `api:8000` krijgt 404; alleen `/health/live` en `/health/ready` antwoorden.
 
@@ -28,7 +29,7 @@ De labels zijn getest met `traefik:v3.8.1` en `traefik:v3.7.20`; de gedeelde Tra
 - de entrypoints `web` (80) en `websecure` (443) hebben, met precies die namen, en een entrypoint `intern` (8081) voor de API. Publiceer poort 8081 niet op de host. Heeft Traefik `intern` niet, dan kent hij de router van `api` niet: `web` werkt, de API blijft onbereikbaar;
 - op die entrypoints geen `forwardedHeaders.trustedIPs` of `forwardedHeaders.insecure` zetten, zodat hij een binnenkomende `X-Forwarded-For` niet vertrouwt;
 - op alle drie `http.aliasHeadersStrategy=delete` zetten (`--entrypoints.<naam>.http.aliasheadersstrategy=delete`), zodat een kop als `X_Forwarded_For` niet ongewijzigd doorgaat;
-- aangesloten zijn op `<INSTALLATIE>_voorkant`;
+- aangesloten zijn op `<INSTALLATIE>_voorkant` en, voor de integratiecontainers, op `<INSTALLATIE>_koppeling` met de alias `traefik` (zie [Integratiecontainers op de server](#integratiecontainers-op-de-server));
 - de TLS-optie `modern` hebben, in de file provider (`--providers.file.filename=...` of `--providers.file.directory=...`), zoals in `documentatie/beheer/voorbeelden/traefik/tls.yml`: alleen TLS 1.3 met de curves `X25519MLKEM768`, `X25519`, `CurveP256` en `CurveP384`. Traefik kan een TLS-optie niet met labels definiëren, dus de routers van de planner verwijzen ernaar met `tls.options=modern@file`. Bestaat de optie niet, dan sluit Traefik elke verbinding op die routers. De optie moet gelijk zijn aan de optie `default`, anders geeft Traefik een 421 als een browser een verbinding met een andere dajaks-site hergebruikt. Op de gedeelde Traefik bestaat `modern@file` en is hij gelijk aan `default` (vastgesteld op 2026-12-23);
 - een certresolver hebben die het certificaat van `DOMEIN` bij Let's Encrypt aanvraagt. De naam komt in `TRAEFIK_CERTRESOLVER`;
 - zijn dashboard en API niet openstellen: in de labels van `api` staat het geheim `API_PROXY_GEHEIM`.
@@ -45,7 +46,7 @@ Kies een naam voor de installatie (`INSTALLATIE`, voor de planner `dajaks_planne
 docker network create --internal dajaks_planner_voorkant
 ```
 
-Neem het op in de compose van Traefik (als extern netwerk) en start die opnieuw. Het netwerk `dajaks_planner_koppeling` met subnet `10.207.0.0/24` (op 2026-12-23 vrij op de server) volgt met M3-11, samen met de integratiecontainers.
+Neem het op in de compose van Traefik (als extern netwerk) en start die opnieuw. Het netwerk `dajaks_planner_koppeling` maak je pas voor de integratiecontainers aan, in [Integratiecontainers op de server](#integratiecontainers-op-de-server).
 
 ## Stap 2: bestanden en instellingen
 
@@ -147,7 +148,68 @@ Controleer ook het toegangslog van `web`: `docker compose logs web` toont per ve
 
 Open daarna `/status` als beheerder: de worker heeft een hartslag, de migratieversie klopt en er staan geen waarschuwingen.
 
-`docker compose ps -a` toont `api` als `healthy`. De proeven op de API (de 404 op de publieke router, de 404 zonder `X-Planner-Proxy`, de 429 en de 413) staan in `tests/proxy/draai.sh`. De proef vanaf het echte netwerk `koppeling`, met een integratiecontainer, volgt met M3-11.
+`docker compose ps -a` toont `api` als `healthy`. De proeven op de API (de 404 op de publieke router, de 404 zonder `X-Planner-Proxy`, de 429 en de 413) staan in `tests/proxy/draai.sh`. De proef vanaf het echte netwerk `koppeling` staat in de volgende paragraaf.
+
+## Integratiecontainers op de server
+
+Dit hoort bij de installatie als de planner de schoolvakanties en de evenementen zelf leest. Het raakt de gedeelde Traefik, dus de eigenaar van die Traefik voert het uit, met de proeven van de andere applicaties direct na de herstart. De planner zelf werkt zonder deze paragraaf.
+
+**1. Het netwerk `koppeling`.** Het subnet is `KOPPELNET` uit `.env` (standaard `10.207.0.0/24`, ADR-013). Controleer eerst dat het vrij is: `docker network ls -q | xargs docker network inspect --format '{{range .IPAM.Config}}{{.Subnet}} {{end}}'` mag het subnet niet noemen. Maak het netwerk intern aan:
+
+```sh
+docker network create --internal --subnet 10.207.0.0/24 dajaks_planner_koppeling
+```
+
+**2. De compose van Traefik.** Neem het netwerk op als extern netwerk, met de alias `traefik`. De integratiecontainers bereiken Traefik onder die naam (`API_URL` is `http://traefik:8081/api/v1`):
+
+```yaml
+services:
+  traefik:
+    networks:
+      dajaks_planner_koppeling: {aliases: [traefik]}
+networks:
+  dajaks_planner_koppeling: {external: true}
+```
+
+**3. Het entrypoint `intern`.** Heeft Traefik het al (voor andere applicaties), controleer het dan; zo niet, voeg het toe:
+
+- `--entrypoints.intern.address=:8081`;
+- poort 8081 niet publiceren op de host;
+- geen `forwardedHeaders.trustedIPs` en geen `forwardedHeaders.insecure` op `intern`;
+- `--entrypoints.intern.http.aliasheadersstrategy=delete`.
+
+Een andere applicatie op `intern` (zoals botenloodsbeheer) houdt zijn eigen router; die van de planner laat alleen `KOPPELNET` door.
+
+**4. Herstart Traefik** en loop daarna de proeven van de andere applicaties na, en stap 5 van deze handleiding. Gaat er iets mis, dan zet je de vorige configuratie van Traefik terug en start je opnieuw.
+
+**5. Het token en de containers.** Maak de twee tokens en zet ze in `secrets/`, zoals beschreven in [Integratiecontainers](integratiecontainers.md#het-token) en [Robottokens](tokens.md). De uitleg staat daar; hier alleen de volgorde: eerst `docker compose --profile integratie pull` (met `compose.images.yml`), dan `docker compose --profile integratie up -d integratie-rijksoverheid`. Voor `integratie-uitdordrecht` zie [de eerste lezing](integratiecontainers.md#de-eerste-lezing-van-uit-dordrecht): de dienst wacht na een start een week.
+
+**6. De proeven op `intern`.** De proef vraagt `GET /api/v1/ik` met het token van `integratie-rijksoverheid`, eerst vanaf `koppeling` en dan vanaf een ander netwerk. De container leest het token zelf uit het bestand in `secrets/`, zodat het niet in je shellgeschiedenis of in het procesoverzicht komt. Met `VERSIE` uit `.env`:
+
+```sh
+IMAGE=ghcr.io/reinoud/dajaks-planner-integratie:VERSIE
+PROEF='import sys, urllib.request, urllib.error
+t = open("/run/secrets/api_token").read().strip()
+v = urllib.request.Request(sys.argv[1], headers={"Authorization": "Bearer " + t})
+try:
+    print(urllib.request.urlopen(v, timeout=5).status)
+except urllib.error.HTTPError as f:
+    print(f.code)'
+docker run --rm --network dajaks_planner_koppeling -v "$PWD/secrets/api_token_rijksoverheid:/run/secrets/api_token:ro" \
+  --entrypoint python "$IMAGE" -I -c "$PROEF" http://traefik:8081/api/v1/ik
+docker run --rm --network dajaks_planner_voorkant -v "$PWD/secrets/api_token_rijksoverheid:/run/secrets/api_token:ro" \
+  --entrypoint python "$IMAGE" -I -c "$PROEF" http://<naam van de Traefik-container>:8081/api/v1/ik
+curl -sS --max-time 5 http://127.0.0.1:8081/api/v1/ik
+```
+
+| Proef | Verwacht |
+|-------|----------|
+| Vanaf `koppeling` | `200` |
+| Vanaf `voorkant` (een ander netwerk) | `404`: de router laat alleen `KOPPELNET` door |
+| `curl` op poort 8081 van de host | geen verbinding (`Connection refused`), want `intern` is niet gepubliceerd |
+| `https://planner.dajaks.nl/api/v1/ik` | `404 page not found` van Traefik (stap 5) |
+
+`tests/proxy/draai.sh` voert dezelfde proeven uit op een wegwerpstack, maar met een eigen Traefik; de proef hierboven toetst die van de server.
 
 ## Databaserollen
 

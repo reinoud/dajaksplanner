@@ -2,7 +2,7 @@
 
 Een integratiecontainer leest één extern systeem en geeft het door aan de API van de planner (ADR-012, ADR-017). Hij heeft geen databaserol, geen applicatiecode en alleen de standaardbibliotheek van Python. Deze pagina beschrijft `integratie-rijksoverheid`, die de schoolvakanties leest, en `integratie-uitdordrecht`, die de evenementen van Uit Dordrecht leest (onderaan). `integratie-wordpress` volgt met milestone 4. Beide containers gebruiken hetzelfde image; `BRON` kiest wat hij leest.
 
-De uitrol op de server met `koppeling`, `buiten` en het token volgt met M3-11. Tot dan draait de container alleen lokaal, onder het profiel `integratie`.
+De uitrol op de server (het netwerk `koppeling`, het entrypoint `intern` van Traefik en de proeven) staat in [Installatie](installatie.md#integratiecontainers-op-de-server). De containers starten alleen met het profiel `integratie`.
 
 ## Wat de container doet
 
@@ -10,6 +10,8 @@ De uitrol op de server met `koppeling`, `buiten` en het token volgt met M3-11. T
 - Hij neemt de vakanties met regio `midden` of `heel Nederland`. Tijden in UTC rekent hij om naar Nederlandse tijd en hij neemt de datum: `2027-01-03T22:59:00.000Z` is 3 januari. `van` en `tot` tellen allebei mee.
 - Hij leest eerst alle schooljaren en geeft daarna elk schooljaar apart door met `PUT /api/v1/bronnen/vakanties`. Bij een storing geeft hij dus niets door en verandert er niets.
 - Hij volgt geen omleidingen, wacht hooguit 20 seconden en leest hooguit 20 MB per antwoord. Hij draait zonder root (uid 10001) en alleen-lezen, met `cap_drop: ALL`.
+- Hij heeft een geheugengrens van 1200 MB (`mem_limit`). Een antwoord van 20 MB met kleine JSON-objecten gaf bij een meting een piek van 580 MB. Bereikt hij de grens, dan stopt de kernel de container (OOM, exitcode 137) en start `restart: unless-stopped` hem opnieuw. `integratie-rijksoverheid` leest dan direct weer en loopt vast in een lus als de bron blijft zo groot; `/status` waarschuwt na 3 dagen. Zie `docker inspect` (`OOMKilled`).
+- Zijn DNS-opzoeking wacht hooguit 2 seconden per poging en doet er 2 (`dns_opt: timeout:2, attempts:2`; het image gebruikt glibc, dus Python leest ze uit `/etc/resolv.conf`). Een hangende opzoeking valt zo binnen de grens van 20 seconden.
 - Hij bereikt alleen `api`, via het entrypoint `intern` van Traefik (`API_URL`, standaard `http://traefik:8081/api/v1`), en alleen zijn eigen bron op het netwerk `buiten`.
 
 ## Wat de planner met de vakanties doet
@@ -60,7 +62,7 @@ docker compose -f compose.dev.yml --profile integratie logs integratie-rijksover
 
 Het log noemt per aanroep het pad en de status: `Doorgegeven aan de planner: /bronnen/vakanties, status 200`. Het log bevat nooit het token, een adres of tekst uit een antwoord van de bron; bij een fout staat alleen de soort fout. Open daarna `/status` als beheerder: **Laatste lezing vakanties** toont het tijdstip, `geslaagd` en de aantallen van de laatste aanroep. De vakanties staan onder **Vakanties**. `docker compose ps -a` toont de container ook als hij gestopt is.
 
-Op de server start je hem na M3-11 met `docker compose --profile integratie up -d integratie-rijksoverheid`.
+Op de server start je hem met `docker compose --profile integratie up -d integratie-rijksoverheid` (met `compose.images.yml` haalt `docker compose --profile integratie pull` de images binnen; zie [Installatie](installatie.md#integratiecontainers-op-de-server)).
 
 ## Als de lezing mislukt
 
@@ -96,8 +98,22 @@ Kan de container de planner zelf niet bereiken (het token is verlopen of ingetro
 | `BRON_CATEGORIEEN` | `festival,braderie-en-jaarmarkt,dorpsfeest` | Slugs van The Events Calendar, gescheiden door komma's; alleen kleine letters, cijfers en `-`. Een andere waarde stopt de container met een melding |
 | `LEES_INTERVAL` | `10080` | Minuten tussen twee lezingen, minstens 10080 |
 
-Het token maak je zoals hierboven, met `flask token robot integratie-uitdordrecht --recht evenementen:importeren`, in `secrets/api_token_uitdordrecht`. Lokaal start je hem met `docker compose -f compose.dev.yml --profile integratie up -d --build integratie-uitdordrecht`; de uitrol op de server volgt met M3-11.
+Het token maak je zoals hierboven, met `flask token robot integratie-uitdordrecht --recht evenementen:importeren`, in `secrets/api_token_uitdordrecht`. Lokaal start je hem met `docker compose -f compose.dev.yml --profile integratie up -d --build integratie-uitdordrecht`.
 
 Een onbekende categorie geeft bij The Events Calendar een 400, dus `site_geweigerd`: controleer dan `BRON_CATEGORIEEN`. Een 404 is hier geen einde maar ook `site_geweigerd`. Een antwoord dat de container niet kan verwerken, zoals een datum in het jaar 9999, geeft `site_onleesbaar`; elke andere onverwachte fout bij het lezen ook, voor beide containers, met in het log alleen de soort fout. `/status` toont **Laatste lezing evenementen** en waarschuwt bij een mislukte lezing of een lezing van meer dan 8 dagen geleden. Na een herstart kan die waarschuwing verschijnen tot de eerste lezing een week later.
 
 Voor proeven zonder Uit Dordrecht staat in `testopstelling/wordpress/` een WordPress met The Events Calendar en verzonnen evenementen, alleen op 127.0.0.1 (zie de README daar). `tests/proxy/draai.sh` toetst de draaiende container tegen een nepbron.
+
+## De eerste lezing van Uit Dordrecht
+
+Na een start wacht `integratie-uitdordrecht` een week voor hij leest. Wil je de eerste lezing direct, draai dan één lezing met een eenmalige container en start de dienst daarna gewoon. `tests/proxy/draai.sh` doet hetzelfde (zoek `lees_en_stuur`):
+
+```sh
+docker compose --profile integratie run --rm --no-deps integratie-uitdordrecht python -c 'import logging, os, sys
+from datetime import date
+from integratie.__main__ import instellingen, lees_en_stuur
+logging.basicConfig(level=logging.INFO, stream=sys.stdout, format="%(message)s")
+lees_en_stuur(instellingen(os.environ), date.today())'
+```
+
+De regel `Doorgegeven aan de planner: /bronnen/evenementen, status 200` in de uitvoer toont dat het gelukt is; op `/status` staat dan **Laatste lezing evenementen**. Daarna start je de dienst met `docker compose --profile integratie up -d integratie-uitdordrecht`. De eenmalige container heeft dezelfde grenzen als de dienst (netwerken, geheugen, DNS).
