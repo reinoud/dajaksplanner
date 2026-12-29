@@ -165,6 +165,8 @@ services:
       - traefik.http.middlewares.${INSTALLATIE:-dajaks_planner}-api-3mb.buffering.memRequestBodyBytes=3145728
       - traefik.http.routers.${INSTALLATIE:-dajaks_planner}-api.rule=ClientIP(`${KOPPELNET:-10.207.0.0/24}`) && PathPrefix(`/api/v1/`)
       - traefik.http.routers.${INSTALLATIE:-dajaks_planner}-api.entrypoints=intern
+      # Geen toegangslog in de gedeelde Traefik: logt die koppen, dan komt Authorization erin (AEG-11).
+      - traefik.http.routers.${INSTALLATIE:-dajaks_planner}-api.observability.accesslogs=false
       - traefik.http.routers.${INSTALLATIE:-dajaks_planner}-api.middlewares=${INSTALLATIE:-dajaks_planner}-api-kop,${INSTALLATIE:-dajaks_planner}-api-iprem,${INSTALLATIE:-dajaks_planner}-api-tokenrem,${INSTALLATIE:-dajaks_planner}-api-3mb,${INSTALLATIE:-dajaks_planner}-proxykop
     depends_on:
       migrate: {condition: service_completed_successfully}
@@ -209,9 +211,11 @@ services:
     security_opt: [no-new-privileges:true]
     cap_drop: [ALL]
     # Geheugengrens (AEG-07): gemeten piek 580 MB bij een antwoord van 20 MB met kleine JSON-objecten, grens ruim twee keer
-    # zo hoog. DNS: een opzoeking die hangt telt niet mee in de grens van 20 seconden; het image gebruikt glibc, dus
+    # zo hoog, zonder swap erboven (AEG-09). Eén CPU, zodat een OOM-lus de gedeelde host niet vult (AEG-10). DNS: een opzoeking die hangt telt niet mee in de grens van 20 seconden; het image gebruikt glibc, dus
     # Python leest deze opties uit /etc/resolv.conf (documentatie/beheer/integratiecontainers.md).
     mem_limit: 1200m
+    memswap_limit: 1200m
+    cpus: 1
     dns_opt: ["timeout:2", "attempts:2"]
     environment:
       TZ: ${TZ:-Europe/Amsterdam}
@@ -242,6 +246,8 @@ services:
     security_opt: [no-new-privileges:true]
     cap_drop: [ALL]
     mem_limit: 1200m
+    memswap_limit: 1200m
+    cpus: 1
     dns_opt: ["timeout:2", "attempts:2"]
     environment:
       TZ: ${TZ:-Europe/Amsterdam}

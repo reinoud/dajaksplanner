@@ -10,7 +10,7 @@ De uitrol op de server (het netwerk `koppeling`, het entrypoint `intern` van Tra
 - Hij neemt de vakanties met regio `midden` of `heel Nederland`. Tijden in UTC rekent hij om naar Nederlandse tijd en hij neemt de datum: `2027-01-03T22:59:00.000Z` is 3 januari. `van` en `tot` tellen allebei mee.
 - Hij leest eerst alle schooljaren en geeft daarna elk schooljaar apart door met `PUT /api/v1/bronnen/vakanties`. Bij een storing geeft hij dus niets door en verandert er niets.
 - Hij volgt geen omleidingen, wacht hooguit 20 seconden en leest hooguit 20 MB per antwoord. Hij draait zonder root (uid 10001) en alleen-lezen, met `cap_drop: ALL`.
-- Hij heeft een geheugengrens van 1200 MB (`mem_limit`). Een antwoord van 20 MB met kleine JSON-objecten gaf bij een meting een piek van 580 MB. Bereikt hij de grens, dan stopt de kernel de container (OOM, exitcode 137) en start `restart: unless-stopped` hem opnieuw. `integratie-rijksoverheid` leest dan direct weer en loopt vast in een lus als de bron blijft zo groot; `/status` waarschuwt na 3 dagen. Zie `docker inspect` (`OOMKilled`).
+- Hij heeft een geheugengrens van 1200 MB (`mem_limit`), zonder swap erboven (`memswap_limit` gelijk), en hooguit één CPU (`cpus: 1`). Een antwoord van 20 MB met kleine JSON-objecten gaf bij een meting een piek van 580 MB. Bereikt hij de grens, dan stopt de kernel de container (OOM, exitcode 137) en start `restart: unless-stopped` hem opnieuw. `integratie-rijksoverheid` leest dan direct weer en loopt vast in een lus als de bron zo groot blijft; `/status` waarschuwt na 3 dagen. Zie [Als de lezing mislukt](#als-de-lezing-mislukt).
 - Zijn DNS-opzoeking wacht hooguit 2 seconden per poging en doet er 2 (`dns_opt: timeout:2, attempts:2`; het image gebruikt glibc, dus Python leest ze uit `/etc/resolv.conf`). Een hangende opzoeking valt zo binnen de grens van 20 seconden.
 - Hij bereikt alleen `api`, via het entrypoint `intern` van Traefik (`API_URL`, standaard `http://traefik:8081/api/v1`), en alleen zijn eigen bron op het netwerk `buiten`.
 
@@ -76,6 +76,14 @@ De container meldt een storing met `POST /api/v1/bronnen/rijksoverheid/lezen-mis
 | `site_leeg` | Geen enkel schooljaar, of een schooljaar zonder vakantie voor midden en heel Nederland | De rijksoverheid publiceert nog niet; wacht af. De andere schooljaren zijn wel doorgegeven |
 
 Kan de container de planner zelf niet bereiken (het token is verlopen of ingetrokken, de API staat uit, een verkeerde `API_URL`), dan kan hij ook niets melden. Het log noemt dan "De planner is niet bereikt" met de soort fout, of de status van de planner (401 voor een ongeldig token, 403 voor een token zonder recht `vakanties:importeren`), en `/status` waarschuwt na 3 dagen dat de vakanties niet zijn gelezen.
+
+Loopt de container in een OOM-lus (zie de geheugengrens hierboven), dan meldt hij niets, want de kernel stopt hem voordat hij kan melden. Je ziet het aan een oplopend aantal herstarts: draai de opdracht twee keer, een paar minuten na elkaar. `OOMKilled` staat alleen op `true` zolang hij herstart; draait hij weer, dan zet Docker het terug op `false`:
+
+```sh
+docker inspect --format '{{.State.OOMKilled}} {{.RestartCount}}' $(docker compose ps -q integratie-rijksoverheid)
+```
+
+Stop hem dan met `docker compose --profile integratie stop integratie-rijksoverheid` en meld het aan de ontwikkelaar: de bron is groter geworden dan de grens.
 
 ## Een proef met een draaiende container
 

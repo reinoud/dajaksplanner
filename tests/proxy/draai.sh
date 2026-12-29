@@ -227,7 +227,7 @@ for p in /inloggen /uitnodiging/proef /herstel/proef /inloggen/passkey/opties; d
   controle "GET /inloggen direct daarna: geen rem" klant rem GET /inloggen nee
 done
 
-# Toegangslog: geen querystring, geen code, het eigen clientadres bij een vervalste X-Forwarded-For; Traefik logt web niet.
+# Toegangslog: geen querystring, geen code, het eigen clientadres bij een vervalste X-Forwarded-For; Traefik logt web en api niet.
 traefik_nieuw >/dev/null
 KOP='X-Forwarded-For: 203.0.113.99' controle "GET met vervalste X-Forwarded-For" klant pad GET /proef-xff 404 app
 controle "GET /inloggen met querystring" klant pad GET '/inloggen?zoek=PROEFZOEK' 200 app
@@ -235,6 +235,7 @@ controle "GET /uitnodiging/<code> met querystring" klant pad GET '/uitnodiging/G
 controle "GET /herstel/<code>" klant pad GET /herstel/GEHEIMECODE2 404 app
 controle "POST /uitnodiging/<code>/passkey/opties" klant pad POST /uitnodiging/GEHEIMECODE3/passkey/opties 200,400,404,415 app
 controle "GET /api/v1/ik?q=ZICHTBAAR (geen router: Traefik logt het zelf)" klant pad GET '/api/v1/ik?q=ZICHTBAAR' 404 traefik
+TOKEN=$token controle "GET /api/v1/ik via intern (de router api logt niet)" intern pad GET /api/v1/ik 200 app
 sleep 1  # Gunicorn en Traefik schrijven hun logregel net na het antwoord
 webslog=$(logs web); traefiklog=$(logs traefik)
 log_web() {
@@ -257,9 +258,13 @@ log_traefik() {
     echo "FOUT het toegangslog van Traefik bevat een verzoek aan web:"
     grep -E 'GEHEIMECODE|PROEFZOEK|proef-xff|/inloggen|/uitnodiging|/herstel' <<<"$traefiklog" | head -3 | cut -c1-200; return 1
   fi
-  echo "OK  Traefik logt /api/v1/ik (geen router) maar geen enkel verzoek aan web"
+  if grep -q -- '-api@docker' <<<"$traefiklog"; then
+    echo "FOUT het toegangslog van Traefik bevat een verzoek via de router api:"
+    grep -- '-api@docker' <<<"$traefiklog" | head -3 | cut -c1-200; return 1
+  fi
+  echo "OK  Traefik logt /api/v1/ik (geen router) maar geen enkel verzoek aan web of via de router api"
 }
-controle "accesslogs=false: Traefik logt geen verzoek aan web" log_traefik
+controle "accesslogs=false: Traefik logt geen verzoek aan web of api" log_traefik
 
 # De integratiecontainer rijksoverheid (M3-03, #91, ADR-017, ADR-012): een eigen image zonder root, alleen-lezen en zonder
 # omleidingen, die de API via het entrypoint intern aanroept. De nepbron (tests/proxy/nepbron.py) staat op het netwerk

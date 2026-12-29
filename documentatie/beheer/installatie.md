@@ -154,10 +154,11 @@ Open daarna `/status` als beheerder: de worker heeft een hartslag, de migratieve
 
 Dit hoort bij de installatie als de planner de schoolvakanties en de evenementen zelf leest. Het raakt de gedeelde Traefik, dus de eigenaar van die Traefik voert het uit, met de proeven van de andere applicaties direct na de herstart. De planner zelf werkt zonder deze paragraaf.
 
-**1. Het netwerk `koppeling`.** Het subnet is `KOPPELNET` uit `.env` (standaard `10.207.0.0/24`, ADR-013). Controleer eerst dat het vrij is: `docker network ls -q | xargs docker network inspect --format '{{range .IPAM.Config}}{{.Subnet}} {{end}}'` mag het subnet niet noemen. Maak het netwerk intern aan:
+**1. Het netwerk `koppeling`.** Het subnet is `KOPPELNET` uit `.env` (standaard `10.207.0.0/24`, ADR-013). Controleer eerst dat het vrij is: `docker network ls -q | xargs docker network inspect --format '{{range .IPAM.Config}}{{.Subnet}} {{end}}'` mag het subnet niet noemen. Maak het netwerk intern aan, met het subnet uit `.env` of de standaard:
 
 ```sh
-docker network create --internal --subnet 10.207.0.0/24 dajaks_planner_koppeling
+KOPPELNET=$(sed -n 's/^KOPPELNET=//p' .env)
+docker network create --internal --subnet "${KOPPELNET:-10.207.0.0/24}" dajaks_planner_koppeling
 ```
 
 **2. De compose van Traefik.** Neem het netwerk op als extern netwerk, met de alias `traefik`. De integratiecontainers bereiken Traefik onder die naam (`API_URL` is `http://traefik:8081/api/v1`):
@@ -187,7 +188,7 @@ Een andere applicatie op `intern` (zoals botenloodsbeheer) houdt zijn eigen rout
 **6. De proeven op `intern`.** De proef vraagt `GET /api/v1/ik` met het token van `integratie-rijksoverheid`, eerst vanaf `koppeling` en dan vanaf een ander netwerk. De container leest het token zelf uit het bestand in `secrets/`, zodat het niet in je shellgeschiedenis of in het procesoverzicht komt. Met `VERSIE` uit `.env`:
 
 ```sh
-IMAGE=ghcr.io/reinoud/dajaks-planner-integratie:VERSIE
+IMAGE=ghcr.io/reinoud/dajaks-planner-integratie:$(sed -n 's/^VERSIE=//p' .env)
 PROEF='import sys, urllib.request, urllib.error
 t = open("/run/secrets/api_token").read().strip()
 v = urllib.request.Request(sys.argv[1], headers={"Authorization": "Bearer " + t})
