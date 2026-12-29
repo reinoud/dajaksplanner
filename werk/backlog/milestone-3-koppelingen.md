@@ -17,7 +17,7 @@ De milestone is af als:
 - [ ] een test `app/api/openapi.yaml` vergelijkt met de routes en de spec valideert (ADR-011);
 - [ ] de test op `app.url_map` voor elke nieuwe route 403 geeft als kijker en bewerker, behalve voor de bewust geopende routes (ADR-015);
 - [ ] de proeven uit ADR-013 die `api` en `intern` raken, slagen in `tests/proxy/` en op de server;
-- [ ] de stakeholder tokens en API heeft beoordeeld (M3-10) en geen bevinding met `ernst:hoog` openstaat;
+- [x] de stakeholder tokens en API heeft beoordeeld (M3-10) en geen bevinding met `ernst:hoog` openstaat;
 - [ ] aegis de statische analyse na de milestone heeft gedaan en de bevindingen in issues staan;
 - [ ] `api`, `integratie-rijksoverheid` en `integratie-uitdordrecht` na akkoord op de server draaien en `/status` voor beide bronnen een geslaagde lezing toont;
 - [ ] `README.md`, `CHANGELOG.md` en `documentatie/` bijgewerkt zijn, met tokens, secrets en integratiecontainers in `documentatie/beheer/`.
