@@ -44,7 +44,10 @@ Kies een naam voor de installatie (`INSTALLATIE`, voor de planner `dajaks_planne
 
 ```sh
 docker network create --internal dajaks_planner_voorkant
+docker network inspect dajaks_planner_voorkant --format '{{.Name}} intern={{.Internal}} subnet={{range .IPAM.Config}}{{.Subnet}}{{end}}'
 ```
+
+De tweede opdracht hoort `intern=true` te tonen. Maakt de server zijn netwerken centraal aan met een eigen compose-bestand, zet daar dan `internal: true` bij het netwerk. Een netwerk zonder die instelling geeft `web` en `api` een weg naar buiten. Een bestaand netwerk kun je niet omzetten: stop de planner (`docker compose down`), koppel Traefik los (`docker network disconnect`), verwijder het netwerk, maak het opnieuw aan en koppel Traefik weer aan.
 
 Neem het op in de compose van Traefik (als extern netwerk) en start die opnieuw. Het netwerk `dajaks_planner_koppeling` maak je pas voor de integratiecontainers aan, in [Integratiecontainers op de server](#integratiecontainers-op-de-server).
 
@@ -165,7 +168,10 @@ Dit hoort bij de installatie als de planner de schoolvakanties en de evenementen
 ```sh
 KOPPELNET=$(sed -n 's/^KOPPELNET=//p' .env)
 docker network create --internal --subnet "${KOPPELNET:-10.207.0.0/24}" dajaks_planner_koppeling
+docker network inspect dajaks_planner_koppeling --format '{{.Name}} intern={{.Internal}} subnet={{range .IPAM.Config}}{{.Subnet}}{{end}}'
 ```
+
+Verwacht: `intern=true` en het subnet van `KOPPELNET`. Is `koppeling` niet intern, dan heeft de host een adres binnen `KOPPELNET`, de standaardwhitelist van de robottokens, en kan elk proces op de host de API bereiken vanaf een vertrouwd adres. Herstel dat zoals bij stap 1.
 
 **2. De compose van Traefik.** Neem het netwerk op als extern netwerk, met de alias `traefik`. De integratiecontainers bereiken Traefik onder die naam (`API_URL` is `http://traefik:8081/api/v1`):
 
