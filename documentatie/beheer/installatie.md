@@ -148,7 +148,13 @@ Controleer ook het toegangslog van `web`: `docker compose logs web` toont per ve
 
 Open daarna `/status` als beheerder: de worker heeft een hartslag, de migratieversie klopt en er staan geen waarschuwingen.
 
-`docker compose ps -a` toont `api` als `healthy`. De proeven op de API (de 404 op de publieke router, de 404 zonder `X-Planner-Proxy`, de 429 en de 413) staan in `tests/proxy/draai.sh`. De proef vanaf het echte netwerk `koppeling` staat in de volgende paragraaf.
+`docker compose ps -a` toont `api` als `healthy`. Die healthcheck kijkt alleen of het proces antwoordt (`/health/live`, ADR-010), niet of `api` bij de database kan. Controleer dat apart:
+
+```sh
+docker compose exec api python -c "import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:8000/health/ready').read().decode())"
+```
+
+Verwacht: `{"status":"ok"}`. Een fout met `HTTP Error 503` betekent dat `planner_api` niet bij de database kan, meestal omdat het wachtwoord in de database niet dat uit `.env` is: zie [Probleem: wachtwoord van een databaserol geweigerd](#probleem-wachtwoord-van-een-databaserol-geweigerd). De proeven op de API (de 404 op de publieke router, de 404 zonder `X-Planner-Proxy`, de 429 en de 413) staan in `tests/proxy/draai.sh`. De proef vanaf het echte netwerk `koppeling` staat in de volgende paragraaf.
 
 ## Integratiecontainers op de server
 
@@ -217,7 +223,7 @@ curl -sS --max-time 5 http://127.0.0.1:8081/api/v1/ik
 De webapplicatie, de worker en de API gebruiken elk een eigen databaserol met alleen de rechten die ze nodig hebben (ADR-005, ADR-006, ADR-007). `planner_web` mag het log lezen en aanvullen, `planner_taken` mag het ook opschonen, `planner_api` mag alleen tokens lezen, `laatst_gebruikt_op` bijwerken en weigeringen in het log zetten ([Robottokens](tokens.md)). De eigenaar `planner` is een gewone rol, geen superuser, en wordt alleen door `migrate` gebruikt. De superuser `postgres` is alleen voor `docker/db-init.sh`; alleen de dienst `db` krijgt zijn wachtwoord.
 
 - Zet in `.env` `DB_SUPERUSER_WACHTWOORD`, `POSTGRES_PASSWORD` (de eigenaar `planner`), `DB_WEB_WACHTWOORD`, `DB_TAKEN_WACHTWOORD` en `DB_API_WACHTWOORD`, elk een eigen waarde met `openssl rand -hex 32` (alleen letters en cijfers).
-- Bij een lege database maakt `docker/db-init.sh` de rollen. Heeft de server al een database, voer dan na het bijwerken van `.env` eenmalig uit: `docker compose exec db sh /docker-entrypoint-initdb.d/rollen.sh`. Het script maakt ontbrekende rollen aan, zet de wachtwoorden opnieuw en maakt `planner` eigenaar van de database. Een bestaand volume waarin `planner` de superuser is, kun je niet omzetten: PostgreSQL staat niet toe dat de rol waarmee het volume is gemaakt zijn superuserrecht verliest. Maak dan een nieuw volume en zet de gegevens over met `pg_dump` (zie [back-up en terugzetten](back-up.md)).
+- Bij een lege database maakt `docker/db-init.sh` de rollen. Heeft de server al een database, maak dan na het bijwerken van `.env` en `docker/db-init.sh` eerst `db` opnieuw aan, zodat de container de nieuwe waarden kent, en draai daarna het script: `docker compose up -d --wait db` en `docker compose exec db sh /docker-entrypoint-initdb.d/rollen.sh`. Zonder de eerste opdracht stopt het script, omdat een nieuw wachtwoord zoals `DB_API_WACHTWOORD` in de container ontbreekt. De gegevens in het volume blijven bewaard. Het script maakt ontbrekende rollen aan, zet de wachtwoorden opnieuw en maakt `planner` eigenaar van de database. Een bestaand volume waarin `planner` de superuser is, kun je niet omzetten: PostgreSQL staat niet toe dat de rol waarmee het volume is gemaakt zijn superuserrecht verliest. Maak dan een nieuw volume en zet de gegevens over met `pg_dump` (zie [back-up en terugzetten](back-up.md)).
 - Draai de rollen vóór de migratie. De migratie zet de rechten en stopt als een rol ontbreekt; voor `planner_api` met de melding dat `docker/db-init.sh` eerst moet draaien. Bij een bestaande installatie die `api` toevoegt: zet `DB_API_WACHTWOORD` en `API_PROXY_GEHEIM` in `.env`, draai `rollen.sh` (hierboven), en start dan pas de nieuwe versie.
 
 ### Probleem: wachtwoord van een databaserol geweigerd
