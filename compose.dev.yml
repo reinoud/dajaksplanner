@@ -157,8 +157,8 @@ services:
       retries: 3
 
   # De integratiecontainer voor de schoolvakanties (ADR-017). Eigen image zonder applicatiecode en zonder
-  # databaserol; hij bereikt alleen `api`, via het entrypoint `intern` van Traefik op `koppeling`, en
-  # alleen opendata.rijksoverheid.nl op `buiten`. Het robottoken staat in secrets/api_token_rijksoverheid
+  # databaserol; hij bereikt `api` alleen via het entrypoint `intern` van Traefik op `koppeling`. Op `buiten`
+  # roept hij alleen BRON_URL aan; het netwerk zelf beperkt uitgaand verkeer niet (#145). Het robottoken staat in secrets/api_token_rijksoverheid
   # (`flask token robot integratie-rijksoverheid --recht vakanties:importeren`); het bestand moet leesbaar
   # zijn voor uid 10001. Start met `--profile integratie`; de uitrol op de server staat in documentatie/beheer/installatie.md.
   integratie-rijksoverheid:

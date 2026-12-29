@@ -54,7 +54,7 @@ jobs:
           load: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          # Geen buildcache: anders haalt apt-get geen beveiligingsupdates.
+          # Geen buildcache: anders haalt apt-get geen nieuwe libpq5. Het basisimage staat vast op een digest.
       # Het image staat in docker/Dockerfile.trivy, zodat Dependabot het bijhoudt. Een kwetsbaarheid
       # zonder oplossing stopt de release niet. Een waiver met einddatum staat in .trivyignore, dat
       # Trivy in de werkmap /w leest.
