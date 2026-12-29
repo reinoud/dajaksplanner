@@ -12,7 +12,7 @@ De uitrol op de server (het netwerk `koppeling`, het entrypoint `intern` van Tra
 - Hij volgt geen omleidingen, wacht hooguit 20 seconden en leest hooguit 20 MB per antwoord. Hij draait zonder root (uid 10001) en alleen-lezen, met `cap_drop: ALL`.
 - Hij heeft een geheugengrens van 1200 MB (`mem_limit`), zonder swap erboven (`memswap_limit` gelijk), en hooguit één CPU (`cpus: 1`). Een antwoord van 20 MB met kleine JSON-objecten gaf bij een meting een piek van 580 MB. Bereikt hij de grens, dan stopt de kernel de container (OOM, exitcode 137) en start `restart: unless-stopped` hem opnieuw. `integratie-rijksoverheid` leest dan direct weer en loopt vast in een lus als de bron zo groot blijft; `/status` waarschuwt na 3 dagen. Zie [Als de lezing mislukt](#als-de-lezing-mislukt).
 - Zijn DNS-opzoeking wacht hooguit 2 seconden per poging en doet er 2 (`dns_opt: timeout:2, attempts:2`; het image gebruikt glibc, dus Python leest ze uit `/etc/resolv.conf`). Een hangende opzoeking valt zo binnen de grens van 20 seconden.
-- Hij bereikt alleen `api`, via het entrypoint `intern` van Traefik (`API_URL`, standaard `http://traefik:8081/api/v1`), en alleen zijn eigen bron op het netwerk `buiten`.
+- Hij bereikt alleen `api`, via het entrypoint `intern` van Traefik (`API_URL`, standaard `http://traefik:8081/api/v1`), en op het netwerk `buiten` roept hij alleen zijn eigen bron aan (`BRON_URL`). Dat doet de code; het netwerk `buiten` laat ook ander uitgaand verkeer toe.
 
 ## Wat de planner met de vakanties doet
 

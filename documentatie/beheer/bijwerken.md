@@ -46,6 +46,13 @@ Dependabot past de digest aan in `docker/Dockerfile`, `docker-compose.yml` en `c
 
    `migrate` draait de databasemigraties vóór `web`, `api` en `worker` starten.
 4. Controleer: `docker compose ps -a` (`migrate` op `Exited (0)`, de rest `healthy`), `curl -s https://planner.dajaks.nl/health/ready` en `/status` als beheerder. Controleer ook de databaseverbinding van `api`, want `healthy` zegt daar niets over (opdracht in [installatie, stap 5](installatie.md#stap-5-controleren)).
+5. Controleer dat beide netwerken van de planner nog intern zijn. Compose neemt een bestaand netwerk over zoals het is en ziet een ontbrekende `internal: true` niet (#145):
+
+   ```sh
+   docker network inspect dajaks_planner_voorkant dajaks_planner_koppeling --format '{{.Name}} intern={{.Internal}}'
+   ```
+
+   Verwacht twee regels met `intern=true`. Zonder integratiecontainers bestaat alleen `voorkant`; de opdracht meldt dan `koppeling` als niet gevonden. Staat er `intern=false`, dan hebben `web` en `api` een weg naar buiten en heeft de host een adres binnen `KOPPELNET`, de standaardwhitelist van de robottokens. Herstel `voorkant` zoals in [installatie, stap 1](installatie.md#stap-1-het-netwerk-aanmaken) en `koppeling` zoals in [Integratiecontainers op de server](installatie.md#integratiecontainers-op-de-server). Wijkt `INSTALLATIE` af van `dajaks_planner`, gebruik dan die naam als voorvoegsel.
 
 Een herstart van Traefik is niet nodig: hij volgt de containers via de labels. Vraagt de release nieuwe labels of een andere Traefik-versie, draai dan eerst `tests/proxy/draai.sh` (zie [Proxyproeven](#proxyproeven)).
 
