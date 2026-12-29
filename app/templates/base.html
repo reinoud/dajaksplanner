@@ -13,10 +13,10 @@
 <body>
   <a class="dj-skip" href="#inhoud">Naar de inhoud</a>
   <header class="dj-header">
-    <div class="dj-container dj-header__bar">
+    <div class="dj-container dj-header__bar pl-balk">
       <a class="dj-logo" href="{{ url_for('web.start') }}">Dajaks jaarplanner</a>
       {% if gebruiker and gebruiker.rol in ('beheerder', 'bewerker') %}
-      <nav aria-label="Vaste gegevens">
+      <nav class="pl-nav" aria-label="Vaste gegevens">
         <a href="{{ url_for('gegevens.vakantie_lijst') }}">Vakanties</a>
         <a href="{{ url_for('gegevens.evenement_lijst') }}">Evenementen</a>
         <a href="{{ url_for('gegevens.feestdag_lijst') }}">Feestdagen</a>
@@ -24,7 +24,7 @@
       </nav>
       {% endif %}
       {% if gebruiker %}
-      <nav aria-label="Planning">
+      <nav class="pl-nav" aria-label="Planning">
         <a href="{{ url_for('planning.kalender') }}">Kalender</a>
         <a href="{{ url_for('planning.mogelijkheden') }}">Mogelijkheden</a>
         {% if gebruiker.rol in ('beheerder', 'bewerker') %}
@@ -34,7 +34,7 @@
       </nav>
       {% endif %}
       {% if gebruiker and gebruiker.rol == 'beheerder' %}
-      <nav aria-label="Beheer">
+      <nav class="pl-nav" aria-label="Beheer">
         <a href="{{ url_for('gebruikers.lijst') }}">Accounts</a>
         <a href="{{ url_for('tokens.lijst') }}">Tokens</a>
         <a href="{{ url_for('beheer.technisch_log') }}">Log</a>
@@ -42,7 +42,7 @@
       </nav>
       {% endif %}
       {% if gebruiker %}
-      <form class="dj-row" method="post" action="{{ url_for('inloggen.uitloggen') }}">
+      <form class="dj-row pl-uitloggen" method="post" action="{{ url_for('inloggen.uitloggen') }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <a href="{{ url_for('profiel.profiel') }}">{{ gebruiker.naam }}</a>
         <button type="submit" class="ds-btn ds-btn--quiet">Uitloggen</button>

@@ -68,3 +68,14 @@
 .pl-tabel th:first-child, .pl-tabel td:first-child { text-align: left; }
 .pl-tabel thead th { color: var(--ink-muted); font: var(--type-caption); font-weight: 700; }
 .pl-tabel tbody th { font-weight: 400; }
+
+/* Links (#116): kleur uit de tokens, zodat licht en donker beide 4,5:1 halen. Geen a:visited: een regel op a geldt
+   ook voor bezochte links, en a:visited (0,1,1) zou winnen van .ds-btn of .dj-logo (0,1,0). :where houdt hover op (0,0,1). */
+a { color: var(--accent); }
+a:where(:hover) { color: var(--accent-hover); }
+
+/* Kopbalk en navigatie (#110): op een smal scherm breken logo, navigaties en account af over regels in plaats van over de rand. */
+.pl-balk { flex-wrap: wrap; justify-content: flex-start; }
+.pl-nav { display: flex; flex-wrap: wrap; gap: 0 var(--space-4); }
+.pl-nav a { display: inline-flex; align-items: center; min-height: var(--control-height); }
+.pl-uitloggen { flex-wrap: wrap; gap: 0 var(--space-4); margin-left: auto; padding: 0; border-bottom: 0; }
