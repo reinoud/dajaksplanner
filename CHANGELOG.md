@@ -43,6 +43,7 @@ Per versie de wijzigingen, gelijk aan de releasenotes op GitHub (https://github.
 **Onderhoud**
 - Traefik v3.8.1 in `compose.dev.yml` en `tests/proxy/compose.proef.yml` (Dependabot #41, #65); `tests/proxy/draai.sh` slaagt ermee. De gedeelde Traefik mag op v3.7.20 blijven of naar v3.8.1.
 - Trivy 0.77.0 voor de imagescan in `docker/Dockerfile.trivy` (Dependabot #66).
+- `documentatie/beheer/back-up.md` beschrijft de back-ups zoals de server ze maakt: een `pg_dumpall --clean` met gzip van het back-upscript van de server, terugzetten met `psql` op een schone installatie en over een bestaande database, met de twee foutmeldingen die normaal zijn. De controle met `pg_restore --list` vervalt (#130).
 
 ## 0.3.0 (2026-12-28)
 
