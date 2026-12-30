@@ -155,7 +155,7 @@ paths:
       description: >-
         Vraagt het recht `site:importeren`. WordPress is leidend. De activiteiten gelden voor het venster `van`
         tot en met `tot` (de begindatum van de activiteit). Een bekend `wp_id` wordt bijgewerkt (naam, datum,
-        tijden, beschrijving, niveau en of het een wekelijkse tocht is) en krijgt status `op_de_site`; was de
+        tijden, beschrijving, niveau, categorieën, tags, locatie, organisator en of het een wekelijkse tocht is) en krijgt status `op_de_site`; was de
         status `concept`, dan telt dat als `gepubliceerd`. Een onbekend `wp_id` wordt een nieuwe activiteit met
         status `op_de_site`, soort `overig` en een lege commissie (de planner toont "van de site"). Alleen de
         categorie `clubtochten` (naam in kleine letters, via de keuzelijst van dezelfde aanroep) maakt een
@@ -165,7 +165,9 @@ paths:
         zodra de site haar opnieuw geeft. Ontvangt de API minder dan de helft van de bekende activiteiten in het
         venster, dan verandert er niets: 409 en een mislukte run met reden `veiligheidsgrens`. Een lezing die al
         loopt, geeft ook 409 (zonder run). De vier keuzelijsten worden in dezelfde transactie vervangen door wat
-        de aanroep geeft. Categorieën, tags, locatie, organisator en link worden gecontroleerd en nog niet bewaard.
+        de aanroep geeft. Categorieën, tags, locatie en organisator worden bewaard als `wp_id`, ook als het id niet
+        in de keuzelijsten staat (de planner toont het dan als "niet meer op de site"); de link wordt
+        gecontroleerd en niet bewaard.
         Een activiteit met een ongeldige vorm, een `wp_id` buiten 1 tot 2^63 - 1, een tweede met hetzelfde `wp_id`,
         een titel van 0 of meer dan 100 tekens, een niveau buiten 0 tot 3, een tijdstip dat geen geldig
         `JJJJ-MM-DDTHH:MM` is (jaar 0001 tot en met 9999, uur 00 tot 23) of een eind voor de start, telt als

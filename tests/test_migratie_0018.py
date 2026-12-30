@@ -373,10 +373,10 @@ def test_planner_web_en_planner_taken_dekken_de_nieuwe_kolommen_met_hun_rechten_
             assert not c.scalar(text(vraag), {"rol": "planner_taken", "k": kolom, "r": "UPDATE"}), (
                 kolom
             )
-        # De webrol heeft nog geen recht op de nieuwe tabellen: dat komt met M4-04 en M4-06.
-        for tabel in ("keuze", "leesverzoek"):
-            for rol in ("planner_web", "planner_taken"):
-                assert not c.scalar(
-                    text("SELECT has_table_privilege(:r, :t, 'SELECT')"), {"r": rol, "t": tabel}
-                ), (rol, tabel)
+        # De webrol heeft nog geen recht op `leesverzoek` (M4-06); op `keuze` leest ze sinds 0019 (M4-04).
+        for rol in ("planner_web", "planner_taken"):
+            assert not c.scalar(
+                text("SELECT has_table_privilege(:r, 'leesverzoek', 'SELECT')"), {"r": rol}
+            ), rol
+        assert not c.scalar(text("SELECT has_table_privilege('planner_taken', 'keuze', 'SELECT')"))
     engine.dispose()

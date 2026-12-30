@@ -4,7 +4,7 @@ Staat buiten `app/domein`, zoals `bronnen.py`: de lezing schrijft geen logregel 
 regie); wat ze verandert, staat als aantallen in `taakrun`. Alles komt van buiten en is niet te vertrouwen:
 de vorm, de lengtes en de datums worden gecontroleerd. Een activiteit met een ongeldige vorm telt als ongeldig
 en de rest gaat door; een ongeldige vorm van het geheel of van een keuzelijst geeft 422. `planner_api` leest
-en schrijft alleen de kolommen uit migratie 0018.
+en schrijft alleen de kolommen uit migratie 0018 en 0019.
 """
 
 import re
@@ -101,8 +101,10 @@ def _activiteit(rij, categorieen):
     """De waarden voor `activiteit` van een geldige rij, anders None.
 
     `categorieen` is `{wp_id: naam}` uit de keuzelijst van dezelfde aanroep. Alleen de categorie `clubtochten`
-    (in kleine letters) maakt de activiteit wekelijks (ADR-012). Categorieën, tags, locatie, organisator en link
-    worden gecontroleerd en nog niet bewaard (volgt met M4-04).
+    (in kleine letters) maakt de activiteit wekelijks (ADR-012). Categorieën, tags, locatie en organisator
+    worden bewaard als `wp_id` (categorieën en tags gesorteerd en zonder dubbelen), ook als het id niet in de
+    keuzelijsten staat: het formulier toont zo'n id als "niet meer op de site" (M4-04). De link wordt gecontroleerd
+    en niet bewaard.
     """
     if not isinstance(rij, dict) or set(rij) != VELDEN:
         return None
@@ -139,6 +141,10 @@ def _activiteit(rij, categorieen):
         "beschrijving": beschrijving,
         "niveau": niveau,
         "wekelijks": namen == {CLUBTOCHTEN},
+        "categorieen": sorted(set(rij["categorieen"])),
+        "tags": sorted(set(rij["tags"])),
+        "locatie": rij["locatie"],
+        "organisator": rij["organisator"],
     }
 
 
@@ -288,4 +294,8 @@ def _bestaande(geldig):
         Activiteit.niveau,
         Activiteit.wekelijks,
         Activiteit.van_site_weg_op,
+        Activiteit.categorieen,
+        Activiteit.tags,
+        Activiteit.locatie,
+        Activiteit.organisator,
     ).where(Activiteit.wp_id.in_(list(geldig)))

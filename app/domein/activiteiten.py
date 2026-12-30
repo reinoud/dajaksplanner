@@ -14,7 +14,7 @@ from datetime import timedelta
 
 from sqlalchemy import any_, select
 
-from app.domein import accounts, ideeen, log, verzetten
+from app.domein import accounts, ideeen, keuzes, log, verzetten
 from app.domein.kalender import STATUSSEN
 from app.domein.vaste_activiteiten import (
     MAX_DAGEN,
@@ -49,12 +49,15 @@ VELDEN = (
     Veld("niveau", "Niveau", "select", NIVEAUS, hulp="Het aantal kano-tekens op de site; 0 is geen teken."),
     Veld("beschrijving", "Beschrijving", "textarea"),
 )  # fmt: skip
-# De kolommen die in het log staan.
-LOG_KOLOMMEN = tuple(v.naam for v in VELDEN)
+# De kolommen die in het log staan; de keuzes voor WordPress staan er niet in `VELDEN` maar wel in het log.
+LOG_KOLOMMEN = (*(v.naam for v in VELDEN), *keuzes.KEUZES)
 
 
-def lees(invoer):
-    """De waarden voor `Activiteit`, of `Ongeldig` met een uitleg per veld."""
+def lees(invoer, oud=None):
+    """De waarden voor `Activiteit`, of `Ongeldig` met een uitleg per veld.
+
+    `oud` is de opgeslagen activiteit bij een wijziging: haar keuzes voor WordPress mogen blijven staan.
+    """
     fouten = {}
 
     def veld(naam, functie, *args):
@@ -73,6 +76,7 @@ def lees(invoer):
         "variant": None,
         "begin": None,
         "eind": None,
+        **keuzes.lees(invoer, oud, fouten),
     }
     datum = waarden["datum"]
     einddatum = datum
@@ -175,7 +179,7 @@ def invoer_van(a):
             uit[v.naam] = waarde.isoformat()
         else:
             uit[v.naam] = str(waarde)
-    return uit
+    return uit | keuzes.van(a)
 
 
 def is_eigen(a):
@@ -226,7 +230,9 @@ def toevoegen(actor, invoer):
     a = Activiteit(**waarden, jaar=waarden["datum"].year, status="idee", vaste_activiteit_id=None)
     db.session.add(a)
     db.session.flush()
-    gegevens = {n: {"oud": None, "nieuw": _json(w)} for n, w in waarden.items() if w is not None}
+    gegevens = {
+        n: {"oud": None, "nieuw": _json(w)} for n, w in waarden.items() if w not in (None, [])
+    }
     log.schrijf(actor, "activiteit.toegevoegd", verwijzing(a), gegevens)
     db.session.commit()
     return a
@@ -241,7 +247,7 @@ def wijzigen(actor, activiteit_id, invoer, meeschuiven=False):
     ideeen.slot()
     a = vind(activiteit_id, vergrendel=True)
     _alleen_idee(a, "haar te wijzigen")
-    waarden = lees(invoer)
+    waarden = lees(invoer, a)
     oude_datum = a.datum
     gegevens = {
         n: {"oud": _json(getattr(a, n)), "nieuw": _json(w)}
@@ -332,7 +338,7 @@ def verwijderen(actor, activiteit_id):
     gegevens = {
         n: {"oud": _json(getattr(a, n)), "nieuw": None}
         for n in LOG_KOLOMMEN
-        if getattr(a, n) not in (None, "")
+        if getattr(a, n) not in (None, "", [])
     }
     log.schrijf(actor, "activiteit.verwijderd", verwijzing(a), gegevens)
     db.session.delete(a)

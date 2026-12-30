@@ -19,7 +19,7 @@ import pytest
 from playwright.sync_api import expect
 
 from app.domein import log, tokens
-from app.models import Activiteit, Feestdag, Taakrun, Vakantie, WekelijkseTocht, db
+from app.models import Activiteit, Feestdag, Keuze, Taakrun, Vakantie, WekelijkseTocht, db
 from tests.e2e.hulp import nodig_uit, stel_in
 from tests.e2e.test_accounts_e2e import nodig_uit_in_scherm
 
@@ -79,6 +79,11 @@ def zaai(klok):
                 begin=time(*begin) if begin else None, eind=time(*eind) if eind else None,
             )
         )  # fmt: skip
+    for soort, wp_id, naam in (
+        ("categorie", 31, "testcategorie"), ("categorie", 32, "opleidingen"), ("tag", 41, "testtag"),
+        ("locatie", 11, "Testlocatie"), ("organisator", 21, "Testorganisator A"),
+    ):  # fmt: skip
+        db.session.add(Keuze(soort=soort, wp_id=wp_id, naam=naam))
     # Een gezonde worker en twee geslaagde lezingen, zodat /status geen waarschuwing toont.
     nu = klok.tijd
     db.session.add_all(

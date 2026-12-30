@@ -1,0 +1,24 @@
+{# De keuzes voor WordPress (M4-04): categorieën en tags als lijst, locatie en organisator als één keuze. De lijsten
+   komen van de site. Wat al bij de activiteit staat en niet meer in de lijst, blijft geselecteerd. `lessen`: het
+   script `keuzes.js` selecteert de categorie "opleidingen" zodra de soort een cursus of training wordt. #}
+{% macro keuzes(invoer, fouten, voorvoegsel, lessen=false) %}
+{% set gekozen = gekozen_keuzes(invoer) %}
+<fieldset class="pl-keuzes">
+  <legend class="ds-field__label">Voor WordPress</legend>
+  {% for sleutel, lijst in keuzelijsten().items() %}
+  {% set id = voorvoegsel ~ '-' ~ sleutel %}
+  {% set meer = sleutel in ('categorieen', 'tags') %}
+  {% set waarden = gekozen[sleutel] if meer else ([gekozen[sleutel]] if gekozen[sleutel] else []) %}
+  <div class="ds-field">
+    <label class="ds-field__label" for="{{ id }}">{{ keuze_labels[sleutel] }}</label>
+    <select class="dj-select{% if meer %} pl-keuzelijst{% endif %}" id="{{ id }}" name="{{ sleutel }}"{% if meer %} multiple size="6"{% endif %}{% if lessen and sleutel == 'categorieen' and standaard_categorie() %} data-opleidingen="{{ standaard_categorie() }}"{% endif %}{% if fouten[sleutel] %} aria-invalid="true"{% endif %} aria-describedby="{{ id }}-hulp{% if fouten[sleutel] %} {{ id }}-fout{% endif %}">
+      {% if not meer %}<option value=""{% if not waarden %} selected{% endif %}>Geen</option>{% endif %}
+      {% for wp_id, naam in lijst.items() %}<option value="{{ wp_id }}"{% if wp_id|string in waarden %} selected{% endif %}>{{ naam }}</option>{% endfor %}
+      {% for w in waarden if w.isdigit() and w|int not in lijst %}<option value="{{ w }}" selected>Niet meer op de site (nr. {{ w }})</option>{% endfor %}
+    </select>
+    <p class="ds-field__hint" id="{{ id }}-hulp">{% if meer %}Houd Ctrl of Cmd ingedrukt om er meer te kiezen. {% endif %}De keuzes komen van de site.</p>
+    {% if fouten[sleutel] %}<p class="ds-field__error" id="{{ id }}-fout">{{ fouten[sleutel] }}</p>{% endif %}
+  </div>
+  {% endfor %}
+</fieldset>
+{% endmacro %}

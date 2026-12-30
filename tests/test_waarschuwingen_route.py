@@ -203,7 +203,12 @@ def test_het_veld_en_het_script_staan_op_de_formulieren_zonder_inline_script(wie
         html = wies.get(pad).text
         assert 'role="status" data-waarschuwingen data-url="/activiteiten/waarschuwingen"' in html
         assert '<script src="/static/js/waarschuwing.js" defer></script>' in html
-        assert html.count("<script") == 1  # geen inline script
+        # Alleen `src`-scripts, geen inline script: het formulier van een nieuwe activiteit heeft ook `keuzes.js`.
+        assert (
+            html.count("<script")
+            == html.count("<script src=")
+            == (2 if pad.endswith("nieuw") else 1)
+        )
         assert "onclick" not in html and "oninput" not in html
         voorvoegsel = "nieuw" if pad.endswith("nieuw") else "wijzig"
         assert (

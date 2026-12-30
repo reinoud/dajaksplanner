@@ -28,7 +28,7 @@ from sqlalchemy import select, text
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import OperationalError
 
-from app.domein import accounts, feestdagen, log
+from app.domein import accounts, feestdagen, keuzes, log
 from app.models import Activiteit, Vakantie, VasteActiviteit, VasteActiviteitDatum, db
 from app.planregels import (
     LESSOORTEN,
@@ -47,6 +47,9 @@ VOORUIT_MAANDEN = feestdagen.VOORUIT_MAANDEN
 ACTOR = feestdagen.ACTOR
 # De kolommen van de vaste activiteit die in elk idee worden overgenomen.
 KOPIE = ("naam", "commissie", "soort", "begin", "eind", "variant", "beschrijving", "niveau")
+# De standaardkeuzes voor WordPress (M4-04): alleen een nieuw idee neemt ze over; het herrekenen van een
+# bestaand idee laat ze staan, ook omdat `planner_taken` de organisator van een activiteit niet leest (#48).
+KEUZES = keuzes.KEUZES
 SLEUTEL = 2  # advisory lock van de taak `ideeen` en het slot van web (ADR-007, ADR-016)
 SLOT_WACHTEN = "10s"
 
@@ -161,7 +164,7 @@ def gewenst(va, gegevens, dag, tot):
                         "volgnummer": nummer,
                         "datum": begin,
                         "einddatum": begin + timedelta(va.dagen - 1),
-                        **{k: getattr(va, k) for k in KOPIE},
+                        **{k: getattr(va, k) for k in KOPIE + KEUZES},
                     }
                 )
     return rijen
@@ -240,7 +243,9 @@ def herreken(actor, ids, dag, door_taak=False):
             db.session.delete(a)
             aantallen["verwijderd"] += 1
             continue
-        wijziging = {k: w for k, w in nieuw[sleutel].items() if getattr(a, k) != w}
+        wijziging = {
+            k: w for k, w in nieuw[sleutel].items() if k not in KEUZES and getattr(a, k) != w
+        }
         if door_taak:
             wijziging = {k: w for k, w in wijziging.items() if k in ("datum", "einddatum")}
         if wijziging:

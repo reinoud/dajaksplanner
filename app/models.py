@@ -291,6 +291,11 @@ class VasteActiviteit(db.Model):
     )
     basis_wissel: Mapped[str | None] = mapped_column(String(10))  # zomertijd of wintertijd
     verschil: Mapped[int | None] = mapped_column(SmallInteger)
+    # Standaardkeuzes voor WordPress (M4-04, ADR-016): `wp_id` uit de keuzelijsten, zonder verwijzende sleutel.
+    categorieen: Mapped[list[int]] = mapped_column(ARRAY(BigInteger), server_default="{}")
+    tags: Mapped[list[int]] = mapped_column(ARRAY(BigInteger), server_default="{}")
+    locatie: Mapped[int | None] = mapped_column(BigInteger)
+    organisator: Mapped[int | None] = mapped_column(BigInteger)
 
 
 class VasteActiviteitDatum(db.Model):
@@ -369,6 +374,13 @@ class Activiteit(db.Model):
     wp_id: Mapped[int | None] = mapped_column(BigInteger, unique=True)
     van_site_weg_op: Mapped[date | None] = mapped_column(Date)
     wekelijks: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
+    # De keuzes voor WordPress (M4-04, ADR-012): `wp_id` uit de keuzelijsten, zonder verwijzende sleutel; een
+    # `wp_id` die niet meer in de lijst staat, blijft staan. De organisator is uitgesteld (`deferred`): `planner_taken`
+    # mag hem niet lezen (#48, migratie 0019), en dus laadt niets hem tenzij de code erom vraagt.
+    categorieen: Mapped[list[int]] = mapped_column(ARRAY(BigInteger), server_default="{}")
+    tags: Mapped[list[int]] = mapped_column(ARRAY(BigInteger), server_default="{}")
+    locatie: Mapped[int | None] = mapped_column(BigInteger)
+    organisator: Mapped[int | None] = mapped_column(BigInteger, deferred=True)
 
 
 class Keuze(db.Model):
