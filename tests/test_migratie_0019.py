@@ -72,13 +72,13 @@ def test_de_rechten_op_de_keuzekolommen_per_rol(alembic_config, engine):
 
 
 def test_planner_taken_leest_de_organisator_niet_en_elke_andere_kolom_wel(alembic_config, engine):
-    command.upgrade(alembic_config, "0019")
+    command.upgrade(alembic_config, "head")
 
     with engine.connect() as c:
         kolommen = [k["name"] for k in inspect(c).get_columns("activiteit")]
         assert "organisator" in kolommen
         assert not heeft(c, "planner_taken", "activiteit", "organisator", "SELECT")
-        # Een kolom die later bijkomt, mist het leesrecht tot iemand bewust kiest: deze test valt dan op.
+        # Op `head`: een kolom die later bijkomt en het leesrecht mist, laat deze test falen tot iemand bewust kiest.
         assert [
             k for k in kolommen if not heeft(c, "planner_taken", "activiteit", k, "SELECT")
         ] == ["organisator"]

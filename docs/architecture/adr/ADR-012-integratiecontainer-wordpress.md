@@ -2,7 +2,7 @@
 
 **Status:** Vastgesteld op 2026-12-28 (milestone 3, V3): het eigen image zonder applicatiecode, de **Grenzen** en de **Testopstelling**. Vastgesteld op 2026-12-30 (milestone 4, V1): **Containers en netwerken**, **Aanroepen naar de planner** en **Lezen**. Vastgesteld op 2026-12-30 na de proeven van M4-01: **Concepten** en **Concept dat blijft liggen**. Open: een bekende activiteit die buiten het venster verschuift (#181)
 **Datum:** 2026-12-23
-**Versie:** v1.6.0
+**Versie:** v1.6.1
 **Bron:** afgeleid van botenloodsbeheer ADR-012 v1.14.0; besluiten van de stakeholder van 2026-12-23 en 2026-12-30 (`werk/backlog/milestone-4-wordpress.md` §7, V1 tot en met V10; #164 en #165); proeven van M4-01 (`werk/review/2026-12-30-leon-m4-01-proeven.md`); lessen uit het prototype
 
 ## Context
@@ -38,7 +38,7 @@ De invoer van `PUT /site/activiteiten`:
 |------|------|
 | `van`, `tot` | Datum `JJJJ-MM-DD`; `van` niet na `tot` |
 | `activiteiten` | Lijst van 0 tot en met 2000 activiteiten (zie **Grens van de lezing**) |
-| activiteit | `wp_id` (geheel getal vanaf 1, uniek in de aanroep), `titel` (platte tekst, 1 tot 100 tekens), `niveau` (0 tot 3), `start` en `eind` (`JJJJ-MM-DDTHH:MM`, lokale tijd Europe/Amsterdam, jaar 2000 tot en met 2100, eind niet vóór start), `hele_dag` (boolean), `beschrijving` (platte tekst, hooguit 2000 tekens), `locatie` en `organisator` (`wp_id` of `null`), `categorieen` en `tags` (lijsten van `wp_id`), `link` (begint met `https://`, hooguit 500 tekens, of `null`) |
+| activiteit | `wp_id` (geheel getal vanaf 1, uniek in de aanroep), `titel` (platte tekst, 1 tot 100 tekens), `niveau` (0 tot 3), `start` en `eind` (`JJJJ-MM-DDTHH:MM`, lokale tijd Europe/Amsterdam, jaar 2000 tot en met 2100, eind niet vóór start), `hele_dag` (boolean), `beschrijving` (platte tekst, hooguit 2000 tekens), `locatie` en `organisator` (`wp_id` of `null`), `categorieen` en `tags` (lijsten van `wp_id`, elk hooguit 1000; een langere lijst maakt de activiteit ongeldig), `link` (begint met `https://`, hooguit 500 tekens, of `null`) |
 | `keuzelijsten` | `{"categorieen", "tags", "locaties", "organisatoren"}`, elk `[{"wp_id", "naam"}]` met hooguit 1000 keuzes (`MAX_KEUZES`, gelijk in API en container), `wp_id` uniek per lijst, naam platte tekst van 1 tot 100 tekens |
 
 De container decodeert HTML, haalt de kano-tekens uit de titel en kort titel en beschrijving in tot de grens. Een link die niet met `https://` begint of langer is dan 500 tekens, stuurt hij als `null`. Een activiteit met een ongeldige vorm telt als ongeldig en de rest gaat door; heeft ze een geldig `wp_id`, dan telt ze niet als verdwenen. Een begindatum buiten het venster `van` tot en met `tot` telt ook als ongeldig, zodat een nieuwe activiteit buiten het venster niet buiten de vergelijking en de opschoning blijft (herstel AEG-01, M4-02). De grens van 2000 tot en met 2100 geldt alleen voor `start` en `eind` van een activiteit; `van` en `tot` hebben alleen de vorm `JJJJ-MM-DD`. Een ongeldige vorm van het geheel of van een keuzelijst geeft 422, en een keuzelijst met meer dan 1000 keuzes ook. Komen er meer dan 1000 keuzes van de site, dan meldt de container `site_onleesbaar` en stuurt hij niets.
@@ -152,3 +152,4 @@ Faalt een proef, dan wijzigt alleen het deel Concepten (V1). Daarna volgt alleen
 | v1.6.0 | 2026-12-30 | Een begindatum buiten het venster telt als ongeldig (herstel AEG-01, M4-02); een bekende activiteit die buiten het venster verschuift is open (#181) |
 | v1.6.0 | 2026-12-30 | Tabel met redenen van een mislukte lezing per antwoord van de site (zoals gebouwd in M4-03) |
 | v1.6.0 | 2026-12-30 | Grens van de lezing: 2000 activiteiten, body als UTF-8, de container meldt een body boven 2 MiB als `site_onleesbaar`, 413 als vangnet (besluit foundation, #180); open meetpunt vervalt |
+| v1.6.1 | 2026-12-30 | Hooguit 1000 `wp_id` in `categorieen` en `tags` per activiteit, gelijk aan `MAX_KEUZES` (advies aegis M4-04, gebouwd met #180) |

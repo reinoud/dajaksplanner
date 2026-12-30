@@ -118,6 +118,19 @@ def instelling(bron_url, api_url, tokenbestand, **extra):
 # Lezen: categorieën, ontdubbeling, pagina's (criterium 2)
 
 
+def test_een_losse_surrogaat_in_een_titel_gaat_als_escape_mee_en_stopt_de_lezing_niet(
+    nep, tokenbestand
+):
+    planner = nep(planner_antwoord)
+    server = nep(bron({"festival": [evenement(101, "Feest \ud800"), evenement(102)]}))
+
+    hoofd.lees_en_stuur(instelling(server.url, planner.url, tokenbestand), VANDAAG)
+
+    (verzoek,) = planner.verzoeken
+    assert verzoek.pad == "/api/v1/bronnen/evenementen"
+    assert b"\\ud800" in verzoek.body
+
+
 def test_een_evenement_in_twee_categorieen_gaat_een_keer_mee(nep):
     dubbel = evenement(101, "Testfeest")
     server = nep(

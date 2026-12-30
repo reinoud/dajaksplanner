@@ -21,11 +21,8 @@ from app.domein.vaste_gegevens import JAAR_TOT, JAAR_VAN
 from app.models import Activiteit, Keuze, Leesverzoek, db
 
 TAAK = "lezen_wordpress"
-# Tijdelijk, tot foundation het getal in ADR-012 vastlegt (F3): zoveel activiteiten met een beschrijving van 2000
-# tekens, een titel van 100 en een link van 500 tekens, alle als \uXXXX geschreven (de ergste vorm van
-# `json.dumps`), passen onder 2 MiB. Met gewone letters passen er 726 (gemeten in M4-02). Een body boven 2 MiB
-# geeft 413, ook als hij minder activiteiten heeft.
-MAX_ACTIVITEITEN = 131
+# De grens van de body (2 MiB) en van het aantal activiteiten: ADR-012, Grens van de lezing.
+MAX_ACTIVITEITEN = 2000  # gelijk aan de container (ADR-012, Grens van de lezing)
 MAX_KEUZES = 1000  # per keuzelijst; een insert met meer rijen kan de grens van de database halen
 SLEUTEL_LEZEN = 3  # advisory lock; 1 is de opschoning en 2 de ideeën (app/taken.py)
 CLUBTOCHTEN = "clubtochten"
@@ -123,7 +120,8 @@ def _activiteit(rij, categorieen):
     if not all(rij[k] is None or _wp_id(rij[k]) for k in ("locatie", "organisator")):
         return None
     if not all(
-        isinstance(rij[k], list) and all(map(_wp_id, rij[k])) for k in ("categorieen", "tags")
+        isinstance(rij[k], list) and len(rij[k]) <= MAX_KEUZES and all(map(_wp_id, rij[k]))
+        for k in ("categorieen", "tags")
     ):
         return None
     link = rij[

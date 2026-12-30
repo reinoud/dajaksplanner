@@ -591,9 +591,9 @@ def test_een_body_van_precies_2_mib_met_lengte_wordt_gelezen(api):
     assert roep(api, PAD, token=token(api), methode="PUT", data=body).status_code == 200
 
 
-def test_de_ergste_body_met_het_maximum_aantal_activiteiten_past_onder_2_mib(api):
-    """Het tijdelijke maximum (F3), zoals gemeten: titel, beschrijving en link vol en alles als \\uXXXX (6 bytes
-    per teken), met keuzelijsten van 120 keuzes van 30 tekens. Eén activiteit meer past niet."""
+def test_de_ergste_body_met_het_maximum_aantal_activiteiten_is_te_groot_en_geeft_413(api):
+    """De 413 is het vangnet voor de grootte (ADR-012, Grens van de lezing): het maximum van 2000 activiteiten
+    past niet onder 2 MiB als titel, beschrijving en link vol zijn en elk teken 2 bytes kost (UTF-8)."""
 
     def vol(n):
         return act(
@@ -618,14 +618,43 @@ def test_de_ergste_body_met_het_maximum_aantal_activiteiten_past_onder_2_mib(api
     }
 
     def body(n):
-        return body_van([vol(i) for i in range(n)], keuzelijsten=groot)
+        return utf8(body_van([vol(i) for i in range(n)], keuzelijsten=groot))
 
-    assert "\\u00e9" in body(1)
-    assert len(body(site.MAX_ACTIVITEITEN)) < MAX_BODY <= len(body(site.MAX_ACTIVITEITEN + 1))
+    assert len(body(site.MAX_ACTIVITEITEN)) > MAX_BODY > len(body(1))
 
     antwoord = roep(api, PAD, token=token(api), methode="PUT", data=body(site.MAX_ACTIVITEITEN))
 
-    assert tellers(antwoord) == (site.MAX_ACTIVITEITEN, site.MAX_ACTIVITEITEN, 0, 0, 0, 0)
+    assert antwoord.status_code == 413
+    assert (activiteiten(api), runs(api)) == ([], [])
+
+
+def utf8(tekst_json):
+    """De body zoals de container hem schrijft: `json.dumps(..., ensure_ascii=False)` als UTF-8."""
+    return json.dumps(json.loads(tekst_json), ensure_ascii=False).encode()
+
+
+def test_een_utf8_body_met_letters_buiten_ascii_wordt_gelezen_en_bewaard(api):
+    rij = act(1, titel="Café à la crème \U0001f6f6", beschrijving="Zoë, naïef en één dag")
+    data = utf8(body_van([rij]))
+
+    assert b"\\u" not in data and "é".encode() in data
+    antwoord = roep(api, PAD, token=token(api), methode="PUT", data=data)
+
+    assert tellers(antwoord)[:2] == (1, 1)
+    assert [a["naam"] for a in activiteiten(api)] == ["Café à la crème \U0001f6f6"]
+
+
+@pytest.mark.parametrize("veld", ["categorieen", "tags"])
+def test_een_lijst_van_meer_dan_het_maximum_aantal_keuzes_maakt_de_activiteit_ongeldig(api, veld):
+    ids = list(range(1, site.MAX_KEUZES + 1))
+
+    antwoord = zet(api, [act(1, **{veld: ids}), act(2, **{veld: ids + [site.MAX_KEUZES + 1]})])
+
+    assert tellers(antwoord)[:2] == (
+        2,
+        1,
+    )  # ontvangen, nieuw: precies het maximum mag, één meer niet
+    assert [a["wp_id"] for a in activiteiten(api)] == [1]
 
 
 def test_precies_het_maximum_aantal_activiteiten_mag_en_een_meer_niet(api):
