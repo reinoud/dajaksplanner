@@ -245,6 +245,26 @@ def test_een_ongeldige_rij_telt_als_ongeldig_en_de_rest_gaat_door(api, slecht):
     assert [r[0] for r in rijen(api)] == ["Proefvakantie", "Testvakantie"]
 
 
+# Het venster van het schooljaar: `van` vanaf 1 juli, `tot` tot en met 30 september (#118)
+
+VENSTER = [
+    pytest.param(rij(van="2026-07-01", tot="2026-07-10"), 1, id="van op de eerste dag"),
+    pytest.param(rij(van="2026-06-30", tot="2026-07-10"), 0, id="van een dag te vroeg"),
+    pytest.param(rij(van="2027-09-01", tot="2027-09-30"), 1, id="tot op de laatste dag"),
+    pytest.param(rij(van="2027-09-01", tot="2027-10-01"), 0, id="tot een dag te laat"),
+]
+
+
+@pytest.mark.parametrize(("slecht_of_goed", "nieuw"), VENSTER)
+def test_een_vakantie_telt_alleen_binnen_het_venster_van_haar_schooljaar(
+    api, slecht_of_goed, nieuw
+):
+    antwoord = zet(api, [slecht_of_goed, rij("Proefvakantie", "2026-12-19", "2027-01-03")])
+
+    assert tellers(antwoord) == (2, 1 + nieuw, 0, 0, 1 - nieuw)
+    assert len(rijen(api)) == 1 + nieuw
+
+
 def test_een_naam_van_precies_100_tekens_en_met_witruimte_eromheen_is_geldig_en_wordt_gestript(api):
     antwoord = zet(api, [rij(naam="  " + "x" * 100 + " \t")])
 
@@ -321,7 +341,7 @@ def test_een_ongeldige_vorm_geeft_422_zonder_wijziging(api, body):
 @pytest.mark.parametrize(
     "schooljaar",
     ["2026-2028", "2026-2026", "2027-2026", "26-27", "2026-2027 ", " 2026-2027", "2026/2027",
-     "\uff12\uff10\uff12\uff16-\uff12\uff10\uff12\uff17", "2026-20277", ""],
+     "\uff12\uff10\uff12\uff16-\uff12\uff10\uff12\uff17", "2026-20277", "", "0000-0001"],
 )  # fmt: skip
 def test_een_ongeldig_schooljaar_geeft_422(api, schooljaar):
     assert zet(api, [rij()], schooljaar=schooljaar).status_code == 422

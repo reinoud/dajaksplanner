@@ -48,8 +48,9 @@ paths:
         invoerde, wijzigde of verwijderde, laat hij ongemoeid. Hij verwijdert niets. Een rij zonder verschil
         telt als overgeslagen. De sleutel van een vakantie is het schooljaar plus de naam in kleine letters.
         Een rij met een ongeldige vorm, een datum in een andere vorm dan JJJJ-MM-DD, `van` na `tot`, een lege
-        naam, een naam van meer dan 100 tekens of een sleutel die al eerder in de aanroep stond, telt als
-        ongeldig; de andere rijen gaan door. Het resultaat staat als run in `taakrun` (taak `lezen_rijksoverheid`),
+        naam, een naam van meer dan 100 tekens, een vakantie buiten het venster van haar schooljaar (`van` voor 1 juli van
+        het eerste jaar of `tot` na 30 september van het tweede jaar) of een sleutel die al eerder in de aanroep
+        stond, telt als ongeldig; de andere rijen gaan door. Het resultaat staat als run in `taakrun` (taak `lezen_rijksoverheid`),
         niet als logregel per rij. Een body zonder lengte (chunked) van 2 MiB of meer geeft 413.
       security:
         - robottoken: []

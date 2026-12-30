@@ -25,7 +25,7 @@ De uitrol op de server (het netwerk `koppeling`, het entrypoint `intern` van Tra
 
 De import voegt toe en werkt bij, en verwijdert niets. Een vakantie die de rijksoverheid later intrekt, blijft staan tot een bewerker haar verwijdert. De sleutel van een vakantie is het schooljaar plus de naam in kleine letters; krijgt een vakantie een andere naam, dan komt er een nieuwe rij naast de oude.
 
-De API controleert wat binnenkomt: de vorm, `van` niet na `tot`, een naam van 1 tot 100 tekens zonder besturingstekens, hooguit 100 vakanties per aanroep. Een ongeldige rij telt als ongeldig en de rest gaat door. Een naam is platte tekst; de pagina's coderen hem bij het tonen. Het resultaat staat als aantallen (ontvangen, nieuw, bijgewerkt, overgeslagen, ongeldig) in `taakrun`, per aanroep één run, niet als logregel per rij. Een rij zonder verschil telt als overgeslagen.
+De API controleert wat binnenkomt: de vorm, `van` niet na `tot`, een naam van 1 tot 100 tekens zonder besturingstekens, hooguit 100 vakanties per aanroep, en een vakantie binnen het venster van haar schooljaar (`van` vanaf 1 juli van het eerste jaar, `tot` tot en met 30 september van het tweede jaar). Een ongeldige rij telt als ongeldig en de rest gaat door. Een naam is platte tekst; de pagina's coderen hem bij het tonen. Het resultaat staat als aantallen (ontvangen, nieuw, bijgewerkt, overgeslagen, ongeldig) in `taakrun`, per aanroep één run, niet als logregel per rij. Een rij zonder verschil telt als overgeslagen.
 
 ## Instellingen
 

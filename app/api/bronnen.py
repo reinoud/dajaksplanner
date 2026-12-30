@@ -71,6 +71,10 @@ def _vakantie(rij, schooljaar):
     gelezen = _periode(rij, {"naam", "van", "tot"})
     if gelezen is None:
         return None
+    # Venster van het schooljaar (ADR-017): `van` vanaf 1 juli, `tot` tot en met 30 september.
+    begin = int(schooljaar[:4])
+    if gelezen[1] < date(begin, 7, 1) or gelezen[2] > date(begin + 1, 9, 30):
+        return None
     sleutel = (
         f"{schooljaar}:{gelezen[0].lower()}"  # ADR-017: schooljaar plus naam in kleine letters
     )
@@ -128,6 +132,7 @@ def vakanties_importeren():
         not isinstance(schooljaar, str)
         or not SCHOOLJAAR.fullmatch(schooljaar)
         or int(schooljaar[5:]) != int(schooljaar[:4]) + 1
+        or int(schooljaar[:4]) < 1  # date() kent geen jaar 0
         or not isinstance(lijst, list)
         or not 1 <= len(lijst) <= MAX_VAKANTIES
     ):
