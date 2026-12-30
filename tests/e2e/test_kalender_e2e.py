@@ -68,7 +68,7 @@ def test_wies_plant_een_activiteit_en_kees_leest_alleen(live, page, browser):
     expect(wies.get_by_text("De activiteit is terug op idee.")).to_be_visible()
 
     # Wijzigen en verwijderen van de cursus (een eigen activiteit met status idee).
-    wies.get_by_label("Niveau", exact=True).fill("Beginners")
+    wies.get_by_label("Niveau", exact=True).select_option("2")
     wies.get_by_role("button", name="Opslaan").click()
     expect(wies.get_by_text("De activiteit is opgeslagen.")).to_be_visible()
     wies.locator("summary", has_text="Verwijderen").click()

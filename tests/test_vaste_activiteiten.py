@@ -123,7 +123,7 @@ def va(id_=1, **kw):
         "id": id_, "soort": "overig", "vorm": "maanddag", "dagen": 1, "overslaan": False,
         "variant": None, "maand": None, "weekdag": None, "n": None, "aantal": None, "stap": None,
         "basis_id": None, "basis_wissel": None, "verschil": None, "begin": None, "eind": None, "naam": f"va{id_}",
-        "commissie": "c", "beschrijving": "", "niveau": "",
+        "commissie": "c", "beschrijving": "", "niveau": 0,
     }  # fmt: skip
     return SimpleNamespace(**{**gegevens, **kw})
 
@@ -302,6 +302,14 @@ def test_wies_voegt_een_vaste_activiteit_toe_met_een_logregel_en_de_ideeen(web_r
     (regel,) = regels(web_rol, "idee.aangevuld")
     assert regel.gegevens == {"toegevoegd": 2, "bijgewerkt": 0, "verwijderd": 0}
     assert "Proefles vlakwater" in wies.get("/vaste-activiteiten").text
+
+
+def test_het_niveau_van_een_vaste_activiteit_gaat_als_getal_naar_elk_idee(web_rol, wies):
+    va_id = maak(wies, niveau="2")
+
+    assert va_rij(web_rol, va_id).niveau == 2
+    assert {a.niveau for a in rijen(web_rol, Activiteit)} == {2}
+    assert "Niveau" in wies.get(f"/vaste-activiteiten/{va_id}").text
 
 
 def test_wijzigen_logt_oud_en_nieuw_en_zonder_wijziging_geen_logregel(web_rol, wies):
@@ -641,7 +649,8 @@ def test_kees_krijgt_403_op_elke_route_van_de_vaste_activiteiten(web_rol, wies, 
         ({"begin": "12:00", "eind": "10:00"}, "eind", "niet na het begin"),
         ({"begin": "25:00", "eind": "26:00"}, "begin", "uu:mm"),
         ({"beschrijving": "x" * 2001}, "beschrijving", "hooguit 2000"),
-        ({"niveau": "x" * 101}, "niveau", "hooguit 100"),
+        ({"niveau": "4"}, "niveau", "Kies een van de mogelijkheden."),
+        ({"niveau": "x"}, "niveau", "Kies een van de mogelijkheden."),
         ({"maand": ""}, "maand", "Vul dit veld in voor de vorm maanddag."),
         ({"maand": "13"}, "maand", "Kies een van de mogelijkheden."),
         ({"weekdag": ""}, "weekdag", "Vul dit veld in voor de vorm maanddag."),

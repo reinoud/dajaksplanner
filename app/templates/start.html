@@ -16,7 +16,7 @@
         <span class="pl-kal__dag">{{ a.datum | dag }}</span>
         <a class="pl-kal__naam" href="{{ url_for('planning.activiteit', activiteit_id=a.id) }}">{{ a.naam }}</a>
         <span class="pl-status pl-status--idee">Idee</span>
-        <span class="pl-kal__tijd">{{ a.commissie }}</span>
+        <span class="pl-kal__tijd">{{ a.commissie or 'van de site' }}</span>
       </li>
       {% endfor %}
     </ul>

@@ -503,10 +503,9 @@ def test_een_onbekende_bron_geeft_403_voor_elk_geldig_token(api):
 
     for rechten in (("site:importeren",), (RECHT,)):
         waarde = maak_token(api, f"token-{len(rechten[0])}", rechten=rechten)
-        for bron in ("wordpress", "onbekend"):
-            pad = f"/api/v1/bronnen/{bron}/lezen-mislukt"
-            antwoord = roep(api, pad, token=waarde, methode="POST", data=body)
-            assert antwoord.status_code == 403, (rechten, bron)
+        pad = "/api/v1/bronnen/onbekend/lezen-mislukt"
+        antwoord = roep(api, pad, token=waarde, methode="POST", data=body)
+        assert antwoord.status_code == 403, rechten
     assert runs(api) == []
 
 

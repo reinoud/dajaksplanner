@@ -44,6 +44,7 @@ def laad_context(van, tot):
         select(Activiteit).where(
             Activiteit.datum <= tot + RUIMTE,
             Activiteit.einddatum >= van - RUIMTE,
+            Activiteit.wekelijks.is_(False),  # een wekelijkse tocht van de site telt niet (ADR-012)
             Activiteit.niet_dit_jaar_op.is_(
                 None
             ),  # dit jaar niet: weg uit kalender en buren (M3-07)

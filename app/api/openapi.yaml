@@ -120,13 +120,100 @@ paths:
           $ref: "#/components/responses/OngeldigeInvoer"
         "429":
           $ref: "#/components/responses/TeVaak"
+  /site/leesverzoek:
+    get:
+      operationId: leesverzoek
+      summary: Haalt het leesverzoek van een beheerder op
+      description: >-
+        Vraagt het recht `site:importeren`. Een beheerder vraagt een lezing van dajaks.nl aan; deze aanroep haalt
+        dat verzoek op en verwijdert het in dezelfde handeling (`DELETE ... RETURNING`). De integratiecontainer
+        roept hem elke minuut aan en leest de site bij `true`. Een tweede aanroep geeft `false`, tot er een nieuw
+        verzoek is.
+      security:
+        - robottoken: []
+      responses:
+        "200":
+          description: Of er een verzoek was.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Leesverzoek"
+        "401":
+          $ref: "#/components/responses/NietGeautoriseerd"
+        "403":
+          $ref: "#/components/responses/Verboden"
+        "404":
+          $ref: "#/components/responses/NietGevonden"
+        "413":
+          $ref: "#/components/responses/TeGroot"
+        "429":
+          $ref: "#/components/responses/TeVaak"
+  /site/activiteiten:
+    put:
+      operationId: siteActiviteitenLezen
+      summary: Neemt de gepubliceerde evenementen van dajaks.nl over
+      description: >-
+        Vraagt het recht `site:importeren`. WordPress is leidend. De activiteiten gelden voor het venster `van`
+        tot en met `tot` (de begindatum van de activiteit). Een bekend `wp_id` wordt bijgewerkt (naam, datum,
+        tijden, beschrijving, niveau en of het een wekelijkse tocht is) en krijgt status `op_de_site`; was de
+        status `concept`, dan telt dat als `gepubliceerd`. Een onbekend `wp_id` wordt een nieuwe activiteit met
+        status `op_de_site`, soort `overig` en een lege commissie (de planner toont "van de site"). Alleen de
+        categorie `clubtochten` (naam in kleine letters, via de keuzelijst van dezelfde aanroep) maakt een
+        activiteit wekelijks: kalender, dashboard en waarschuwingen slaan haar over. Een bekende activiteit met
+        een begindatum in het venster die niet in de aanroep staat (ook niet als ongeldige activiteit met een
+        geldig `wp_id`), krijgt `van_site_weg_op` met de datum van vandaag; ze blijft bestaan en wordt weer gewoon
+        zodra de site haar opnieuw geeft. Ontvangt de API minder dan de helft van de bekende activiteiten in het
+        venster, dan verandert er niets: 409 en een mislukte run met reden `veiligheidsgrens`. Een lezing die al
+        loopt, geeft ook 409 (zonder run). De vier keuzelijsten worden in dezelfde transactie vervangen door wat
+        de aanroep geeft. Categorieën, tags, locatie, organisator en link worden gecontroleerd en nog niet bewaard.
+        Een activiteit met een ongeldige vorm, een `wp_id` buiten 1 tot 2^63 - 1, een tweede met hetzelfde `wp_id`,
+        een titel van 0 of meer dan 100 tekens, een niveau buiten 0 tot 3, een tijdstip dat geen geldig
+        `JJJJ-MM-DDTHH:MM` is (jaar 0001 tot en met 9999, uur 00 tot 23) of een eind voor de start, telt als
+        ongeldig; de andere gaan door. Het resultaat staat als run in `taakrun` (taak `lezen_wordpress`), niet
+        als logregel per rij. Het aantal activiteiten is tijdelijk begrensd (zie `maxItems`); een body boven 2 MiB
+        (zonder lengte, chunked: vanaf 2 MiB) geeft 413.
+      security:
+        - robottoken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SiteActiviteiten"
+      responses:
+        "200":
+          description: De lezing is verwerkt.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SiteAantallen"
+        "401":
+          $ref: "#/components/responses/NietGeautoriseerd"
+        "403":
+          $ref: "#/components/responses/Verboden"
+        "404":
+          $ref: "#/components/responses/NietGevonden"
+        "409":
+          description: >-
+            De veiligheidsgrens (minder dan de helft van de bekende activiteiten in het venster) of een lopende
+            lezing. Er is niets veranderd.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Fout"
+        "413":
+          $ref: "#/components/responses/TeGroot"
+        "422":
+          $ref: "#/components/responses/OngeldigeInvoer"
+        "429":
+          $ref: "#/components/responses/TeVaak"
   /bronnen/{bron}/lezen-mislukt:
     post:
       operationId: lezenMislukt
       summary: Meldt dat de lezing van een bron mislukte
       description: >-
         Vraagt het recht van de bron (`rijksoverheid`: `vakanties:importeren`, `uitdordrecht`:
-        `evenementen:importeren`). Legt een run met status
+        `evenementen:importeren`, `wordpress`: `site:importeren`). Legt een run met status
         `mislukt` en de reden vast in `taakrun`; `/status` toont hem. De reden is er een uit de vaste lijst
         van ADR-012. Een onbekende bron of reden geeft 422; een onbekende bron geeft dat voor elk geldig token.
       security:
@@ -137,7 +224,7 @@ paths:
           required: true
           schema:
             type: string
-            enum: [rijksoverheid, uitdordrecht]
+            enum: [rijksoverheid, uitdordrecht, wordpress]
       requestBody:
         required: true
         content:
@@ -252,6 +339,149 @@ components:
                 type: string
                 format: date
                 description: Inclusief.
+    Leesverzoek:
+      type: object
+      additionalProperties: false
+      required: [aangevraagd]
+      properties:
+        aangevraagd:
+          type: boolean
+    KeuzeUitSite:
+      type: object
+      additionalProperties: false
+      required: [wp_id, naam]
+      properties:
+        wp_id:
+          $ref: "#/components/schemas/WpId"
+        naam:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: Platte tekst; de pagina's coderen hem bij het tonen.
+    WpId:
+      type: integer
+      minimum: 1
+      maximum: 9223372036854775807
+      description: Het id van WordPress.
+    SiteActiviteiten:
+      type: object
+      additionalProperties: false
+      required: [van, tot, activiteiten, keuzelijsten]
+      properties:
+        van:
+          type: string
+          format: date
+        tot:
+          type: string
+          format: date
+          description: Inclusief; `van` ligt niet na `tot`.
+        activiteiten:
+          type: array
+          minItems: 0
+          maxItems: 131
+          description: >-
+            Tijdelijk maximum (F3, ADR-012): zoveel passen er onder 2 MiB als alle tekst als `\uXXXX` is geschreven.
+          items:
+            $ref: "#/components/schemas/SiteActiviteit"
+        keuzelijsten:
+          type: object
+          additionalProperties: false
+          required: [categorieen, tags, locaties, organisatoren]
+          properties:
+            categorieen:
+              type: array
+              maxItems: 1000
+              items:
+                $ref: "#/components/schemas/KeuzeUitSite"
+            tags:
+              type: array
+              maxItems: 1000
+              items:
+                $ref: "#/components/schemas/KeuzeUitSite"
+            locaties:
+              type: array
+              maxItems: 1000
+              items:
+                $ref: "#/components/schemas/KeuzeUitSite"
+            organisatoren:
+              type: array
+              maxItems: 1000
+              items:
+                $ref: "#/components/schemas/KeuzeUitSite"
+    SiteActiviteit:
+      type: object
+      additionalProperties: false
+      required: [wp_id, titel, niveau, start, eind, hele_dag, beschrijving, locatie, organisator, categorieen, tags, link]
+      properties:
+        wp_id:
+          $ref: "#/components/schemas/WpId"
+        titel:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: Platte tekst, zonder de kano-tekens.
+        niveau:
+          type: integer
+          minimum: 0
+          maximum: 3
+        start:
+          type: string
+          pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}$"
+          description: Lokale tijd Europe/Amsterdam, `JJJJ-MM-DDTHH:MM`.
+        eind:
+          type: string
+          pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}$"
+          description: Niet vóór `start`.
+        hele_dag:
+          type: boolean
+          description: Bij `true` bewaart de planner geen begin- en eindtijd.
+        beschrijving:
+          type: string
+          maxLength: 2000
+          description: Platte tekst.
+        locatie:
+          oneOf:
+            - $ref: "#/components/schemas/WpId"
+            - type: "null"
+        organisator:
+          oneOf:
+            - $ref: "#/components/schemas/WpId"
+            - type: "null"
+        categorieen:
+          type: array
+          items:
+            $ref: "#/components/schemas/WpId"
+        tags:
+          type: array
+          items:
+            $ref: "#/components/schemas/WpId"
+        link:
+          oneOf:
+            - type: string
+              pattern: "^https://"
+              maxLength: 500
+            - type: "null"
+          description: Begint met `https://`. De planner bewaart hem nog niet.
+    SiteAantallen:
+      type: object
+      additionalProperties: false
+      required: [ontvangen, nieuw, bijgewerkt, gepubliceerd, verdwenen, ongeldig]
+      properties:
+        ontvangen:
+          type: integer
+        nieuw:
+          type: integer
+        bijgewerkt:
+          type: integer
+          description: Bekende activiteiten waarvan iets veranderde, of die weer op de site staan.
+        gepubliceerd:
+          type: integer
+          description: Bekende activiteiten die van `concept` naar `op_de_site` gingen.
+        verdwenen:
+          type: integer
+          description: Bekende activiteiten in het venster die de site niet meer gaf.
+        ongeldig:
+          type: integer
     Aantallen:
       type: object
       additionalProperties: false
@@ -313,7 +543,9 @@ components:
           schema:
             $ref: "#/components/schemas/Fout"
     TeGroot:
-      description: De body is groter dan 2 MB. Traefik weigert een body vanaf 3 MB zelf, met platte tekst.
+      description: >-
+        De body is groter dan 2 MiB (2097152 bytes, `MAX_BODY`); een body zonder lengte (chunked) vanaf 2 MiB. Traefik weigert een body vanaf 3 MiB zelf, met platte
+        tekst.
       content:
         application/json:
           schema:
@@ -321,7 +553,8 @@ components:
     OngeldigeInvoer:
       description: >-
         De vorm klopt niet: geen JSON-object met precies de verwachte velden, een ongeldig schooljaar, geen of meer
-        dan 100 vakanties, een onbekende bron of een reden buiten de lijst. De reden staat niet in het antwoord.
+        dan 100 vakanties, een onbekende bron of een reden buiten de lijst, bij de site een ongeldig venster, te
+        veel activiteiten of een ongeldige keuzelijst. De reden staat niet in het antwoord.
       content:
         application/json:
           schema:
