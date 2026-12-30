@@ -18,9 +18,7 @@ from integratie.rijksoverheid import AMSTERDAM, Mislukt
 from integratie.uitdordrecht import MAX_NAAM, PER_PAGINA, VOORUIT
 from integratie.verkeer import Onbereikbaar, TeGroot, vraag
 
-MAX_ACTIVITEITEN = (
-    1000  # tijdelijk; foundation legt het getal vast na de meting van M4-02 (ADR-012, F3)
-)
+MAX_ACTIVITEITEN = 1000  # tijdelijk; het getal volgt van foundation (ADR-012, F3)
 MAX_BESCHRIJVING = 2000
 MAX_KEUZES = 1000  # per keuzelijst, de grens van de API
 MAX_LINK = 500
