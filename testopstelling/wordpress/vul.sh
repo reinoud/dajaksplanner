@@ -11,9 +11,18 @@ if ! wp core is-installed 2>/dev/null; then
 fi
 wp option update timezone_string Europe/Amsterdam >/dev/null
 wp rewrite structure '/%postname%/' >/dev/null  # /wp-json/ vraagt mooie permalinks
-if [ "$(wp plugin get the-events-calendar --field=version 2>/dev/null || true)" != "$TEC_VERSIE" ]; then
+if [ "$(wp plugin list --name=the-events-calendar --field=version --skip-plugins 2>/dev/null || true)" != "$TEC_VERSIE" ]; then
   wp plugin install the-events-calendar --version="$TEC_VERSIE" --force
 fi
 wp plugin verify-checksums the-events-calendar  # dezelfde bestanden als op wordpress.org
 wp plugin activate the-events-calendar
+# Applicatiewachtwoorden vragen https, behalve in een lokale omgeving (alleen 127.0.0.1)
+wp config set WP_ENVIRONMENT_TYPE local --type=constant >/dev/null
+# Accounts voor de proeven van ADR-012: het robotaccount van de container (Medewerker) en een redacteur (P4).
+# Het applicatiewachtwoord maakt proef.py zelf aan en ruimt het op.
+for gebruiker in planner-test:contributor redacteur-test:editor; do
+  wp user get "${gebruiker%%:*}" >/dev/null 2>&1 ||
+    wp user create "${gebruiker%%:*}" "${gebruiker%%:*}@example.invalid" --role="${gebruiker##*:}" --porcelain >/dev/null
+done
 wp eval-file /vul/evenementen.php
+wp eval-file /vul/keuzes.php

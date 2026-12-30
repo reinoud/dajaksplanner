@@ -46,6 +46,7 @@ services:
       - wp:/var/www/html
       - ./vul.sh:/vul/vul.sh:ro
       - ./evenementen.php:/vul/evenementen.php:ro
+      - ./keuzes.php:/vul/keuzes.php:ro
     depends_on:
       wordpress: {condition: service_started}
 

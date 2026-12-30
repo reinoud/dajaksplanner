@@ -23,6 +23,32 @@ De API staat daarna op `http://127.0.0.1:8090/wp-json/tribe/events/v1/events`.
 
 `braderie-en-jaarmarkt` bestaat en is leeg: een categorie zonder evenementen is geen storing.
 
+## Accounts en keuzes voor de proeven van ADR-012
+
+`start.sh` maakt ook twee accounts, een categorie, een tag, een locatie en een organisator aan, allemaal verzonnen.
+`WP_ENVIRONMENT_TYPE` staat op `local`; zonder dat weigert WordPress applicatiewachtwoorden over http.
+
+| Wat | Waarde |
+|-----|--------|
+| `planner-test` | rol Medewerker (contributor): het robotaccount van de container |
+| `redacteur-test` | rol Redacteur (editor): publiceert in proef P4 |
+| Categorie, tag | `testcategorie`, `testtag` |
+| Locatie, organisator | "Testlocatie", "Testorganisator A" |
+
+Het applicatiewachtwoord van `planner-test` bestaat alleen tijdens een proef: `proef.py` maakt het aan, houdt het in
+het geheugen en verwijdert het aan het eind. Het staat nergens op schijf of in de uitvoer.
+
+## De proeven draaien
+
+```bash
+uv run python testopstelling/wordpress/proef.py
+```
+
+Het script draait P1 tot en met P4 uit ADR-012 tegen `http://127.0.0.1:8090` (of `TESTWP_POORT`) en meldt per proef
+GESLAAGD of MISLUKT met de reden; de exitcode is 0 als alle vier slagen. Het ruimt zijn proefconcepten aan het eind op
+met wp-cli, zodat een tweede run schoon begint. Draai het opnieuw bij een nieuwe versie van The Events Calendar
+(`TEC_VERSIE` in `compose.yml`, daarna `down -v` en `start.sh`).
+
 ## Lezen met de integratiecode
 
 ```bash
