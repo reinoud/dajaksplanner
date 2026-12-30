@@ -58,6 +58,7 @@ WEEKDAGEN = {
 }
 NUMMERS = {"1": "eerste", "2": "tweede", "3": "derde", "4": "vierde", "-1": "laatste"}
 VARIANT_LABELS = {v: v.capitalize() for v in VARIANTEN}
+NIVEAUS = {"0": "0 (geen kano-teken)", "1": "1", "2": "2", "3": "3"}  # ADR-012, ADR-016
 MAX_DAGEN, MAX_REEKS, MAX_VERSCHIL, MAX_DATUMS = 60, 26, 366, 50
 LESSOORTEN = ideeen.LESSOORTEN
 PARAMETERS = ("maand", "weekdag", "n", "aantal", "stap", "basis_id", "basis_wissel", "verschil")
@@ -95,7 +96,7 @@ VELDEN = (
     Veld("begin", "Begintijd", "time", hulp="Laat begin en eind leeg voor een hele dag."),
     Veld("eind", "Eindtijd", "time", hulp="Bij meer dagen: de tijd op de laatste dag."),
     Veld("beschrijving", "Beschrijving", "textarea"),
-    Veld("niveau", "Niveau", "text", hulp="Bijvoorbeeld beginners; mag leeg."),
+    Veld("niveau", "Niveau", "select", NIVEAUS, hulp="Het aantal kano-tekens op de site; 0 is geen teken."),
     Veld("overslaan", "Vakanties en lange weekenden overslaan", "checkbox",
          hulp="Valt de datum erin, dan schuift de activiteit per week op. Geldt niet bij een "
               "cursus, een training en de vorm datum."),
@@ -129,6 +130,11 @@ def _tekst(invoer, max_lengte, verplicht, meerregelig=False):
     if not all(c.isprintable() or (meerregelig and c in "\r\n") for c in waarde):
         raise ValueError("Gebruik alleen letters, cijfers en leestekens.")
     return waarde
+
+
+def _niveau(invoer):
+    """Het niveau als getal van 0 tot en met 3; een leeg veld is 0."""
+    return int(_keuze(invoer or "0", NIVEAUS))
 
 
 def _getal(invoer, laag, hoog):
@@ -198,7 +204,7 @@ def lees(invoer, eigen_id=None):
         "vorm": veld("vorm", _keuze, VORMEN),
         "dagen": veld("dagen", _getal, 1, MAX_DAGEN),
         "beschrijving": veld("beschrijving", _tekst, 2000, False, True),
-        "niveau": veld("niveau", _tekst, 100, False),
+        "niveau": veld("niveau", _niveau),
         "overslaan": invoer.get("overslaan") == "ja",
         "begin": None,
         "eind": None,

@@ -144,4 +144,4 @@ def ik():
 
 
 # De routes van de kalenderbronnen horen bij deze blueprint; onderaan, want ze importeren `bp` en `token_vereist`.
-from app.api import bronnen  # noqa: F401
+from app.api import bronnen, site  # noqa: F401

@@ -31,6 +31,7 @@ Bewerkers en beheerders lezen het planningslog: de acties `activiteit.*`, `vaste
 | Laatste opschoning | Wanneer ze draaide en of ze slaagde, met de aantallen in het JSON |
 | Laatste lezing vakanties | Wanneer de laatste aanroep van `integratie-rijksoverheid` kwam, of ze slaagde, en bij een mislukte lezing de reden; in het JSON onder `laatste_lezing_vakanties` (`gestart_op`, `status`, `aantallen`, `reden`). De aantallen (nieuw, bijgewerkt, overgeslagen, ongeldig) zijn die van de laatste aanroep, dus van het laatste schooljaar. `Nog niet gelezen` zolang de container niet heeft doorgegeven |
 | Laatste lezing evenementen | Hetzelfde voor `integratie-uitdordrecht`, in het JSON onder `laatste_lezing_evenementen`. De aantallen zijn die van de laatste aanroep |
+| Lezing van de site | Nog niet op deze pagina: de runs van `lezen_wordpress` staan alleen in `taakrun`. De pagina toont ze met de container (M4-03). Zie [Integratiecontainers](integratiecontainers.md#de-site-dajaksnl-lezen-kant-van-de-planner) |
 | Concepten naar WordPress | De stand van `CONCEPTEN_INGESCHAKELD` (`aan` of `uit`, standaard `uit`) |
 | Robottokens | Per token dat niet is ingetrokken: naam, vervaldatum en laatst gebruikt (zie [Robottokens](tokens.md)); in het JSON onder `robottokens`, zonder waarde of hash |
 

@@ -31,6 +31,7 @@ def komende_ideeen(vandaag):
         .where(
             Activiteit.status == "idee",
             Activiteit.niet_dit_jaar_op.is_(None),
+            Activiteit.wekelijks.is_(False),
             Activiteit.datum >= vandaag,
             Activiteit.datum <= vandaag + timedelta(days=IDEEEN_DAGEN),
         )
@@ -65,6 +66,7 @@ def aantallen(vandaag):
         for a in db.session.scalars(
             select(Activiteit).where(
                 Activiteit.niet_dit_jaar_op.is_(None),
+                Activiteit.wekelijks.is_(False),
                 Activiteit.datum >= van,
                 Activiteit.datum <= tot,
             )

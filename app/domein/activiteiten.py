@@ -18,12 +18,14 @@ from app.domein import accounts, ideeen, log, verzetten
 from app.domein.kalender import STATUSSEN
 from app.domein.vaste_activiteiten import (
     MAX_DAGEN,
+    NIVEAUS,
     SOORTEN,
     VARIANT_LABELS,
     WEEKDAGEN,
     Geweigerd,
     Veld,
     _keuze,
+    _niveau,
     _tekst,
 )
 from app.domein.vaste_gegevens import MAX_ID, Onbekend, Ongeldig, _datum, _json, _tijd
@@ -44,7 +46,7 @@ VELDEN = (
     Veld("eind", "Eindtijd", "time", hulp="Bij meer dagen: de tijd op de laatste dag."),
     Veld("variant", "Variant van de cursus", "select", VARIANT_LABELS,
          hulp="Alleen bij een cursus; de tijden volgen de variant. Een training is altijd op zaterdag."),
-    Veld("niveau", "Niveau", "text", hulp="Bijvoorbeeld beginners; mag leeg."),
+    Veld("niveau", "Niveau", "select", NIVEAUS, hulp="Het aantal kano-tekens op de site; 0 is geen teken."),
     Veld("beschrijving", "Beschrijving", "textarea"),
 )  # fmt: skip
 # De kolommen die in het log staan.
@@ -67,7 +69,7 @@ def lees(invoer):
         "soort": veld("soort", _keuze, SOORTEN),
         "datum": veld("datum", _datum),
         "beschrijving": veld("beschrijving", _tekst, 2000, False, True),
-        "niveau": veld("niveau", _tekst, 100, False),
+        "niveau": veld("niveau", _niveau),
         "variant": None,
         "begin": None,
         "eind": None,

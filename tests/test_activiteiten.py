@@ -965,3 +965,54 @@ def test_de_kalender_haalt_de_waarschuwingen_in_een_vast_aantal_queries_op(wies,
     aantal.append(tel())
 
     assert aantal[0] == aantal[1]
+
+
+# Het niveau (0 tot en met 3) en "van de site" (M4-02, #160)
+
+
+@pytest.mark.parametrize("niveau, verwacht", [("0", 0), ("1", 1), ("2", 2), ("3", 3), ("", 0)])
+def test_het_niveau_is_een_keuzelijst_van_0_tot_3_en_een_leeg_veld_is_0(
+    wies, kees, web_rol, niveau, verwacht
+):
+    activiteit_id = voeg_toe(wies, niveau=niveau)
+
+    assert rij(web_rol, activiteit_id).niveau == verwacht
+    pad = f"/activiteiten/{activiteit_id}"
+    assert f"<dt>Niveau</dt><dd>{verwacht}</dd>" in kees.get(pad).text  # ook 0 staat er
+    assert f'<option value="{verwacht}" selected>' in wies.get(pad).text
+
+
+@pytest.mark.parametrize("niveau", ["4", "-1", "x", "1.5", "01", "٣", "2 3"])
+def test_een_ander_niveau_wordt_geweigerd_met_de_melding_bij_het_veld_en_bewaart_niets(
+    wies, web_rol, niveau
+):
+    antwoord = post(
+        wies, "/activiteiten/toevoegen", {**EIGEN, "niveau": niveau}, "/activiteiten/nieuw"
+    )
+
+    assert antwoord.status_code == 422
+    assert 'id="nieuw-niveau-fout"' in antwoord.text
+    assert "Kies een van de mogelijkheden." in antwoord.text
+    with web_rol.app_context():
+        assert db.session.scalars(select(Activiteit)).all() == []
+
+
+def test_het_formulier_toont_het_niveau_als_keuzelijst_met_de_bewaarde_waarde(wies):
+    html = wies.get("/activiteiten/nieuw").text
+    assert re.search(r'<select class="dj-select" id="nieuw-niveau" name="niveau"', html)
+    assert [
+        m for m in re.findall(r'<option value="([0-3])"', html.split('name="niveau"')[1])
+    ] == list("0123")
+
+
+def test_een_activiteit_zonder_commissie_van_de_site_toont_van_de_site(kees, eigenaar):
+    activiteit_id = eigenaar(
+        "INSERT INTO activiteit (naam, commissie, soort, datum, einddatum, jaar, status, wp_id, niveau) "
+        "VALUES ('Proeftocht', '', 'overig', '2027-03-16', '2027-03-16', 2027, 'op_de_site', 5, 2) "
+        "RETURNING id"
+    ).scalar()
+
+    html = kees.get(f"/activiteiten/{activiteit_id}").text
+
+    assert "<dt>Commissie</dt><dd>van de site</dd>" in html
+    assert "<dt>Niveau</dt><dd>2</dd>" in html

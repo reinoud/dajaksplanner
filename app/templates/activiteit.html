@@ -78,12 +78,12 @@
     <p>Deze activiteit heeft de status {{ statussen[a.status] | lower }}. De site is leidend: de planner toont haar alleen.</p>
     {% endif %}
     <dl class="pl-gegevens">
-      <dt>Commissie</dt><dd>{{ a.commissie }}</dd>
+      <dt>Commissie</dt><dd>{{ a.commissie or 'van de site' }}</dd>
       <dt>Soort</dt><dd>{{ soorten.get(a.soort, a.soort) }}</dd>
       <dt>Datum</dt><dd>{{ a.datum.strftime('%d-%m-%Y') }}{% if a.einddatum > a.datum %} tot en met {{ a.einddatum.strftime('%d-%m-%Y') }}{% endif %}</dd>
       <dt>Tijd</dt><dd>{% if a.begin %}{{ a.begin.strftime('%H:%M') }} tot {{ a.eind.strftime('%H:%M') }}{% else %}Hele dag{% endif %}</dd>
       {% if a.variant %}<dt>Variant</dt><dd>{{ a.variant | capitalize }}</dd>{% endif %}
-      {% if a.niveau %}<dt>Niveau</dt><dd>{{ a.niveau }}</dd>{% endif %}
+      <dt>Niveau</dt><dd>{{ a.niveau }}</dd>
       {% if a.beschrijving %}<dt>Beschrijving</dt><dd>{{ a.beschrijving }}</dd>{% endif %}
     </dl>
     {% if wijzigbaar and a.status == 'klaar' %}
