@@ -2,7 +2,7 @@
 
 **Status:** Vastgesteld, 2026-12-23
 **Datum:** 2026-12-23
-**Versie:** v1.9.0
+**Versie:** v1.10.0
 **Bron:** afgeleid van botenloodsbeheer ADR-009 v1.6.0; besluiten van de stakeholder van 2026-12-23
 
 ## Context
@@ -36,6 +36,7 @@ De planner draait als één installatie op de server, naast andere diensten acht
 | `DOMEIN`, `INSTALLATIE`, `TRAEFIK_CERTRESOLVER` | compose, web | geen, `dajaks_planner`, geen | Labels en netwerknamen (ADR-013) |
 | `BRON`, `BRON_URL` | integratiecontainers | geen | `wordpress` met `https://dajaks.nl`, `rijksoverheid` met `https://opendata.rijksoverheid.nl`, `uitdordrecht` met `https://uitdordrecht.com` (ADR-017) |
 | `BRON_CATEGORIEEN` | integratie-uitdordrecht | `festival,braderie-en-jaarmarkt,dorpsfeest` | Slugs van de categorieën die gelezen worden, gescheiden door komma's |
+| `BRON_TITELS` | integratie-uitdordrecht | `Big Rivers Festival` | Titels van evenementen die ook gelezen worden, gescheiden door puntkomma's, elk hooguit 100 tekens en zonder stuurtekens (anders stopt de container); leeg betekent niet zoeken |
 | `WP_GEBRUIKER`, `WP_APP_WACHTWOORD_FILE` | integratie-wordpress | leeg, `/run/secrets/wp_app_wachtwoord` | Account voor concepten; leeg betekent alleen lezen |
 | `API_URL`, `API_TOKEN_FILE` | integratiecontainers | `http://traefik:8081/api/v1`, `/run/secrets/api_token` | Aanroepen naar `api` |
 | `LEES_INTERVAL` | integratiecontainers | 60 minuten; 1440 in de compose voor rijksoverheid; 10080 voor uitdordrecht, ook als minimum | Hoe vaak de container leest |
@@ -54,7 +55,7 @@ Vaste waarden in code, niet instelbaar: bewaartermijn 5 jaar, maximale tokenduur
 
 ## Gevolgen
 
-- Nieuw ten opzichte van botenloodsbeheer: `CONCEPTEN_INGESCHAKELD`, `BRON`, `BRON_URL`, `BRON_CATEGORIEEN`, `WP_GEBRUIKER`, `WP_APP_WACHTWOORD_FILE` en `LEES_INTERVAL`. Vervallen: de variabelen van de ledenbron en `API_INGESCHAKELD`.
+- Nieuw ten opzichte van botenloodsbeheer: `CONCEPTEN_INGESCHAKELD`, `BRON`, `BRON_URL`, `BRON_CATEGORIEEN`, `BRON_TITELS`, `WP_GEBRUIKER`, `WP_APP_WACHTWOORD_FILE` en `LEES_INTERVAL`. Vervallen: de variabelen van de ledenbron en `API_INGESCHAKELD`.
 - De statuspagina toont de stand van `CONCEPTEN_INGESCHAKELD`, nooit de waarde van een geheim.
 
 ## Wijzigingslog
@@ -72,3 +73,4 @@ Vaste waarden in code, niet instelbaar: bewaartermijn 5 jaar, maximale tokenduur
 | v1.7.0 | 2026-12-24 | `VERSIE` toegevoegd voor de productie-compose; `TRAEFIK_CERTRESOLVER` is verplicht in `docker-compose.yml` (M2-11, #11) |
 | v1.8.0 | 2026-12-28 | `API_PROXY_GEHEIM` en `DB_API_WACHTWOORD` staan in code, `.env.example`, `compose.dev.yml` en `docker-compose.yml`; `DIENST=api` is geldig; `PROXY_HOPS` geldt voor `web` en `api`; `API_PROXY_GEHEIM` wordt ook uit `<NAAM>_FILE` gelezen (M3-02, #90) |
 | v1.9.0 | 2026-12-30 | `CONCEPTEN_INGESCHAKELD`: het proefconcept via de CLI werkt met de knop uit, en proefconcept en knop volgen na de release via de configuratie (besluiten stakeholder 2026-12-30, V6 en V9) |
+| v1.10.0 | 2026-12-30 | `BRON_TITELS` voor `integratie-uitdordrecht`: titels gescheiden door puntkomma's, standaard `Big Rivers Festival`, leeg is niet zoeken, hooguit 100 tekens, stop bij stuurtekens (#175, besluit stakeholder 2026-12-30) |

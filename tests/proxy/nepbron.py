@@ -4,7 +4,8 @@ Uit Dordrecht: M3-05, #92).
 Draait in het app-image (`python -I`), op poort 8000, en schrijft elk verzoek naar stdout. `GEDRAG`:
 - `goed`: levert de eerste twee schooljaren die de container vraagt (verzonnen vakanties voor midden en heel
   Nederland), daarna 404. Op het pad van The Events Calendar verzonnen evenementen per categorie: `festival`
-  twee, `dorpsfeest` één nieuw en één dat ook in `festival` staat, de andere categorieën geen;
+  twee, `dorpsfeest` één nieuw en één dat ook in `festival` staat, de andere categorieën geen. Op `search=Big Rivers
+  Festival` het festival zelf en "Big Rivers presents: Proefband" (dat de container moet weglaten);
 - `druppel`: antwoordt met 200 en `Content-Length: 1000000`, en stuurt daarna om de 5 seconden één byte
   (een bron die de container laat hangen als de totale tijdgrens ontbreekt);
 - `omleiding`: antwoordt op het eerste verzoek (schooljaar of evenementen) met een 302 naar /elders. Het log laat zien of de container
@@ -17,11 +18,12 @@ import re
 import time
 from datetime import date, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import unquote_plus
 
 GEDRAG = os.environ.get("GEDRAG", "goed")
 GELEVERD = []  # de schooljaren die al zijn geleverd
 PAD = re.compile(r"/v1/infotypes/schoolholidays/schoolyear/(\d{4})-(\d{4})\?output=json")
-EVENEMENTEN = re.compile(r"/wp-json/tribe/events/v1/events\?.*\bcategories=([a-z0-9-]+)\b.*")
+EVENEMENTEN = re.compile(r"/wp-json/tribe/events/v1/events\?.*\b(categories|search)=([^&]+).*")
 
 
 def evenement(bron_id, titel, dag):
@@ -46,6 +48,14 @@ CATEGORIE = {
         evenement(9002, "Proefpop", "2027-07-10"),
         evenement(9003, "Proefdorp", "2027-08-21"),
     ],
+}
+
+# Een zoekvraag geeft ook de evenementen die de titel alleen bevatten, zoals de echte site.
+ZOEK = {
+    "Big Rivers Festival": [
+        evenement(9004, "Big Rivers Festival", "2027-07-09"),
+        evenement(9005, "Big Rivers presents: Proefband", "2027-03-12"),
+    ]
 }
 
 
@@ -98,7 +108,8 @@ class Verzoek(BaseHTTPRequestHandler):
             self.send_header("Location", "/elders")
             self.end_headers()
         elif gevonden and gevonden.re is EVENEMENTEN:
-            lijst = CATEGORIE.get(gevonden[1], [])
+            waarde = unquote_plus(gevonden[2])
+            lijst = (ZOEK if gevonden[1] == "search" else CATEGORIE).get(waarde, [])
             data = json.dumps(
                 {"events": lijst, "total": len(lijst), "total_pages": 1 if lijst else 0}
             ).encode()

@@ -424,9 +424,9 @@ uitdordrecht_goed() {
   n=$(sql "SELECT string_agg(bron_sleutel, ',' ORDER BY bron_sleutel) FROM evenement WHERE herkomst = 'import'")
   z=$(sql "SELECT bool_and(zeker) FROM evenement WHERE herkomst = 'import'")
   s=$(sql "SELECT count(*) FROM taakrun WHERE taak = 'lezen_uitdordrecht' AND status = 'geslaagd'")
-  [[ $n == uitdordrecht:9001,uitdordrecht:9002,uitdordrecht:9003 && $z == t && $s == 1 ]] \
+  [[ $n == uitdordrecht:9001,uitdordrecht:9002,uitdordrecht:9003,uitdordrecht:9004 && $z == t && $s == 1 ]] \
     || { echo "FOUT evenementen '$n', zeker '$z', $s runs"; return 1; }
-  echo "OK  de container las drie categorieën van de nepbron en gaf drie evenementen één keer door via intern, zeker, 1 run"
+  echo "OK  de container las drie categorieën en de titel Big Rivers Festival van de nepbron en gaf vier evenementen één keer door via intern (\"presents\" niet), zeker, 1 run"
 }
 controle "integratie-uitdordrecht: lezen en doorgeven via intern (evenement en taakrun)" uitdordrecht_goed
 

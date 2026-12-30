@@ -4,6 +4,9 @@ Per versie de wijzigingen, gelijk aan de releasenotes op GitHub (https://github.
 
 ## Onuitgebracht
 
+**Nieuw**
+- `integratie-uitdordrecht` leest ook evenementen op titel (#175, ADR-017): de instelling `BRON_TITELS` (titels gescheiden door puntkomma's, standaard `Big Rivers Festival`, leeg is niet zoeken) zoekt per titel bij Uit Dordrecht, met hetzelfde venster en dezelfde grenzen als de categorieën, en neemt alleen een evenement mee met een gelijke titel (na `&amp;` omzetten, samengevoegde spaties, zonder verschil in hoofdletters). Zo komt het Big Rivers Festival binnen, ook al staat het in de categorie `muziek`, en blijft "Big Rivers presents: …" buiten. Een evenement dat ook via een categorie binnenkomt, gaat één keer door. Een titel van meer dan 100 tekens of met een stuurteken stopt de container bij het starten. Een beheerder voegt zonder release een titel toe.
+
 **Beveiliging**
 - `PUT /api/v1/bronnen/vakanties` telt een vakantie buiten het venster van haar schooljaar als ongeldig (`van` voor 1 juli van het eerste jaar, `tot` na 30 september van het tweede jaar); de rest van de levering gaat door. Zo blokkeert een foute of vervalste vakantie datumvoorstellen hooguit binnen het venster van één schooljaar; een schooljaar dat begint in jaar 0 geeft 422 (#118, ADR-017 v1.2.1).
 

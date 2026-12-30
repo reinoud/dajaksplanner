@@ -46,10 +46,12 @@ def evenement(bron_id, titel="Testfeest", start="2027-06-04 22:00:00", eind="202
     }
 
 
-def bron(categorieen=None, **uitzonderingen):
+def bron(categorieen=None, pool=(), **uitzonderingen):
     """De antwoordfunctie van een nepbron: per slug een lijst evenementen, in pagina's van `per_page`.
 
     Een slug in `uitzonderingen` geeft dat antwoord. Een onbekende slug geeft 400, zoals The Events Calendar.
+    Een zoekvraag (`search`) geeft de evenementen uit `pool` waarvan de titel de zoekterm bevat, zoals de site
+    ook "Big Rivers presents: ..." vindt bij "Big Rivers Festival"; een zoekterm in `uitzonderingen` geeft dat antwoord.
     """
     if categorieen is None:
         categorieen = {"festival": [evenement(101)], "dorpsfeest": [evenement(102, "Proefdorp")]}
@@ -59,6 +61,20 @@ def bron(categorieen=None, **uitzonderingen):
         deel = urlsplit(pad)
         query = {k: v[0] for k, v in parse_qs(deel.query).items()}
         slug = query.get("categories")
+        if "search" in query:
+            woord = (
+                query["search"].casefold().split()[0]
+            )  # de site zoekt vaag: één woord is genoeg voor een treffer
+            gevonden = [e for e in pool if woord in e["title"].casefold()]
+            if query["search"] in uitzonderingen:
+                return uitzonderingen[query["search"]]
+            lijst, per, pagina = gevonden, int(query["per_page"]), int(query["page"])
+            inhoud = {
+                "events": lijst[(pagina - 1) * per : pagina * per],
+                "total": len(lijst),
+                "total_pages": math.ceil(len(lijst) / per),
+            }
+            return 200, json.dumps(inhoud).encode(), {"Content-Type": "application/json"}
         if deel.path != PAD or slug not in categorieen | uitzonderingen:
             return 400, b'{"code": "rest_invalid_param"}', {}
         if slug in uitzonderingen:
@@ -74,8 +90,8 @@ def bron(categorieen=None, **uitzonderingen):
     return antwoord
 
 
-def lees(server, categorieen=CATEGORIEEN):
-    return uitdordrecht.lees(server.url, VANDAAG, categorieen)
+def lees(server, categorieen=CATEGORIEEN, titels=()):
+    return uitdordrecht.lees(server.url, VANDAAG, categorieen, titels)
 
 
 def gevraagd(server):
@@ -83,7 +99,7 @@ def gevraagd(server):
     uit = []
     for pad in server.paden():
         query = parse_qs(urlsplit(pad).query)
-        uit.append((query["categories"][0], int(query["page"][0])))
+        uit.append(((query.get("categories") or query["search"])[0], int(query["page"][0])))
     return uit
 
 
@@ -122,6 +138,102 @@ def test_een_evenement_in_twee_categorieen_gaat_een_keer_mee(nep):
         )
     ]
     assert leeg is False
+
+
+def test_een_titel_wordt_gezocht_en_alleen_een_gelijke_titel_komt_mee(nep):
+    pool = [
+        evenement(1, "Big Rivers Festival"),
+        evenement(2, "Big Rivers presents: Proefband"),
+        evenement(3, "Rivers Festival"),
+    ]
+    server = nep(bron({}, pool=pool))
+
+    aanroepen, leeg = lees(server, (), ("Big Rivers Festival",))
+
+    assert [e["bron_id"] for e in aanroepen[0][1]["evenementen"]] == [1]
+    assert leeg is False
+    assert gevraagd(server) == [("Big Rivers Festival", 1)]
+
+
+def test_een_titel_met_codering_hoofdletters_of_extra_spaties_is_gelijk(nep):
+    pool = [
+        evenement(1, "Rivier  &amp;  Dorp  FEEST"),
+        evenement(2, "Rivier &amp; Dorp feest extra"),
+    ]
+    server = nep(bron({}, pool=pool))
+
+    aanroepen, _ = lees(server, (), ("rivier  &amp; Dorp  feest",))
+
+    assert [e["bron_id"] for e in aanroepen[0][1]["evenementen"]] == [1]
+
+
+def test_een_titel_wordt_niet_twee_keer_omgezet(nep):
+    server = nep(
+        bron({}, pool=[evenement(1, "Rivier &amp;amp; Dorp")])
+    )  # de naam is "Rivier &amp; Dorp"
+
+    aanroepen, _ = lees(server, (), ("Rivier & Dorp",))
+
+    assert aanroepen[0][1]["evenementen"] == []
+
+
+def test_een_evenement_via_categorie_en_titel_gaat_een_keer_mee(nep):
+    festival = evenement(101, "Big Rivers Festival")
+    server = nep(bron({"festival": [festival]}, pool=[festival]))
+
+    aanroepen, _ = lees(server, CATEGORIEEN, ("Big Rivers Festival",))
+
+    assert [e["bron_id"] for e in aanroepen[0][1]["evenementen"]] == [101]
+
+
+def test_een_titel_buiten_de_categorieen_komt_naast_de_categorieen_mee(nep):
+    server = nep(bron(pool=[evenement(7, "Big Rivers Festival")]))
+
+    aanroepen, _ = lees(server, CATEGORIEEN, ("Big Rivers Festival",))
+
+    assert sorted(e["bron_id"] for e in aanroepen[0][1]["evenementen"]) == [7, 101, 102]
+
+
+def test_zonder_titels_wordt_er_niet_gezocht(nep):
+    server = nep(bron(pool=[evenement(7, "Big Rivers Festival")]))
+
+    lees(server, CATEGORIEEN, ())
+
+    assert {titel for titel, _ in gevraagd(server)} == set(CATEGORIEEN)
+
+
+def test_een_titel_zoekt_alle_paginas_en_hooguit_max_paginas(nep, monkeypatch):
+    pool = [evenement(i, "Rivierfeest") for i in range(1, 121)]
+    server = nep(bron({}, pool=pool))
+
+    aanroepen, _ = lees(server, (), ("Rivierfeest",))
+
+    assert len(aanroepen[0][1]["evenementen"]) == 120
+    assert gevraagd(server) == [("Rivierfeest", 1), ("Rivierfeest", 2), ("Rivierfeest", 3)]
+
+    monkeypatch.setattr(uitdordrecht, "MAX_PAGINAS", 2)
+    server = nep(bron({}, pool=pool))
+    aanroepen, _ = lees(server, (), ("Rivierfeest",))
+    assert len(aanroepen[0][1]["evenementen"]) == 100
+
+
+@pytest.mark.parametrize(
+    ("antwoord", "reden"),
+    [
+        ((503, b"", {}), "site_onbereikbaar"),
+        ((400, b"", {}), "site_geweigerd"),
+        ((200, b"geen json", {}), "site_onleesbaar"),
+    ],
+)
+def test_een_storing_bij_het_zoeken_van_een_titel_geeft_mislukt_zonder_iets_door_te_geven(
+    nep, antwoord, reden
+):
+    server = nep(bron(pool=[], **{"Big Rivers Festival": antwoord}))
+
+    with pytest.raises(Mislukt) as fout:
+        lees(server, CATEGORIEEN, ("Big Rivers Festival",))
+
+    assert fout.value.reden == reden
 
 
 def test_elke_categorie_wordt_gevraagd_van_vandaag_tot_18_maanden_vooruit(nep):
@@ -380,7 +492,7 @@ def test_de_rijksoverheid_houdt_haar_interval_en_leest_direct():
 def test_de_standaardcategorieen_zijn_die_van_adr_017():
     config = hoofd.instellingen({"BRON": "uitdordrecht", "BRON_URL": "https://x.invalid"})
 
-    assert config.opties == {"categorieen": list(CATEGORIEEN)}
+    assert config.opties == {"categorieen": list(CATEGORIEEN), "titels": ["Big Rivers Festival"]}
 
 
 def test_bron_categorieen_kiest_de_categorieen():
@@ -388,7 +500,35 @@ def test_bron_categorieen_kiest_de_categorieen():
         {"BRON": "uitdordrecht", "BRON_URL": "https://x.invalid", "BRON_CATEGORIEEN": "muziek,a-1"}
     )
 
-    assert config.opties == {"categorieen": ["muziek", "a-1"]}
+    assert config.opties["categorieen"] == ["muziek", "a-1"]
+
+
+@pytest.mark.parametrize(
+    ("waarde", "titels"),
+    [
+        ("Festival A; Rivier, groot ;Festival B", ["Festival A", "Rivier, groot", "Festival B"]),
+        ("", []),
+        (" ; ;", []),
+        ("Big\u00a0Rivers \t Festival", ["Big Rivers Festival"]),
+    ],
+)
+def test_bron_titels_zijn_gescheiden_door_puntkomma_s_en_leeg_is_niet_zoeken(waarde, titels):
+    config = hoofd.instellingen(
+        {"BRON": "uitdordrecht", "BRON_URL": "https://x.invalid", "BRON_TITELS": waarde}
+    )
+
+    assert config.opties["titels"] == titels
+
+
+@pytest.mark.parametrize("waarde", ["x" * 101, "Feest\x00A", "Feest\u200bA", f"{NEPGEHEIM}\x00"])
+def test_ongeldige_titels_stoppen_met_een_vaste_melding_zonder_de_waarde(waarde):
+    with pytest.raises(SystemExit) as fout:
+        hoofd.instellingen(
+            {"BRON": "uitdordrecht", "BRON_URL": "https://x.invalid", "BRON_TITELS": waarde}
+        )
+
+    assert NEPGEHEIM not in str(fout.value)
+    assert "BRON_TITELS" in str(fout.value)
 
 
 @pytest.mark.parametrize(
@@ -429,7 +569,7 @@ def test_main_wacht_na_de_start_eerst_een_week_en_leest_dan(monkeypatch, nep, to
     with pytest.raises(KeyboardInterrupt):
         hoofd.main()
 
-    assert geslapen == [(10080 * 60, 0, 0), (10080 * 60, 3, 1)]
+    assert geslapen == [(10080 * 60, 0, 0), (10080 * 60, 4, 1)]
 
 
 # De hele keten: container, API als planner_api, database en /status

@@ -113,7 +113,8 @@ Stop hem dan met `docker compose --profile integratie stop integratie-rijksoverh
 
 - Hij leest hooguit eens per week. Een `LEES_INTERVAL` onder 10080 minuten wordt 10080. Na een start, ook na een herstart, wacht hij eerst een volle week; het log zegt dan `De eerste lezing volgt over 10080 minuten`.
 - Hij leest `/wp-json/tribe/events/v1/events` per categorie uit `BRON_CATEGORIEEN`, van vandaag tot ten minste 18 maanden vooruit, alle pagina's (hooguit 20 van 50 evenementen per categorie).
-- Een evenement in twee categorieën stuurt hij één keer door. Een categorie zonder evenementen is geen storing. Zijn alle categorieën leeg, dan stuurt hij een lege lijst: een geslaagde lezing met nul aantallen in `taakrun`, zonder waarschuwing op `/status`. Er verandert dan niets.
+- Daarnaast zoekt hij elke titel uit `BRON_TITELS` (`search=<titel>`, hetzelfde venster en dezelfde pagina's) en neemt alleen een evenement mee waarvan de titel gelijk is aan die uit de instelling, na `&amp;` omzetten, samenvoegen van spaties en zonder verschil in hoofdletters. "Big Rivers Festival" komt zo mee, "Big Rivers presents: …" niet.
+- Een evenement dat via een categorie en een titel binnenkomt, of in twee categorieën staat, stuurt hij één keer door. Een categorie zonder evenementen is geen storing. Zijn alle categorieën leeg, dan stuurt hij een lege lijst: een geslaagde lezing met nul aantallen in `taakrun`, zonder waarschuwing op `/status`. Er verandert dan niets.
 - Hij neemt per evenement het id (`bron_id`), de titel als platte tekst (`&amp;` wordt `&`), ingekort tot 100 tekens (de eerste 99 en `…`) zodat een lang evenement niet wegvalt, en de begin- en eindtijd in UTC (`utc_start_date`, `utc_end_date`), omgerekend naar Nederlandse tijd. Een evenement van de hele dag op 5 juni 2027 loopt van `2027-06-04 22:00:00` tot `2027-06-05 21:59:59` UTC en wordt 5 juni.
 - Hij geeft alles door met `PUT /api/v1/bronnen/evenementen`, in aanroepen van hooguit 1000 evenementen. De sleutel in de planner is `uitdordrecht:<bron_id>`. Een nieuw evenement telt als zeker. Voor herkomst, bijwerken en overslaan gelden dezelfde regels als bij de vakanties.
 
@@ -122,9 +123,12 @@ Stop hem dan met `docker compose --profile integratie stop integratie-rijksoverh
 | `BRON` | `uitdordrecht` | |
 | `BRON_URL` | `https://uitdordrecht.com` (in compose `UITDORDRECHT_URL`) | Het adres van de site, zonder pad |
 | `BRON_CATEGORIEEN` | `festival,braderie-en-jaarmarkt,dorpsfeest` | Slugs van The Events Calendar, gescheiden door komma's; alleen kleine letters, cijfers en `-`. Een andere waarde stopt de container met een melding |
+| `BRON_TITELS` | `Big Rivers Festival` | Titels van evenementen die ook gelezen worden, gescheiden door puntkomma's (een titel kan een komma bevatten). Spaties, tabs en harde spaties worden één spatie. Leeg betekent niet zoeken. Een titel van meer dan 100 tekens of met een stuurteken stopt de container met een melding. Zet de waarde in `.env` tussen aanhalingstekens, zoals `BRON_TITELS="Big Rivers Festival;Ander festival"`, vanwege de spaties en de `;` |
 | `LEES_INTERVAL` | `10080` | Minuten tussen twee lezingen, minstens 10080 |
 
 Het token maak je zoals hierboven, met `flask token robot integratie-uitdordrecht --recht evenementen:importeren`, in `secrets/api_token_uitdordrecht`. Lokaal start je hem met `docker compose -f compose.dev.yml --profile integratie up -d --build integratie-uitdordrecht`.
+
+Een titel toevoegen of wijzigen gaat zonder release: pas `BRON_TITELS` in `.env` aan en maak de container opnieuw aan met `docker compose --profile integratie up -d integratie-uitdordrecht` (`docker compose restart` leest `.env` niet opnieuw). De container wacht dan weer een week voor de eerste lezing; wil je een titel direct, draai een eenmalige lezing (zie hieronder). Een evenement dat niet komt, controleer je met de titel op Uit Dordrecht: die moet gelijk zijn aan de titel in de instelling.
 
 Een onbekende categorie geeft bij The Events Calendar een 400, dus `site_geweigerd`: controleer dan `BRON_CATEGORIEEN`. Een 404 is hier geen einde maar ook `site_geweigerd`. Een antwoord dat de container niet kan verwerken, zoals een datum in het jaar 9999, geeft `site_onleesbaar`; elke andere onverwachte fout bij het lezen ook, voor beide containers, met in het log alleen de soort fout. `/status` toont **Laatste lezing evenementen** en waarschuwt bij een mislukte lezing of een lezing van meer dan 8 dagen geleden. Na een herstart kan die waarschuwing verschijnen tot de eerste lezing een week later.
 
