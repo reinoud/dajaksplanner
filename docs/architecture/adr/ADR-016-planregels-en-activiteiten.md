@@ -2,7 +2,7 @@
 
 **Status:** Vastgesteld, 2026-12-24
 **Datum:** 2026-12-23
-**Versie:** v1.17.0
+**Versie:** v1.18.0
 **Bron:** nieuw; functioneel ontwerp van de planner, planregels uit de voorbereiding, besluiten van de stakeholder van 2026-12-23
 
 ## Context
@@ -26,6 +26,8 @@ De planner stelt elk jaar de vaste activiteiten voor, waarschuwt bij botsingen e
 Een wekelijkse tocht is geen activiteit: geen idee, geen status en niets naar WordPress. Op dajaks.nl staat elke tocht als evenement met alleen de categorie `clubtochten`; ADR-012 beschrijft hoe het lezen dat behandelt. De periode `zomertijd` volgt de zomertijd van Europe/Amsterdam, berekend met `zoneinfo`.
 
 **Vaste activiteit.** Een vaste activiteit heeft naam, commissie, soort, vorm, tijden, beschrijving, niveau, standaardkeuzes voor WordPress en de keuze of vakanties en lange weekenden worden overgeslagen. De soort komt uit een vaste lijst in code (`open_dag`, `cursus_beginners`, `cursus_gevorderden`, `training` (de zwembadtraining), `techniektraining`, `thema_avond`, `overig`); de waarschuwingen gebruiken hem. Het niveau is een getal van 0 tot 3, gekozen uit een keuzelijst in het formulier; op de site wordt het een aantal kano-tekens (ADR-012). De migratie zet bestaande tekst die een cijfer van 0 tot 3 is om naar dat getal. Andere tekst wordt 0 en komt als regel `Niveau: <oude tekst>` achter de beschrijving, zodat er niets verloren gaat; de bewerker ruimt die regel zelf op. Past dat niet in de 2000 tekens van de beschrijving, dan stopt de migratie en noemt ze het aantal rijen; de uitrol (M4-11) gaat dat vooraf na op de server. De migratie meldt hoeveel rijen zo zijn omgezet. Besluit van de stakeholder, 2026-12-30 (F1). De standaardkeuzes voor WordPress zijn categorieën, tags, locatie en organisator, als `wp_id` uit de keuzelijsten van de site (ADR-012). Een nieuw idee neemt ze over; de bewerker wijzigt ze per activiteit tot die klaar is. Besluiten van de stakeholder, 2026-12-30 (V2, V3, V4).
+
+**Keuzes bewaren** (ontwerppunt voor M4-04, binnen V3 en V4). Een activiteit en een vaste activiteit bewaren categorieën en tags als lijst van `wp_id`, en locatie en organisator elk als één `wp_id`. Er is geen verwijzende sleutel naar de tabel `keuze`, want elke lezing vervangt de keuzelijsten (ADR-012). Verdwijnt een keuze van de site, dan blijft het `wp_id` staan en toont het formulier "niet meer op de site". De bewerker wijzigt de keuzes zolang de activiteit idee is. Bij een activiteit van de site (met `wp_id`) neemt de lezing de keuzes over van de site.
 
 | Vorm | Betekenis | Voorbeeld |
 |------|-----------|-----------|
@@ -148,3 +150,4 @@ Een idee met **dit jaar niet** telt nergens mee. Wekelijkse tochten staan er nie
 | v1.15.0 | 2026-12-28 | Aanvulling bij de bouw van M3-04 (#46): de taak `ideeen` wijzigt bij herrekenen alleen `datum` en `einddatum`; migratie 0017 geeft `planner_taken` UPDATE op die twee kolommen, zodat de rechten in de database ADR-007 volgen (besluit regie 2026-12-28) |
 | v1.16.0 | 2026-12-30 | Niveau als getal van 0 tot 3 met migratie van de vrije tekst, standaardkeuzes voor WordPress als `wp_id` die een idee overneemt, activiteit alleen op de site met soort `overig` en lege commissie (besluiten stakeholder 2026-12-30, V2 tot en met V5, milestone 4) |
 | v1.17.0 | 2026-12-30 | Niveautekst die geen cijfer van 0 tot 3 is, gaat achter de beschrijving in plaats van verloren (besluit stakeholder 2026-12-30, F1) |
+| v1.18.0 | 2026-12-30 | Keuzes bewaren als `wp_id` zonder verwijzende sleutel naar `keuze`, "niet meer op de site" in het formulier, de lezing neemt de keuzes van een activiteit van de site over (ontwerppunt foundation voor M4-04, binnen V3 en V4) |
