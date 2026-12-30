@@ -2,7 +2,7 @@
 
 **Status:** Vastgesteld, 2026-12-23
 **Datum:** 2026-12-23
-**Versie:** v1.5.0
+**Versie:** v1.6.0
 **Bron:** afgeleid van botenloodsbeheer ADR-006 v1.9.0; besluiten van de stakeholder van 2026-12-23
 
 ## Context
@@ -39,7 +39,7 @@ Onder een activiteit staat het planningslog met haar verwijzing. Het planningslo
 **Opschonen.** Een dagelijkse taak in de worker (ADR-007) doet in één transactie:
 
 1. Logregels en rijen in `taakrun` ouder dan 5 jaar verwijderen.
-2. Bij elke activiteit waarvan de einddatum meer dan 5 jaar geleden ligt, de organisator, `niet_dit_jaar_door` en `niet_dit_jaar_reden` leegmaken (ADR-016). Namen in de beschrijving blijven staan.
+2. Bij elke activiteit waarvan de einddatum meer dan 5 jaar geleden ligt, de organisator, `niet_dit_jaar_door` en `niet_dit_jaar_reden` leegmaken (ADR-016). Namen in de beschrijving blijven staan. De organisator is een `wp_id` uit de keuzelijst van de site; de naam staat alleen in die keuzelijst, die elke lezing vervangt (ADR-012, besluit van de stakeholder 2026-12-30, V4).
 3. Rijen in `gebruikte_challenge` ouder dan 5 minuten verwijderen.
 4. Aantallen vastleggen in `taakrun` en één logregel `opschoning.uitgevoerd` met alleen die aantallen.
 
@@ -73,3 +73,4 @@ De grens rekent in hele jaren: een einddatum van precies 5 jaar geleden blijft s
 | v1.3.0 | 2026-12-23 | Inloggen in het log aangevuld (milestone 1, open vraag 5) |
 | v1.4.0 | 2026-12-24 | `actor_rol` in de logregel voor het filter **Vaste gegevens door bewerkers** (besluit stakeholder 2026-12-24, #35) |
 | v1.5.0 | 2026-12-28 | Opschoning maakt ook wie **dit jaar niet** koos en de reden leeg (ontwerppunt M3-07, ADR-016 v1.12.0) |
+| v1.6.0 | 2026-12-30 | Organisator als `wp_id` uit de keuzelijst van de site; de opschoning maakt hem na 5 jaar leeg (V4, milestone 4) |

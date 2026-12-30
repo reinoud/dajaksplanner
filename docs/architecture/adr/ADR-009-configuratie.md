@@ -2,7 +2,7 @@
 
 **Status:** Vastgesteld, 2026-12-23
 **Datum:** 2026-12-23
-**Versie:** v1.8.0
+**Versie:** v1.9.0
 **Bron:** afgeleid van botenloodsbeheer ADR-009 v1.6.0; besluiten van de stakeholder van 2026-12-23
 
 ## Context
@@ -28,7 +28,7 @@ De planner draait als één installatie op de server, naast andere diensten acht
 | `API_PROXY_GEHEIM` | api | geen, start niet zonder | Minstens 32 tekens; Traefik zet het als kop `X-Planner-Proxy` (ADR-013) |
 | `PROXY_HOPS` | web, api | 1 | Vertrouwd clientadres (ADR-005) |
 | `KOPPELNET` | compose, web | `10.207.0.0/24` | Subnet van `koppeling` en standaardwhitelist van een robottoken |
-| `CONCEPTEN_INGESCHAKELD` | web | `uit` | Knop voor concepten naar WordPress; pas `aan` na de proef (ADR-012) |
+| `CONCEPTEN_INGESCHAKELD` | web | `uit` | Knop voor concepten naar WordPress; pas `aan` na de proef (ADR-012). Het proefconcept via `flask concepten proef` werkt ook met `uit`; aanzetten vraagt geen nieuwe release (V6, V9) |
 | `OPSCHOON_TIJDSTIP`, `TZ` | worker; alle | 04:00, `Europe/Amsterdam` | Achtergrondtaken (ADR-007) en de tijden in het technische log; `OPSCHOON_TIJDSTIP` is een tijd als `04:00`, `TZ` een tijdzone; een ongeldige waarde stopt worker en web bij het starten |
 | `APP_VERSIE` | buildargument | `ontwikkeling` | Statuspagina |
 | `VERSIE` | compose (`docker-compose.yml`) | geen; `ontwikkeling` bij zelf bouwen | De versie van de release: het buildargument `APP_VERSIE` en de tag van het image uit ghcr.io in `compose.images.yml` (M2-11) |
@@ -71,3 +71,4 @@ Vaste waarden in code, niet instelbaar: bewaartermijn 5 jaar, maximale tokenduur
 | v1.6.0 | 2026-12-24 | `DB_SUPERUSER_WACHTWOORD` toegevoegd: de superuser `postgres` is alleen voor `docker/db-init.sh`. `planner` is een gewone eigenaar zonder SUPERUSER, CREATEROLE en CREATEDB en eigenaar van de database; `POSTGRES_PASSWORD` blijft zijn wachtwoord (M2-02, #28) |
 | v1.7.0 | 2026-12-24 | `VERSIE` toegevoegd voor de productie-compose; `TRAEFIK_CERTRESOLVER` is verplicht in `docker-compose.yml` (M2-11, #11) |
 | v1.8.0 | 2026-12-28 | `API_PROXY_GEHEIM` en `DB_API_WACHTWOORD` staan in code, `.env.example`, `compose.dev.yml` en `docker-compose.yml`; `DIENST=api` is geldig; `PROXY_HOPS` geldt voor `web` en `api`; `API_PROXY_GEHEIM` wordt ook uit `<NAAM>_FILE` gelezen (M3-02, #90) |
+| v1.9.0 | 2026-12-30 | `CONCEPTEN_INGESCHAKELD`: het proefconcept via de CLI werkt met de knop uit, en proefconcept en knop volgen na de release via de configuratie (besluiten stakeholder 2026-12-30, V6 en V9) |
