@@ -380,9 +380,10 @@ components:
         activiteiten:
           type: array
           minItems: 0
-          maxItems: 131
+          maxItems: 2000
           description: >-
-            Tijdelijk maximum (F3, ADR-012): zoveel passen er onder 2 MiB als alle tekst als `\uXXXX` is geschreven.
+            Maximum per lezing (ADR-012, Grens van de lezing), gelijk aan `MAX_ACTIVITEITEN` in de container. De body blijft
+            onder 2 MiB en is UTF-8; een grotere body krijgt 413.
           items:
             $ref: "#/components/schemas/SiteActiviteit"
         keuzelijsten:
@@ -451,10 +452,12 @@ components:
             - type: "null"
         categorieen:
           type: array
+          maxItems: 1000
           items:
             $ref: "#/components/schemas/WpId"
         tags:
           type: array
+          maxItems: 1000
           items:
             $ref: "#/components/schemas/WpId"
         link:

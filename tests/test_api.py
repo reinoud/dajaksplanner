@@ -411,6 +411,8 @@ def test_de_grenzen_in_openapi_yaml_zijn_gelijk_aan_die_van_de_code():
         site.MAX_KEUZES
     }
     assert str(MAX_BODY) in spec()["components"]["responses"]["TeGroot"]["description"]
+    activiteit = schemas["SiteActiviteit"]["properties"]
+    assert {activiteit[k]["maxItems"] for k in ("categorieen", "tags")} == {site.MAX_KEUZES}
     bron = next(p for p in spec()["paths"]["/bronnen/{bron}/lezen-mislukt"]["post"]["parameters"])
     assert set(bron["schema"]["enum"]) == set(bronnen.BRONNEN)
     assert set(schemas["LezenMislukt"]["properties"]["reden"]["enum"]) == set(bronnen.REDENEN)

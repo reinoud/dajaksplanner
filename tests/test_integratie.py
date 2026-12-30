@@ -365,6 +365,63 @@ def test_na_een_verzoek_staat_de_wekker_uit_en_is_de_oude_afhandeling_terug(nep)
     assert signal.getsignal(signal.SIGALRM) == oud
 
 
+def wekker_gaat_af():
+    """Wat de wekker doet: de afhandeling van `vraag` loopt, ook midden in de afhandeling van een fout."""
+    afhandeling = signal.getsignal(signal.SIGALRM)
+    if callable(afhandeling):  # buiten `vraag` is het SIG_DFL en gebeurt er niets
+        afhandeling(signal.SIGALRM, None)
+
+
+class _GeenVerbinding:
+    """Een opener die direct een socketfout geeft."""
+
+    def open(self, *args, **kwargs):
+        raise OSError("socket")
+
+
+def test_een_wekker_die_afgaat_in_de_afhandeling_van_de_socketfout_geeft_onbereikbaar(monkeypatch):
+    """#187: de socket gaat eerst af en de wekker net daarna, binnen `except`; dat blijft Onbereikbaar."""
+
+    class Naam(type):
+        __name__ = property(lambda klasse: wekker_gaat_af() or "OSError")
+
+    class Fout(OSError, metaclass=Naam):
+        pass
+
+    class Opener:
+        def open(self, *args, **kwargs):
+            raise Fout
+
+    monkeypatch.setattr(verkeer, "_OPENER", Opener())
+    oud = signal.getsignal(signal.SIGALRM)
+
+    with pytest.raises(Onbereikbaar):
+        vraag("http://127.0.0.1:9/x")
+
+    assert signal.getitimer(signal.ITIMER_REAL) == (0.0, 0.0)
+    assert signal.getsignal(signal.SIGALRM) == oud
+
+
+def test_een_wekker_die_afgaat_vlak_voor_het_uitzetten_geeft_onbereikbaar(monkeypatch):
+    """#187: de wekker gaat af in de `finally`, vóór `setitimer(0)` klaar is; de oude afhandeling komt toch terug."""
+    monkeypatch.setattr(verkeer, "_OPENER", _GeenVerbinding())
+    echt = signal.setitimer
+
+    def uitzetten(welke, tijd, *rest):
+        echt(welke, tijd, *rest)
+        if tijd == 0:
+            wekker_gaat_af()
+
+    monkeypatch.setattr(verkeer.signal, "setitimer", uitzetten)
+    oud = signal.getsignal(signal.SIGALRM)
+
+    with pytest.raises(Onbereikbaar):
+        vraag("http://127.0.0.1:9/x")
+
+    monkeypatch.undo()
+    assert signal.getsignal(signal.SIGALRM) == oud
+
+
 def test_een_geweigerde_verbinding_geeft_site_onbereikbaar(nep):
     gestopt = nep(bron())
     gestopt.server.shutdown()
@@ -591,6 +648,44 @@ def test_een_leeg_schooljaar_geeft_de_andere_door_en_meldt_daarna_site_leeg(nep,
         ("POST", "/api/v1/bronnen/rijksoverheid/lezen-mislukt"),
     ]
     assert json.loads(planner.verzoeken[1].body) == {"reden": "site_leeg"}
+
+
+def test_een_losse_surrogaat_in_een_naam_gaat_als_escape_mee_en_stopt_de_lezing_niet(
+    nep, tokenbestand
+):
+    jaar = schooljaar(
+        "2026-2027",
+        ("Zomer \ud800", [regio("midden", "2026-10-17T00:00:00.000Z", "2026-10-25T22:59:00.000Z")]),
+    )
+    planner = nep(planner_antwoord)
+    config = instelling(nep(bron({"2026-2027": jaar})).url, planner.url, tokenbestand)
+
+    hoofd.lees_en_stuur(config, VANDAAG)  # geen UnicodeEncodeError; de API beoordeelt de naam
+
+    (verzoek,) = planner.verzoeken
+    assert verzoek.pad == "/api/v1/bronnen/vakanties"
+    assert b"\\ud800" in verzoek.body
+
+
+def test_een_invoer_die_niet_te_coderen_is_meldt_site_onleesbaar_en_stuurt_niets_door(
+    nep, tokenbestand, monkeypatch
+):
+    echt = hoofd.codeer
+
+    def kapot(invoer):
+        if "vakanties" in invoer:
+            raise ValueError("niet te coderen")
+        return echt(invoer)
+
+    monkeypatch.setattr(hoofd, "codeer", kapot)
+    planner = nep(planner_antwoord)
+    config = instelling(nep(bron()).url, planner.url, tokenbestand)
+
+    hoofd.lees_en_stuur(config, VANDAAG)
+
+    assert [(v.pad, json.loads(v.body)) for v in planner.verzoeken] == [
+        ("/api/v1/bronnen/rijksoverheid/lezen-mislukt", {"reden": "site_onleesbaar"})
+    ]
 
 
 def test_een_bron_zonder_schooljaren_meldt_site_leeg(nep, tokenbestand):

@@ -16,6 +16,9 @@ from integratie.rijksoverheid import AMSTERDAM, Mislukt
 from integratie.verkeer import vraag
 
 BRONNEN = {"rijksoverheid": rijksoverheid, "uitdordrecht": uitdordrecht, "wordpress": wordpress}
+MAX_BODY = (
+    2 * 1024 * 1024
+)  # gelijk aan `MAX_BODY` van de API; een grotere body krijgt daar 413 (ADR-012)
 LEESVERZOEK = 60  # seconden tussen twee keer vragen om een leesverzoek (ADR-012, Lezen)
 CATEGORIE = re.compile(r"[a-z0-9-]{1,100}")  # een slug van The Events Calendar
 logger = logging.getLogger("integratie")
@@ -62,6 +65,14 @@ def instellingen(omgeving):
     )
 
 
+def codeer(invoer):
+    """De body voor de planner: JSON als UTF-8 (een letter met accent kost 2 bytes, niet 6 als `\\uXXXX`).
+
+    Een losse surrogaat is geen UTF-8; die gaat als JSON-escape mee, en de API beoordeelt hem zelf.
+    """
+    return json.dumps(invoer, ensure_ascii=False).encode(errors="backslashreplace")
+
+
 def roep_api_met_antwoord(config, methode, pad, invoer=None):
     """Een aanroep naar de planner met het token uit het bestand (elke keer opnieuw gelezen).
 
@@ -70,7 +81,7 @@ def roep_api_met_antwoord(config, methode, pad, invoer=None):
     with open(config.tokenbestand, encoding="ascii") as bestand:
         token = bestand.read().strip()
     koppen = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
-    body = None if invoer is None else json.dumps(invoer).encode()
+    body = None if invoer is None else codeer(invoer)
     return vraag(config.api_url + pad, methode, koppen, body)
 
 
@@ -107,6 +118,18 @@ def lees_en_stuur(config, vandaag):
         logger.warning("Lezen mislukt: site_onleesbaar (%s)", type(fout).__name__)
     else:
         reden = "site_leeg" if leeg else None
+    try:
+        te_groot = any(len(codeer(invoer)) > MAX_BODY for _, invoer in aanroepen)
+    except Exception as fout:  # noqa: BLE001 - een invoer die niet te coderen is; nooit de tekst loggen
+        aanroepen, reden = [], "site_onleesbaar"
+        logger.warning("Lezen mislukt: site_onleesbaar (%s bij coderen)", type(fout).__name__)
+    else:
+        if te_groot:
+            aanroepen, reden = (
+                [],
+                "site_onleesbaar",
+            )  # zichtbaar in taakrun, en niets gaat half door
+            logger.warning("Lezen mislukt: site_onleesbaar (body groter dan %s bytes)", MAX_BODY)
     try:
         for pad, invoer in aanroepen:
             status = roep_api(config, "PUT", pad, invoer)

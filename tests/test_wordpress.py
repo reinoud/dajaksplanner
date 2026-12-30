@@ -327,6 +327,10 @@ def test_zonder_locatie_en_organisator_zijn_ze_null(activiteit):
         ("https://x.invalid/" + "a" * 500, None),
         ("https://x.invalid/" + "a" * 482, "https://x.invalid/" + "a" * 482),  # precies 500
         ("", None),
+        (
+            "https://x.invalid/\ud800",
+            None,
+        ),  # een losse surrogaat laat zich niet als UTF-8 schrijven
     ],
 )
 def test_de_link_is_alleen_een_https_adres_van_hooguit_500_tekens(activiteit, url, link):
@@ -514,6 +518,19 @@ def test_een_lege_lezing_meldt_site_leeg_en_stuurt_niets_door(nep, tokenbestand)
     ]
 
 
+def test_een_losse_surrogaat_in_een_titel_of_naam_stopt_de_lezing_niet(nep, tokenbestand):
+    planner = nep(planner_antwoord)
+    server = nep(bron([evenement(titel="Tocht \ud800")], {"categories": [keuze(1, "Club \ud800")]}))
+
+    hoofd.lees_en_stuur(instelling(server.url, planner.url, tokenbestand), VANDAAG)
+
+    (verzoek,) = planner.verzoeken
+    assert verzoek.pad == "/api/v1/site/activiteiten"
+    assert (
+        b"\\ud800" not in verzoek.body
+    )  # de container laat hem al vallen: nooit een UnicodeEncodeError
+
+
 def test_een_lezing_geeft_een_put_met_het_token_uit_het_bestand(nep, tokenbestand, caplog):
     planner = nep(planner_antwoord)
     config = instelling(nep(bron([evenement()])).url, planner.url, tokenbestand)
@@ -664,6 +681,50 @@ def test_meer_dan_het_maximum_aantal_evenementen_geeft_site_onleesbaar_en_precie
     with pytest.raises(Mislukt) as fout:
         lees(nep(bron([evenement(i) for i in range(1, 5)])))
     assert fout.value.reden == "site_onleesbaar"
+
+
+def test_de_grenzen_van_de_lezing_zijn_gelijk_in_api_en_container():
+    from app.api import MAX_BODY, site
+
+    assert wordpress.MAX_ACTIVITEITEN == site.MAX_ACTIVITEITEN == 2000
+    assert wordpress.MAX_KEUZES == site.MAX_KEUZES == 1000
+    assert hoofd.MAX_BODY == MAX_BODY == 2097152
+    assert wordpress.MAX_PAGINAS == 42
+
+
+def test_de_container_stuurt_utf8_en_geen_uxxxx(nep, tokenbestand):
+    planner = nep(planner_antwoord)
+    config = instelling(
+        nep(bron([evenement(titel="Café \U0001f6f6")])).url, planner.url, tokenbestand
+    )
+
+    hoofd.lees_en_stuur(config, VANDAAG)
+
+    (verzoek,) = planner.verzoeken
+    assert "Café".encode() in verzoek.body and b"\\u" not in verzoek.body
+
+
+def test_een_body_boven_de_grens_geeft_site_onleesbaar_en_er_gaat_niets_door(
+    nep, tokenbestand, monkeypatch
+):
+    bronserver = nep(bron([evenement(titel="Café")]))
+    planner = nep(planner_antwoord)
+    config = instelling(bronserver.url, planner.url, tokenbestand)
+    hoofd.lees_en_stuur(config, VANDAAG)
+    (verzoek,) = planner.verzoeken
+    grootte = len(verzoek.body)
+    planner.verzoeken.clear()
+
+    monkeypatch.setattr(hoofd, "MAX_BODY", grootte)  # precies de grens: mag
+    hoofd.lees_en_stuur(config, VANDAAG)
+    assert [(v.methode, v.pad) for v in planner.verzoeken] == [("PUT", "/api/v1/site/activiteiten")]
+    planner.verzoeken.clear()
+
+    monkeypatch.setattr(hoofd, "MAX_BODY", grootte - 1)  # één byte te veel
+    hoofd.lees_en_stuur(config, VANDAAG)
+    assert [(v.methode, v.pad, json.loads(v.body)) for v in planner.verzoeken] == [
+        ("POST", "/api/v1/bronnen/wordpress/lezen-mislukt", {"reden": "site_onleesbaar"})
+    ]
 
 
 def test_een_pagina_boven_het_maximum_stopt_de_lezing_meteen(nep, monkeypatch):

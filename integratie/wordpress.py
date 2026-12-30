@@ -18,7 +18,7 @@ from integratie.rijksoverheid import AMSTERDAM, Mislukt
 from integratie.uitdordrecht import MAX_NAAM, PER_PAGINA, VOORUIT
 from integratie.verkeer import Onbereikbaar, TeGroot, vraag
 
-MAX_ACTIVITEITEN = 1000  # tijdelijk; het getal volgt van foundation (ADR-012, F3)
+MAX_ACTIVITEITEN = 2000  # gelijk aan de API (ADR-012, Grens van de lezing)
 MAX_BESCHRIJVING = 2000
 MAX_KEUZES = 1000  # per keuzelijst, de grens van de API
 MAX_LINK = 500
@@ -148,7 +148,10 @@ def _link(url):
     """De url als hij met `https://` begint en niet te lang is, anders `None` (ook `http://`, `javascript:` en `data:`)."""
     if type(url) is not str:
         raise ValueError
-    return url if url.startswith("https://") and len(url) <= MAX_LINK else None
+    # `isprintable`: een losse surrogaat laat zich niet als UTF-8 schrijven; de API weigert hem toch al
+    return (
+        url if url.startswith("https://") and len(url) <= MAX_LINK and url.isprintable() else None
+    )
 
 
 def _buiten(evenement, van, tot):

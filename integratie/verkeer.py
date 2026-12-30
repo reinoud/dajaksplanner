@@ -33,7 +33,9 @@ _OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}), _GeenOmle
 
 
 def _tijd_om(*_):
-    raise TimeoutError
+    raise Onbereikbaar(
+        "TimeoutError"
+    )  # ook als de wekker afgaat in de afhandeling van een socketfout (#187)
 
 
 def vraag(url, methode="GET", koppen=None, body=None):
@@ -58,6 +60,8 @@ def vraag(url, methode="GET", koppen=None, body=None):
     except (OSError, http.client.HTTPException) as fout:
         raise Onbereikbaar(type(fout).__name__) from None
     finally:
-        signal.setitimer(signal.ITIMER_REAL, 0)
-        signal.signal(signal.SIGALRM, oud)
+        try:
+            signal.setitimer(signal.ITIMER_REAL, 0)
+        finally:  # ook als de wekker nog net afgaat
+            signal.signal(signal.SIGALRM, oud)
     raise TeGroot
