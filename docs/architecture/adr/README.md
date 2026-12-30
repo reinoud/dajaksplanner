@@ -1,6 +1,6 @@
 # Architectuurbesluiten
 
-**Versie:** v1.10.0
+**Versie:** v1.11.0
 
 De ADR's van de jaarplanner volgen de nummering van botenloodsbeheer waar het onderwerp overeenkomt. Nieuwe onderwerpen beginnen bij 016. Elke ADR noemt de versie van botenloodsbeheer waarvan hij is afgeleid.
 
@@ -14,7 +14,7 @@ De ADR's van de jaarplanner volgen de nummering van botenloodsbeheer waar het on
 | [009](ADR-009-configuratie.md) | Configuratie | Vastgesteld |
 | [010](ADR-010-status-en-health.md) | Statuspagina en health | Vastgesteld |
 | [011](ADR-011-bibliotheken.md) | Bibliotheken | Vastgesteld |
-| [012](ADR-012-integratiecontainer-wordpress.md) | Integratiecontainer WordPress | Voorstel; image, grenzen en testopstelling vastgesteld |
+| [012](ADR-012-integratiecontainer-wordpress.md) | Integratiecontainer WordPress | Vastgesteld, behalve Concepten en Concept dat blijft liggen (voorstel tot na M4-01) |
 | [013](ADR-013-traefik.md) | Traefik | Vastgesteld |
 | [015](ADR-015-rollen.md) | Rollen beheerder, bewerker en kijker | Vastgesteld |
 | [016](ADR-016-planregels-en-activiteiten.md) | Planregels en activiteiten | Vastgesteld |
@@ -44,3 +44,4 @@ De ADR's van de jaarplanner volgen de nummering van botenloodsbeheer waar het on
 | v1.8.0 | 2026-12-28 | Aanvullingen uit de bouw van M3-07 en M3-08: ADR-016 v1.14.0 (lijst met mogelijkheden), ADR-002 v1.4.0 (script) |
 | v1.9.0 | 2026-12-28 | Aanvulling uit de bouw van M3-04: ADR-016 v1.15.0 (rechten van `planner_taken` op `datum` en `einddatum`) |
 | v1.10.0 | 2026-12-28 | Aanvulling uit de bouw van M3-05: ADR-010 v1.4.0 (drempel van 8 dagen voor de evenementen) |
+| v1.11.0 | 2026-12-30 | Besluiten milestone 4 (V1 tot en met V10): ADR-012 v1.5.0 (containers, aanroepen en lezen vastgesteld), ADR-016 v1.17.0 (met F1), ADR-006 v1.6.0, ADR-009 v1.9.0 |
