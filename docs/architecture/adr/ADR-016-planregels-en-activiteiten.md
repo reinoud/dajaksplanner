@@ -2,7 +2,7 @@
 
 **Status:** Vastgesteld, 2026-12-24
 **Datum:** 2026-12-23
-**Versie:** v1.15.0
+**Versie:** v1.17.0
 **Bron:** nieuw; functioneel ontwerp van de planner, planregels uit de voorbereiding, besluiten van de stakeholder van 2026-12-23
 
 ## Context
@@ -25,7 +25,7 @@ De planner stelt elk jaar de vaste activiteiten voor, waarschuwt bij botsingen e
 
 Een wekelijkse tocht is geen activiteit: geen idee, geen status en niets naar WordPress. Op dajaks.nl staat elke tocht als evenement met alleen de categorie `clubtochten`; ADR-012 beschrijft hoe het lezen dat behandelt. De periode `zomertijd` volgt de zomertijd van Europe/Amsterdam, berekend met `zoneinfo`.
 
-**Vaste activiteit.** Een vaste activiteit heeft naam, commissie, soort, vorm, tijden, beschrijving, niveau, standaardkeuzes voor WordPress en de keuze of vakanties en lange weekenden worden overgeslagen. De soort komt uit een vaste lijst in code (`open_dag`, `cursus_beginners`, `cursus_gevorderden`, `training` (de zwembadtraining), `techniektraining`, `thema_avond`, `overig`); de waarschuwingen gebruiken hem.
+**Vaste activiteit.** Een vaste activiteit heeft naam, commissie, soort, vorm, tijden, beschrijving, niveau, standaardkeuzes voor WordPress en de keuze of vakanties en lange weekenden worden overgeslagen. De soort komt uit een vaste lijst in code (`open_dag`, `cursus_beginners`, `cursus_gevorderden`, `training` (de zwembadtraining), `techniektraining`, `thema_avond`, `overig`); de waarschuwingen gebruiken hem. Het niveau is een getal van 0 tot 3, gekozen uit een keuzelijst in het formulier; op de site wordt het een aantal kano-tekens (ADR-012). De migratie zet bestaande tekst die een cijfer van 0 tot 3 is om naar dat getal. Andere tekst wordt 0 en komt als regel `Niveau: <oude tekst>` achter de beschrijving, zodat er niets verloren gaat; de bewerker ruimt die regel zelf op. Past dat niet in de 2000 tekens van de beschrijving, dan stopt de migratie en noemt ze het aantal rijen; de uitrol (M4-11) gaat dat vooraf na op de server. De migratie meldt hoeveel rijen zo zijn omgezet. Besluit van de stakeholder, 2026-12-30 (F1). De standaardkeuzes voor WordPress zijn categorieën, tags, locatie en organisator, als `wp_id` uit de keuzelijsten van de site (ADR-012). Een nieuw idee neemt ze over; de bewerker wijzigt ze per activiteit tot die klaar is. Besluiten van de stakeholder, 2026-12-30 (V2, V3, V4).
 
 | Vorm | Betekenis | Voorbeeld |
 |------|-----------|-----------|
@@ -49,7 +49,7 @@ Een vaste activiteit duurt een aantal dagen, standaard 1; de vorm geeft de eerst
 | concept | Naar WordPress gestuurd (ADR-012) | groen | beheerder |
 | op de site | Gepubliceerd, gevonden bij het lezen; bij een cursus of training alle vier lessen | blauw | integratiecontainer |
 
-Een idee gaat nooit rechtstreeks naar WordPress. Klaar kan terug naar idee. Een concept zet een beheerder na 30 dagen met de hand terug op klaar (ADR-012). Concept en op de site zijn in de planner alleen te lezen; WordPress is leidend. Een activiteit met status klaar is ook alleen te lezen: wie haar wil wijzigen, zet haar eerst terug naar idee. Een bewerker kan een eigen activiteit (niet van een vaste activiteit) met status idee verwijderen; een idee van een vaste activiteit verdwijnt alleen via **Dit jaar niet**. Besluiten van de stakeholder, 2026-12-24.
+Een activiteit die alleen op de site staat, krijgt bij het lezen status op de site, soort `overig` en een lege commissie; de planner toont haar als "van de site" en ze telt mee in de waarschuwingen (besluit van de stakeholder, 2026-12-30, V5). Een idee gaat nooit rechtstreeks naar WordPress. Klaar kan terug naar idee. Een concept zet een beheerder na 30 dagen met de hand terug op klaar (ADR-012). Concept en op de site zijn in de planner alleen te lezen; WordPress is leidend. Een activiteit met status klaar is ook alleen te lezen: wie haar wil wijzigen, zet haar eerst terug naar idee. Een bewerker kan een eigen activiteit (niet van een vaste activiteit) met status idee verwijderen; een idee van een vaste activiteit verdwijnt alleen via **Dit jaar niet**. Besluiten van de stakeholder, 2026-12-24.
 
 **18 maanden vooruit.** De taak `ideeen` (ADR-007) maakt voor elke vaste activiteit een idee voor elke datum tussen vandaag en 18 maanden vooruit, als dat idee er nog niet is. Een unieke sleutel op vaste activiteit, jaar en volgnummer voorkomt dubbele ideeën. Wijzigt een vaste activiteit, dan rekent de planner haar ideeën vanaf vandaag opnieuw uit, behalve ideeën die een bewerker met de hand wijzigde en alles vanaf klaar. Elke wijziging met de hand beschermt het idee, niet alleen een andere datum (besluit van de stakeholder, 2026-12-24). Ideeën in het verleden blijven zoals ze waren.
 
@@ -146,3 +146,5 @@ Een idee met **dit jaar niet** telt nergens mee. Wekelijkse tochten staan er nie
 | v1.14.0 | 2026-12-28 | Pad en venster van de lijst met mogelijkheden (aanvulling bij de bouw van M3-07, #94) |
 | v1.13.0 | 2026-12-28 | Aanvulling bij de bouw van M3-06 (#93): een voorstel voor een andere datum ligt niet vóór vandaag; de voorvertoning van het meeschuiven in het formulier is een bevestigingsstap op de server (ADR-002); verduidelijking, geen nieuw besluit |
 | v1.15.0 | 2026-12-28 | Aanvulling bij de bouw van M3-04 (#46): de taak `ideeen` wijzigt bij herrekenen alleen `datum` en `einddatum`; migratie 0017 geeft `planner_taken` UPDATE op die twee kolommen, zodat de rechten in de database ADR-007 volgen (besluit regie 2026-12-28) |
+| v1.16.0 | 2026-12-30 | Niveau als getal van 0 tot 3 met migratie van de vrije tekst, standaardkeuzes voor WordPress als `wp_id` die een idee overneemt, activiteit alleen op de site met soort `overig` en lege commissie (besluiten stakeholder 2026-12-30, V2 tot en met V5, milestone 4) |
+| v1.17.0 | 2026-12-30 | Niveautekst die geen cijfer van 0 tot 3 is, gaat achter de beschrijving in plaats van verloren (besluit stakeholder 2026-12-30, F1) |
