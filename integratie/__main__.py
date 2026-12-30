@@ -7,6 +7,7 @@ import re
 import signal
 import sys
 import time
+import unicodedata
 from datetime import datetime
 from types import SimpleNamespace
 
@@ -34,6 +35,18 @@ def instellingen(omgeving):
         if not all(CATEGORIE.fullmatch(c) for c in categorieen):
             raise SystemExit("BRON_CATEGORIEEN is geen lijst van slugs, gescheiden door komma's")
         opties["categorieen"] = categorieen
+        # Puntkomma's, want een titel kan een komma bevatten; leeg betekent niet zoeken.
+        titels = [
+            " ".join(t.split()) for t in omgeving.get("BRON_TITELS", uitdordrecht.TITELS).split(";")
+        ]
+        titels = [t for t in titels if t]  # `split()` maakt van een harde spatie of tab een spatie
+        if any(
+            len(t) > uitdordrecht.MAX_NAAM
+            or any(unicodedata.category(c) in ("Cc", "Cf") for c in t)
+            for t in titels
+        ):
+            raise SystemExit("BRON_TITELS bevat een te lange titel of een stuurteken")
+        opties["titels"] = titels
     minimum = getattr(
         BRONNEN[bron], "MIN_INTERVAL", None
     )  # ADR-017: Uit Dordrecht hooguit eens per week

@@ -2,7 +2,7 @@
 
 **Status:** Vastgesteld, 2026-12-24
 **Datum:** 2026-12-23
-**Versie:** v1.2.1
+**Versie:** v1.3.0
 **Bron:** nieuw; besluiten van de stakeholder van 2026-12-23; aanroepen van de regie en foundation op 2026-12-23
 
 ## Context
@@ -33,7 +33,7 @@ Beide nieuwe containers staan op `koppeling` en `buiten` (ADR-013) en kennen gee
 
 **Vakanties lezen.** De container begint bij het schooljaar waarin vandaag valt en vraagt elk volgend schooljaar op tot de eerste 404. Elk schooljaar dat de API levert, neemt hij helemaal over. Hij neemt elke vakantie met een regio `midden` of `heel Nederland`. Hij stript de witruimte, rekent `startdate` en `enddate` om naar Europe/Amsterdam en neemt daarvan de datum: `van` en `tot` tellen allebei mee. Elk schooljaar gaat als aparte aanroep naar de planner.
 
-**Evenementen lezen.** De container leest zonder account `/wp-json/tribe/events/v1/events`, per categorie uit `BRON_CATEGORIEEN`, slugs gescheiden door komma's (standaard `festival,braderie-en-jaarmarkt,dorpsfeest`), van vandaag tot 18 maanden vooruit. Een evenement in twee categorieën stuurt hij één keer door. De lijst is instelbaar, zodat een beheerder zonder release een andere categorie kiest. Wat ontbreekt, voegt een bewerker met de hand toe.
+**Evenementen lezen.** De container leest zonder account `/wp-json/tribe/events/v1/events`, per categorie uit `BRON_CATEGORIEEN`, slugs gescheiden door komma's (standaard `festival,braderie-en-jaarmarkt,dorpsfeest`), van vandaag tot 18 maanden vooruit. Een evenement in twee categorieën stuurt hij één keer door. De lijst is instelbaar, zodat een beheerder zonder release een andere categorie kiest. Een evenement buiten die categorieën, zoals het Big Rivers Festival (categorie `muziek`, rond 250 evenementen en daarom bewust niet gelezen), komt binnen via `BRON_TITELS`: titels gescheiden door puntkomma's (een titel kan een komma bevatten), standaard `Big Rivers Festival`. De container zoekt per titel (`search=<titel>`, hetzelfde venster, dezelfde pagina's en grenzen) en neemt alleen een evenement mee waarvan de titel na `html.unescape`, samengevoegde spaties en zonder verschil in hoofdletters gelijk is aan de titel uit de instelling; "Big Rivers presents: …" blijft dus buiten. Een evenement dat ook via een categorie binnenkomt, gaat één keer door. Een lege `BRON_TITELS` betekent niet zoeken. De container maakt van elke titel uit de instelling enkele spaties (ook van een harde spatie of tab) en stopt bij het starten, met een vaste melding zonder de waarde, als een titel langer is dan 100 tekens of een stuurteken bevat (Unicode-categorie Cc of Cf). Een storing bij het zoeken is dezelfde `Mislukt` als bij een categorie. Wat nog ontbreekt, voegt een bewerker met de hand toe.
 
 **Aanroepen naar de planner.** Het contract staat in `app/api/openapi.yaml`, net als in ADR-012.
 
@@ -93,3 +93,4 @@ De sleutel is bij vakanties schooljaar plus naam in kleine letters, bij evenemen
 | v1.1.0 | 2026-12-23 | Uit Dordrecht live, hooguit eens per week, drie categorieën in `BRON_CATEGORIEEN`; elk beschikbaar schooljaar, 404 is het einde (besluiten 2026-12-23); open vragen 1 en 2 beantwoord |
 | v1.2.0 | 2026-12-24 | Vastgesteld door de stakeholder voor milestone 2 |
 | v1.2.1 | 2026-12-30 | Venster per schooljaar bij de import van vakanties (#118, restrisico AEG-05); aanvulling binnen het besluit, overlay §4 |
+| v1.3.0 | 2026-12-30 | Evenementen ook op titel lezen met `BRON_TITELS`, exacte titel na normalisatie, grens van 100 tekens en stop bij stuurtekens (#175, besluit stakeholder 2026-12-30) |

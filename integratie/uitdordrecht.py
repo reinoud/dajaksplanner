@@ -1,7 +1,7 @@
-"""De evenementen van Uit Dordrecht (ADR-017): The Events Calendar, zonder account, per categorie.
+"""De evenementen van Uit Dordrecht (ADR-017): The Events Calendar, zonder account, per categorie en per titel.
 
 `lees` vraagt elke categorie op van vandaag tot 18 maanden vooruit, pagina voor pagina, en geeft de aanroepen
-voor de API terug. Een evenement in twee categorieën gaat één keer mee. Het schrijft niets: een mislukte
+voor de API terug, en zoekt elke titel uit BRON_TITELS. Een evenement dat twee keer binnenkomt, gaat één keer mee. Het schrijft niets: een mislukte
 lezing laat de planner ongemoeid. Een categorie zonder evenementen is geen storing, ook niet als alle
 categorieën leeg zijn: dan gaat er één aanroep met een lege lijst, een geslaagde lezing met nul aantallen.
 """
@@ -15,12 +15,11 @@ from integratie.rijksoverheid import AMSTERDAM, Mislukt
 from integratie.verkeer import Onbereikbaar, TeGroot, vraag
 
 CATEGORIEEN = "festival,braderie-en-jaarmarkt,dorpsfeest"  # standaard van BRON_CATEGORIEEN
+TITELS = "Big Rivers Festival"  # standaard van BRON_TITELS
 MIN_INTERVAL = 10080  # minuten: hooguit één lezing per week, en na een start eerst een week wachten
 VOORUIT = timedelta(days=18 * 31)  # ten minste 18 maanden
 PER_PAGINA = 50  # het maximum van The Events Calendar
-MAX_PAGINAS = (
-    20  # per categorie; een bron die steeds een volgende pagina meldt, houdt de lezing niet bezig
-)
+MAX_PAGINAS = 20  # per categorie of titel; een bron die steeds een volgende pagina meldt, houdt de lezing niet bezig
 MAX_EVENEMENTEN = 1000  # per aanroep naar de planner (ADR-017)
 MAX_NAAM = (
     100  # de kolom in de planner; een langere naam korten we in, zodat het evenement niet wegvalt
@@ -74,37 +73,52 @@ def _pagina(data):
         raise Mislukt("site_onleesbaar") from None
 
 
-def lees(url, vandaag, categorieen):
-    """Geeft ([(pad, invoer voor de API)], False) voor een lijst van slugs; `leeg` is altijd False (ADR-017).
+def _lees_alles(url, vandaag, zoek):
+    """Alle evenementen van één zoekvraag (`categories` of `search`), pagina voor pagina, of Mislukt."""
+    for nummer in range(1, MAX_PAGINAS + 1):
+        query = urlencode(
+            {
+                **zoek,
+                "start_date": vandaag.isoformat(),
+                "end_date": (vandaag + VOORUIT).isoformat(),
+                "per_page": PER_PAGINA,
+                "page": nummer,
+            }
+        )
+        try:
+            status, data = vraag(f"{url}/wp-json/tribe/events/v1/events?{query}")
+        except Onbereikbaar:
+            raise Mislukt("site_onbereikbaar") from None
+        except TeGroot:
+            raise Mislukt("site_onleesbaar") from None
+        if status >= 500:
+            raise Mislukt("site_onbereikbaar")
+        if status != 200:  # ook een omleiding: die volgt de container niet
+            raise Mislukt("site_geweigerd")
+        gelezen, paginas = _pagina(data)
+        yield from gelezen
+        if nummer >= paginas:
+            return
+
+
+def lees(url, vandaag, categorieen, titels=()):
+    """Geeft ([(pad, invoer voor de API)], False) voor een lijst van slugs en een lijst van titels.
+
+    Een titel wordt gezocht (`search`) en telt alleen bij een gelijke titel (platte tekst, enkele spaties, zonder verschil in hoofdletters): zo blijft
+    "Big Rivers presents: ..." buiten "Big Rivers Festival". `leeg` is altijd False (ADR-017).
     Een storing geeft Mislukt, zonder dat er iets is doorgegeven.
     """
-    evenementen = {}  # per bron_id: de eerste categorie wint
+    evenementen = {}  # per bron_id: de eerste vondst wint
     for categorie in categorieen:
-        for nummer in range(1, MAX_PAGINAS + 1):
-            query = urlencode(
-                {
-                    "categories": categorie,
-                    "start_date": vandaag.isoformat(),
-                    "end_date": (vandaag + VOORUIT).isoformat(),
-                    "per_page": PER_PAGINA,
-                    "page": nummer,
-                }
-            )
-            try:
-                status, data = vraag(f"{url}/wp-json/tribe/events/v1/events?{query}")
-            except Onbereikbaar:
-                raise Mislukt("site_onbereikbaar") from None
-            except TeGroot:
-                raise Mislukt("site_onleesbaar") from None
-            if status >= 500:
-                raise Mislukt("site_onbereikbaar")
-            if status != 200:  # ook een omleiding: die volgt de container niet
-                raise Mislukt("site_geweigerd")
-            gelezen, paginas = _pagina(data)
-            for evenement in gelezen:
+        for evenement in _lees_alles(url, vandaag, {"categories": categorie}):
+            evenementen.setdefault(evenement["bron_id"], evenement)
+    for titel in titels:
+        gezocht = _naam(
+            titel
+        ).casefold()  # `naam` van een evenement is al platte tekst: niet nog eens omzetten
+        for evenement in _lees_alles(url, vandaag, {"search": titel}):
+            if evenement["naam"].casefold() == gezocht:
                 evenementen.setdefault(evenement["bron_id"], evenement)
-            if nummer >= paginas:
-                break
     lijst = list(evenementen.values())
     # Zonder evenementen één aanroep met een lege lijst: een geslaagde lezing met nul aantallen.
     aanroepen = [

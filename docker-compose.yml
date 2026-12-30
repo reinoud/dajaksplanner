@@ -231,7 +231,8 @@ services:
 
   # De integratiecontainer voor de evenementen van Uit Dordrecht (ADR-017): hetzelfde image, BRON uitdordrecht. Hij
   # leest hooguit eens per week (een lagere LEES_INTERVAL wordt 10080) en wacht na een start eerst een volle week.
-  # BRON_CATEGORIEEN kiest de categorieën (slugs, gescheiden door komma's). Het robottoken staat in
+  # BRON_CATEGORIEEN kiest de categorieën (slugs, gescheiden door komma's), BRON_TITELS extra evenementen op
+  # titel (gescheiden door puntkomma's; leeg is niet zoeken). Het robottoken staat in
   # secrets/api_token_uitdordrecht (`flask token robot integratie-uitdordrecht --recht evenementen:importeren`);
   # leesbaar voor uid 10001. Start met `--profile integratie`; de uitrol op de server staat in documentatie/beheer/installatie.md.
   integratie-uitdordrecht:
@@ -254,6 +255,7 @@ services:
       BRON: uitdordrecht
       BRON_URL: ${UITDORDRECHT_URL:-https://uitdordrecht.com}
       BRON_CATEGORIEEN: ${BRON_CATEGORIEEN:-festival,braderie-en-jaarmarkt,dorpsfeest}
+      BRON_TITELS: ${BRON_TITELS-Big Rivers Festival}
       LEES_INTERVAL: "10080"
     secrets:
       - source: api_token_uitdordrecht
