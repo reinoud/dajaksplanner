@@ -23,6 +23,20 @@ De API staat daarna op `http://127.0.0.1:8090/wp-json/tribe/events/v1/events`.
 
 `braderie-en-jaarmarkt` bestaat en is leeg: een categorie zonder evenementen is geen storing.
 
+## Evenementen voor het lezen van dajaks.nl
+
+`planner.php` (draait in `start.sh`) voegt verzonnen evenementen toe voor `integratie-wordpress` (M4-03), met titels die al bestaan worden overgeslagen. De datums tellen van het huidige jaar: het venster van de container loopt van 1 januari van het vorige jaar tot 18 maanden vooruit.
+
+| Evenement | Categorie | Waarom |
+|-----------|-----------|--------|
+| Proeftocht vóór het venster | `clubtochten` | Twee jaar geleden: valt voor het venster en komt niet mee |
+| 🛶 🛶 Proeftocht & pauze | `clubtochten`, `toertochten` | Vorig jaar, in het venster; twee kano-tekens (niveau 2), `&` in de titel, HTML in de beschrijving, met locatie, organisator en tag |
+| Proefdag hele dag | `testcategorie` | Twee dagen, hele dag |
+| Proefles &amp; uitleg | `testcategorie` | `&amp;` in de titel zoals de site dat opslaat, met HTML in de beschrijving |
+| Proeftocht na het venster | `clubtochten` | Over twee jaar: valt na het venster en komt niet mee |
+
+`lege-proefcategorie` heeft geen evenementen en staat toch in de keuzelijst (`hide_empty=0`). De vijf evenementen hierboven komen bij de vijf van Uit Dordrecht: de container leest er acht in het venster.
+
 ## Accounts en keuzes voor de proeven van ADR-012
 
 `start.sh` maakt ook twee accounts, een categorie, een tag, een locatie en een organisator aan, allemaal verzonnen.
@@ -50,6 +64,15 @@ met wp-cli, zodat een tweede run schoon begint. Draai het opnieuw bij een nieuwe
 (`TEC_VERSIE` in `compose.yml`, daarna `down -v` en `start.sh`).
 
 ## Lezen met de integratiecode
+
+Het lezen door `integratie-wordpress` (zonder planner, alleen de uitkomst):
+
+```bash
+uv run python -c "from datetime import date; from integratie import wordpress; \
+a, leeg = wordpress.lees('http://127.0.0.1:8090', date.today()); print(leeg, len(a[0][1]['activiteiten']), a[0][1]['keuzelijsten'])"
+```
+
+Het lezen door `integratie-uitdordrecht`:
 
 ```bash
 uv run python -c "from datetime import date; from integratie import uitdordrecht; \

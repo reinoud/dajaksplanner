@@ -1,6 +1,6 @@
 # Integratiecontainers
 
-Een integratiecontainer leest één extern systeem en geeft het door aan de API van de planner (ADR-012, ADR-017). Hij heeft geen databaserol, geen applicatiecode en alleen de standaardbibliotheek van Python. Deze pagina beschrijft `integratie-rijksoverheid`, die de schoolvakanties leest, en `integratie-uitdordrecht`, die de evenementen van Uit Dordrecht leest (onderaan). `integratie-wordpress` volgt met milestone 4. Beide containers gebruiken hetzelfde image; `BRON` kiest wat hij leest.
+Een integratiecontainer leest één extern systeem en geeft het door aan de API van de planner (ADR-012, ADR-017). Hij heeft geen databaserol, geen applicatiecode en alleen de standaardbibliotheek van Python. Deze pagina beschrijft `integratie-rijksoverheid`, die de schoolvakanties leest, `integratie-uitdordrecht`, die de evenementen van Uit Dordrecht leest, en `integratie-wordpress`, die dajaks.nl leest (onderaan). Ze gebruiken hetzelfde image; `BRON` kiest wat hij leest.
 
 De uitrol op de server (het netwerk `koppeling`, het entrypoint `intern` van Traefik en de proeven) staat in [Installatie](installatie.md#integratiecontainers-op-de-server). De containers starten alleen met het profiel `integratie`.
 
@@ -133,6 +133,33 @@ Een titel toevoegen of wijzigen gaat zonder release: pas `BRON_TITELS` in `.env`
 Een onbekende categorie geeft bij The Events Calendar een 400, dus `site_geweigerd`: controleer dan `BRON_CATEGORIEEN`. Een 404 is hier geen einde maar ook `site_geweigerd`. Een antwoord dat de container niet kan verwerken, zoals een datum in het jaar 9999, geeft `site_onleesbaar`; elke andere onverwachte fout bij het lezen ook, voor beide containers, met in het log alleen de soort fout. `/status` toont **Laatste lezing evenementen** en waarschuwt bij een mislukte lezing of een lezing van meer dan 8 dagen geleden. Na een herstart kan die waarschuwing verschijnen tot de eerste lezing een week later.
 
 Voor proeven zonder Uit Dordrecht staat in `testopstelling/wordpress/` een WordPress met The Events Calendar en verzonnen evenementen, alleen op 127.0.0.1 (zie de README daar). `tests/proxy/draai.sh` toetst de draaiende container tegen een nepbron.
+
+## dajaks.nl lezen (integratie-wordpress)
+
+`integratie-wordpress` leest de gepubliceerde evenementen van dajaks.nl (The Events Calendar), zonder account en alleen lezend (ADR-012). Hij gebruikt hetzelfde image en dezelfde grenzen (geen omleidingen, 20 seconden, 20 MB, geen root, alleen-lezen) en heeft een eigen token met het recht `site:importeren`. De routes in de planner (`GET /api/v1/site/leesverzoek`, `PUT /api/v1/site/activiteiten` en `POST /api/v1/bronnen/wordpress/lezen-mislukt`) volgen met M4-02; zolang die ontbreken, antwoordt de planner met een fout en logt de container die fout. Concepten klaarzetten volgt met M4-07; tot dan doet hij niets anders dan lezen.
+
+- Hij leest direct na de start. Daarna vraagt hij elke minuut `GET /api/v1/site/leesverzoek`. Een beheerder die op de pagina **Klaar voor de site** een lezing aanvraagt, zet dat verzoek klaar; de container leest dan binnen een minuut. Zonder verzoek leest hij vanzelf na `LEES_INTERVAL` minuten (standaard 60). Lukt het ophalen van het verzoek niet, dan logt hij alleen de soort fout en probeert hij het een minuut later opnieuw.
+- Hij leest `/wp-json/tribe/events/v1/events` van 1 januari van het vorige jaar tot 18 maanden vooruit, alle pagina's van 50 (hooguit 22 pagina's), en daarna de categorieën, tags, locaties en organisatoren van dezelfde API. De keuzelijsten vraagt hij met `hide_empty=0`, zodat ook een categorie zonder evenementen erin staat; een keuzelijst van meer dan 1000 items geeft `site_onleesbaar`. Een evenement dat buiten het venster valt, laat hij weg, ook als de site het geeft.
+- Per evenement geeft hij het `wp_id`, de titel (HTML gedecodeerd, ingekort tot 100 tekens), het niveau (het aantal kano-tekens vooraan in de titel, met of zonder spaties ertussen, hooguit 3; de tekens gaan uit de titel), begin en eind in de tijd van Amsterdam, `hele_dag`, de beschrijving (platte tekst, ingekort tot 2000 tekens; tekens die de planner niet aanneemt, zoals `&shy;` of de verbinding in een emoji, gaan eruit, ook uit de namen in de keuzelijsten), de `wp_id` van de locatie en van de eerste organisator, de `wp_id` van de categorieën en tags, en de link als die met `https://` begint. Een evenement waarvan een veld niet te lezen is, gaat toch mee met wat er wel is; de planner telt het dan als ongeldig.
+- Alles gaat in één aanroep naar `PUT /api/v1/site/activiteiten`. Zonder evenementen in het venster meldt hij `site_leeg` en gaat er niets door.
+
+| Gebeurt | Reden bij `lezen-mislukt` |
+|---------|---------------------------|
+| Geen evenementen in het venster | `site_leeg` |
+| Time-out, verbroken verbinding of een 5xx van de site | `site_onbereikbaar` |
+| 401 of 403 van de site | `site_geweigerd` |
+| Een omleiding, een andere fout van de site, een onleesbaar antwoord, een te groot antwoord of meer dan 1000 evenementen (de container stopt na de pagina waarop de grens overschreden wordt) | `site_onleesbaar` |
+
+Er gaat bij een storing nooit een halve lijst door. De grens van 1000 evenementen is tijdelijk; M4-02 meet het echte getal.
+
+| Variabele | Waarde voor `integratie-wordpress` | Betekenis |
+|-----------|------------------------------------|-----------|
+| `BRON` | `wordpress` | |
+| `BRON_URL` | `https://dajaks.nl`; in `compose.dev.yml` `WORDPRESS_URL`, standaard de testopstelling (`http://host.docker.internal:8090`) | Het adres van de site, zonder pad |
+| `LEES_INTERVAL` | `60` | Minuten tussen twee lezingen zonder verzoek, minstens 1 |
+| `WP_GEBRUIKER` | leeg | Leeg betekent alleen lezen. De container opent `WP_APP_WACHTWOORD_FILE` in deze versie nooit |
+
+Het token maak je zoals bij de vakanties, met `flask token robot integratie-wordpress --recht site:importeren`, in `secrets/api_token_wordpress`. Lokaal proef je het lezen tegen `testopstelling/wordpress/` (zie de README daar): de dev-stack leest die standaard (`WORDPRESS_URL` leeg). Op dajaks.nl zelf start je hem pas na akkoord van de stakeholder.
 
 ## De eerste lezing van Uit Dordrecht
 

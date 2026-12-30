@@ -20,7 +20,7 @@ Deze README beschrijft verder wat de eerste versie gaat doen.
 - **Waarschuwingen.** De planner waarschuwt bij botsingen (W1 tot en met W8), zoals een open dag tijdens een vakantie of een activiteit in de week van Kerst. De waarschuwing staat als tekst met haar code bij het datumveld van de activiteit en in de kalender, voor een cursus of training per les. Een waarschuwing houdt niemand tegen. De regels staan zuiver in `app/planregels/waarschuwingen.py`; `app/domein/waarschuwingen.py` laadt de planning. Het kleine script `app/static/js/waarschuwing.js` toont ze al tijdens het invullen, zonder te verzenden: het vraagt na het wijzigen van soort, variant, datum, einddatum of tijd `GET /activiteiten/waarschuwingen` op (bewerker en beheerder) en zet het antwoord in het veld met `role="status"`. Zonder script verschijnen ze na het opslaan.
 - **Dashboard.** De startpagina `/`, voor elke rol, alleen lezen: de ideeën van de komende 56 dagen, de activiteiten met een waarschuwing in de komende 6 maanden (code en tekst, bij een cursus of training per les) en het aantal activiteiten per status per maand over de 18 maanden van de kalender (`app/domein/dashboard.py`). Een idee met dit jaar niet en wekelijkse tochten staan er niet op.
 - **Concepten in WordPress.** Een beheerder zet activiteiten als concept klaar in The Events Calendar op dajaks.nl. Publiceren gebeurt in WordPress; daarna is WordPress leidend.
-- **Externe bronnen.** Schoolvakanties (regio midden en heel Nederland) leest de container `integratie-rijksoverheid` elke dag uit de open data van de rijksoverheid en geeft ze via `PUT /api/v1/bronnen/vakanties` door aan de planner; een vakantie van een bewerker, of een gelezen vakantie die een bewerker wijzigde of verwijderde, blijft ongemoeid, en de import verwijdert niets. Een storing komt als reden (`site_onbereikbaar`, `site_geweigerd`, `site_onleesbaar` of `site_leeg`) op `/status`. Evenementen in de stad (festival, braderie en jaarmarkt, dorpsfeest, plus de titels uit `BRON_TITELS`, standaard Big Rivers Festival) leest de container `integratie-uitdordrecht` eens per week van Uit Dordrecht en geeft ze via `PUT /api/v1/bronnen/evenementen` door, met dezelfde regels; na een start wacht hij eerst een week. `testopstelling/wordpress/` is een WordPress met The Events Calendar en verzonnen evenementen om mee te proeven. De containers staan in `compose.dev.yml` en `docker-compose.yml` onder het profiel `integratie`, met een geheugengrens en een korte DNS-time-out; de stappen voor de server (netwerk `koppeling`, entrypoint `intern`, tokens) staan in `documentatie/beheer/installatie.md`.
+- **Externe bronnen.** Schoolvakanties (regio midden en heel Nederland) leest de container `integratie-rijksoverheid` elke dag uit de open data van de rijksoverheid en geeft ze via `PUT /api/v1/bronnen/vakanties` door aan de planner; een vakantie van een bewerker, of een gelezen vakantie die een bewerker wijzigde of verwijderde, blijft ongemoeid, en de import verwijdert niets. Een storing komt als reden (`site_onbereikbaar`, `site_geweigerd`, `site_onleesbaar` of `site_leeg`) op `/status`. Evenementen in de stad (festival, braderie en jaarmarkt, dorpsfeest, plus de titels uit `BRON_TITELS`, standaard Big Rivers Festival) leest de container `integratie-uitdordrecht` eens per week van Uit Dordrecht en geeft ze via `PUT /api/v1/bronnen/evenementen` door, met dezelfde regels; na een start wacht hij eerst een week. De container `integratie-wordpress` leest de gepubliceerde evenementen en de keuzelijsten (categorieën, tags, locaties, organisatoren) van dajaks.nl, zonder inlog, van 1 januari van het vorige jaar tot 18 maanden vooruit; hij haalt elke minuut het leesverzoek op en leest bij een verzoek of na `LEES_INTERVAL` minuten, en geeft alles via `PUT /api/v1/site/activiteiten` door (de routes in de planner volgen met milestone 4, M4-02). Een lege lezing, een storing of een omleiding meldt hij als reden en hij geeft dan niets door. `testopstelling/wordpress/` is een WordPress met The Events Calendar en verzonnen evenementen om mee te proeven. De containers staan in `compose.dev.yml` en `docker-compose.yml` onder het profiel `integratie`, met een geheugengrens en een korte DNS-time-out; de stappen voor de server (netwerk `koppeling`, entrypoint `intern`, tokens) staan in `documentatie/beheer/installatie.md`.
 - **Rollen en inloggen.** Beheerder, bewerker (plant en wijzigt alle activiteiten) en kijker. Een route is standaard geweigerd voor bewerker en kijker tot hij bewust in hun lijst staat (`app/rollen.py`), en een rolwijziging geldt bij het volgende verzoek. De eerste beheerder komt uit `flask gebruiker uitnodigen` en stelt via een eenmalige link een passkey of een wachtwoord met authenticator-app in. `flask gebruiker seed` maakt lokaal een beheerder, bewerker en kijker met verzonnen namen. Inloggen gaat met een passkey (één knop, zonder naam) of met wachtwoord en TOTP.
 - **Profiel.** Elke rol beheert op `/profiel` de eigen inlogmethodes: een passkey of een wachtwoord met authenticator-app toevoegen of intrekken. Er blijft minstens één volledige methode over. Intrekken beëindigt de andere sessies; de eigen sessie blijft. Toevoegen en intrekken vragen een inlog van maximaal 10 minuten oud.
 - **Accounts beheren.** Een beheerder nodigt op het scherm Accounts (`/gebruikers`) mensen uit, wijzigt een rol, blokkeert, deblokkeert, verwijdert en herstelt accounts. Een herstel wist het wachtwoord, het TOTP-geheim en de passkeys, beëindigt de sessies en geeft een eenmalige link. De laatste actieve beheerder blijft altijd bestaan, en elke handeling vraagt een inlog van maximaal 10 minuten oud. Het scherm toont een vergrendeld account (na vijf foute wachtwoorden) als Vergrendeld; herstellen heft de vergrendeling op. Kan geen beheerder meer inloggen, dan herstelt `flask gebruiker herstellen <naam>` vanaf de server.
@@ -46,7 +46,7 @@ Alle schermen hebben verzonnen gegevens (beheerder Bram, bewerker Wies, kijker K
 
 ## Architectuur
 
-Python, Flask, Gunicorn en PostgreSQL in docker-compose, achter de gedeelde Traefik. De containers zijn `web`, `api`, `worker`, `migrate` en `db`, plus een integratiecontainer per extern systeem: `integratie-rijksoverheid` en `integratie-uitdordrecht`, en later `integratie-wordpress` (milestone 4, ADR-012). Die praten alleen met de API van de planner. De besluiten staan in `docs/architecture/adr/`, met een overzicht in de `README.md` daar.
+Python, Flask, Gunicorn en PostgreSQL in docker-compose, achter de gedeelde Traefik. De containers zijn `web`, `api`, `worker`, `migrate` en `db`, plus een integratiecontainer per extern systeem: `integratie-rijksoverheid`, `integratie-uitdordrecht` en `integratie-wordpress` (ADR-012). Die praten alleen met de API van de planner. De besluiten staan in `docs/architecture/adr/`, met een overzicht in de `README.md` daar.
 
 ```mermaid
 flowchart LR
@@ -69,12 +69,12 @@ flowchart LR
     subgraph integratie["Integratiecontainers, profiel integratie"]
         rijksoverheid["integratie-rijksoverheid"]
         uitdordrecht["integratie-uitdordrecht"]
-        wordpress["integratie-wordpress, volgt in milestone 4"]
+        wordpress["integratie-wordpress"]
     end
 
     bron_rijk(["opendata.rijksoverheid.nl, schoolvakanties"])
     bron_uit(["uitdordrecht.com, evenementen"])
-    bron_wp(["dajaks.nl, WordPress, volgt in milestone 4"])
+    bron_wp(["dajaks.nl, WordPress, evenementen"])
 
     browser -->|"https"| ep_sec
     browser -->|"http, alleen omleiding"| ep_web
@@ -89,14 +89,11 @@ flowchart LR
     uitdordrecht -->|"koppeling"| ep_int
     rijksoverheid -->|"buiten"| bron_rijk
     uitdordrecht -->|"buiten"| bron_uit
-    wordpress -.->|"koppeling"| ep_int
-    wordpress -.->|"buiten"| bron_wp
-
-    style wordpress stroke-dasharray: 5 5
-    style bron_wp stroke-dasharray: 5 5
+    wordpress -->|"koppeling"| ep_int
+    wordpress -->|"buiten"| bron_wp
 ```
 
-`web` en `api` staan op `voorkant` en `achterkant`; `worker`, `migrate` en `db` alleen op `achterkant`, dat intern is. Elke dienst heeft een eigen databaserol; `migrate` draait eerst, als eigenaar. Browsers komen binnen op `websecure`; het entrypoint `web` (poort 80) leidt alleen om naar https. De integratiecontainers starten niet vanzelf (profiel `integratie`), hebben geen databaserol en geen applicatiecode. Ze bereiken `api` alleen via het entrypoint `intern` op `koppeling` en gaan via `buiten` naar hun bron. `buiten` beperkt het uitgaande verkeer niet: dat een container alleen zijn eigen `BRON_URL` aanroept, doet de code (#145). `integratie-wordpress` is er nog niet (ADR-012) en staat gestippeld in het diagram.
+`web` en `api` staan op `voorkant` en `achterkant`; `worker`, `migrate` en `db` alleen op `achterkant`, dat intern is. Elke dienst heeft een eigen databaserol; `migrate` draait eerst, als eigenaar. Browsers komen binnen op `websecure`; het entrypoint `web` (poort 80) leidt alleen om naar https. De integratiecontainers starten niet vanzelf (profiel `integratie`), hebben geen databaserol en geen applicatiecode. Ze bereiken `api` alleen via het entrypoint `intern` op `koppeling` en gaan via `buiten` naar hun bron. `buiten` beperkt het uitgaande verkeer niet: dat een container alleen zijn eigen `BRON_URL` aanroept, doet de code (#145). `integratie-wordpress` leest dajaks.nl zonder inlog (ADR-012); concepten klaarzetten volgt later in milestone 4.
 
 ## Documentatie
 

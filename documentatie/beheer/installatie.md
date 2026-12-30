@@ -13,11 +13,11 @@ Andere delen: [back-up en terugzetten](back-up.md), [bijwerken](bijwerken.md), [
 | `worker` | achtergrondtaken, zoals de opschoning | `achterkant` |
 | `migrate` | databasemigraties bij het starten | `achterkant` |
 | `db` | PostgreSQL 17 | `achterkant` |
-| `integratie-rijksoverheid`, `integratie-uitdordrecht` | lezen de schoolvakanties en de evenementen en geven ze door aan `api`; alleen met het profiel `integratie` | `koppeling`, `buiten` |
+| `integratie-rijksoverheid`, `integratie-uitdordrecht`, `integratie-wordpress` | lezen de schoolvakanties, de evenementen van Uit Dordrecht en die van dajaks.nl en geven ze door aan `api`; alleen met het profiel `integratie` | `koppeling`, `buiten` |
 
 `achterkant` maakt compose zelf, als intern netwerk. `voorkant` maakt de beheerder vooraf, zodat de gedeelde Traefik het kan opnemen. Op `voorkant` staan alleen Traefik, `web` en `api`. Een andere dienst op de server bereikt `web` en `api` dus niet buiten Traefik om.
 
-`api` draait mee, maar niemand roept hem aan zolang de integratiecontainers ontbreken. `docker-compose.yml` bevat `integratie-rijksoverheid` en `integratie-uitdordrecht` onder het profiel `integratie`, dus ze starten niet vanzelf. Het netwerk `koppeling`, het entrypoint `intern` en de tokens staan in [Integratiecontainers op de server](#integratiecontainers-op-de-server); de containers zelf in [Integratiecontainers](integratiecontainers.md). De planner werkt zonder ze.
+`api` draait mee, maar niemand roept hem aan zolang de integratiecontainers ontbreken. `docker-compose.yml` bevat `integratie-rijksoverheid`, `integratie-uitdordrecht` en `integratie-wordpress` onder het profiel `integratie`, dus ze starten niet vanzelf. Het netwerk `koppeling`, het entrypoint `intern` en de tokens staan in [Integratiecontainers op de server](#integratiecontainers-op-de-server); de containers zelf in [Integratiecontainers](integratiecontainers.md). De planner werkt zonder ze.
 
 `api` is niet bereikbaar op `https://planner.dajaks.nl/api/...`: de publieke router kent `/api/` niet (404 van Traefik). Hij antwoordt alleen op het entrypoint `intern`, voor aanroepen vanaf het netwerk `koppeling`, en alleen als Traefik de kop `X-Planner-Proxy` zet. Een aanroep rechtstreeks naar `api:8000` krijgt 404; alleen `/health/live` en `/health/ready` antwoorden.
 
@@ -195,7 +195,7 @@ Een andere applicatie op `intern` (zoals botenloodsbeheer) houdt zijn eigen rout
 
 **4. Herstart Traefik** en loop daarna de proeven van de andere applicaties na, en stap 5 van deze handleiding. Gaat er iets mis, dan zet je de vorige configuratie van Traefik terug en start je opnieuw.
 
-**5. Het token en de containers.** Maak de twee tokens en zet ze in `secrets/`, zoals beschreven in [Integratiecontainers](integratiecontainers.md#het-token) en [Robottokens](tokens.md). De uitleg staat daar; hier alleen de volgorde: eerst `docker compose --profile integratie pull` (met `compose.images.yml`), dan `docker compose --profile integratie up -d integratie-rijksoverheid`. Voor `integratie-uitdordrecht` zie [de eerste lezing](integratiecontainers.md#de-eerste-lezing-van-uit-dordrecht): de dienst wacht na een start een week.
+**5. Het token en de containers.** Maak de twee tokens en zet ze in `secrets/`, zoals beschreven in [Integratiecontainers](integratiecontainers.md#het-token) en [Robottokens](tokens.md). De uitleg staat daar; hier alleen de volgorde: eerst `docker compose --profile integratie pull` (met `compose.images.yml`), dan `docker compose --profile integratie up -d integratie-rijksoverheid`. Voor `integratie-uitdordrecht` zie [de eerste lezing](integratiecontainers.md#de-eerste-lezing-van-uit-dordrecht): de dienst wacht na een start een week. `integratie-wordpress` (token `secrets/api_token_wordpress`, recht `site:importeren`) start pas als de planner de routes `/site/...` heeft (M4-02) en de stakeholder akkoord geeft op het lezen van dajaks.nl; zie [Site lezen](integratiecontainers.md#dajaksnl-lezen-integratie-wordpress).
 
 **6. De proeven op `intern`.** De proef vraagt `GET /api/v1/ik` met het token van `integratie-rijksoverheid`, eerst vanaf `koppeling` en dan vanaf een ander netwerk. De container leest het token zelf uit het bestand in `secrets/`, zodat het niet in je shellgeschiedenis of in het procesoverzicht komt. Met `VERSIE` uit `.env`:
 
