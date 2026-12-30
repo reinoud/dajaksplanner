@@ -1,16 +1,17 @@
 """Beheer vanaf de server: `flask gebruiker uitnodigen <naam>` (ADR-001), `seed` (alleen lokaal) en
-`flask token robot|intrekken` (ADR-005)."""
+`flask token robot|intrekken` (ADR-005) en `flask planning importeren` (ADR-016)."""
 
 import click
 from flask import current_app
 from flask.cli import AppGroup
 from sqlalchemy import func, select
 
-from app.domein import accounts, log, tokens
+from app.domein import accounts, importeren, log, tokens
 from app.models import Gebruiker, db
 
 gebruiker = AppGroup("gebruiker", help="Accounts.")
 token = AppGroup("token", help="Robottokens.")
+planning = AppGroup("planning", help="De planning.")
 
 
 @gebruiker.command("uitnodigen")
@@ -91,3 +92,28 @@ def intrekken(naam):
         raise click.ClickException(str(fout)) from None
     db.session.commit()
     click.echo(f"Het token {naam} is ingetrokken.")
+
+
+@planning.command("importeren")
+@click.argument("bestand", type=click.Path(exists=True, dir_okay=False, readable=True))
+def importeren_planning(bestand):
+    """Importeert de bestaande planning uit een JSON-bestand, één keer, na de eerste lezing van WordPress.
+
+    Alleen ideeën worden activiteiten (ADR-016). Bij een fout gebeurt er niets; de melding noemt geen inhoud.
+    """
+    with open(bestand, "rb") as f:
+        inhoud = f.read(importeren.MAX_BYTES + 1)
+    try:
+        if len(inhoud) > importeren.MAX_BYTES:
+            raise importeren.ImportFout("Het bestand is groter dan 2 MiB.")
+        aantallen = importeren.importeer(inhoud, log.CLI)
+    except importeren.ImportFout as fout:
+        db.session.rollback()
+        raise click.ClickException(str(fout)) from None
+    onbekend = aantallen["onbekend"]
+    click.echo(
+        f"Geïmporteerd: {aantallen['geimporteerd']}, overgeslagen: {aantallen['overgeslagen']}. "
+        f"Onbekende namen, leeg gelaten: categorieën {onbekend['categorieen']}, tags {onbekend['tags']}, "
+        f"locaties {onbekend['locaties']}, organisatoren {onbekend['organisatoren']}."
+    )
+    click.echo("Verwijder het bestand van de server.")

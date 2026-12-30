@@ -40,6 +40,7 @@ PLANNING = frozenset(
         "vaste_activiteit.gewijzigd",
         "vaste_activiteit.verwijderd",
         "idee.aangevuld",
+        "planning.geimporteerd",
         "activiteit.toegevoegd",
         "activiteit.gewijzigd",
         "activiteit.meegeschoven",
