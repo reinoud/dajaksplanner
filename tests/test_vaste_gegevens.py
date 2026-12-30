@@ -331,7 +331,12 @@ def test_een_negatief_of_geen_getal_in_het_adres_geeft_404(web_rol, wies):
 
 def test_de_lijst_toont_geen_rijen_van_voor_dit_jaar_en_sorteert_op_datum(web_rol, wies):
     voeg_toe(
-        web_rol, Vakantie, naam="Oud", herkomst="hand", van=date(2025, 7, 1), tot=date(2025, 7, 9)
+        web_rol,
+        Vakantie,
+        naam="Zomer van vorig schooljaar",
+        herkomst="hand",
+        van=date(2025, 7, 1),
+        tot=date(2025, 7, 9),
     )
     voeg_toe(
         web_rol, Vakantie, naam="Later", herkomst="hand", van=date(2027, 7, 1), tot=date(2027, 7, 9)
@@ -347,7 +352,7 @@ def test_de_lijst_toont_geen_rijen_van_voor_dit_jaar_en_sorteert_op_datum(web_ro
 
     lijst = wies.get("/vakanties").text
 
-    assert "Oud" not in lijst
+    assert "Zomer van vorig schooljaar" not in lijst
     assert lijst.index("Eerder") < lijst.index("Later")
 
 
