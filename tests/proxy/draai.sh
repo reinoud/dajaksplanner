@@ -476,10 +476,9 @@ uitdordrecht_tokenbestand_met_twee_regels() {
 controle "integratie-uitdordrecht: tokenbestand met twee regels lekt niet" uitdordrecht_tokenbestand_met_twee_regels
 
 # De integratiecontainer wordpress (M4-03, #161, ADR-012): hetzelfde image met BRON=wordpress en een eigen token met het
-# recht site:importeren. Zonder WP_GEBRUIKER en zonder wachtwoordbestand in /run/secrets: hij leest alleen. De routes
-# `GET /site/leesverzoek` en `PUT /site/activiteiten` komen met M4-02; tot dan geeft de echte API op die aanroepen een 404, en de
-# proef wacht op de aanroep zelf (status 200 of een fout), niet op wat de planner ermee doet. Met M4-02 kan elke controle
-# daarnaast de database toetsen (activiteit, taakrun lezen_wordpress), zoals uitdordrecht hierboven.
+# recht site:importeren. Zonder WP_GEBRUIKER en zonder wachtwoordbestand in /run/secrets: hij leest alleen. De proef wacht
+# op de aanroep zelf (status 200 of een fout), niet op wat de planner ermee doet; een controle op de database (activiteit,
+# taakrun lezen_wordpress), zoals bij uitdordrecht hierboven, staat als restpunt in een issue.
 robot3=$(maak_token proef-wordpress "$integratie_adres/32")
 [[ -n $robot3 ]] || { echo "FOUT token voor wordpress maken mislukt"; cat "$fout" >&2; exit 1; }
 docker volume create "$geheimvolume5" >/dev/null

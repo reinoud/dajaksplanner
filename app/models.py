@@ -264,6 +264,7 @@ class VasteActiviteit(db.Model):
             "OR variant IS NOT NULL",
             name="les_variant",
         ),
+        CheckConstraint("niveau BETWEEN 0 AND 3", name="niveau"),
     )
 
     id: Mapped[int] = mapped_column(Identity(), primary_key=True)
@@ -275,7 +276,9 @@ class VasteActiviteit(db.Model):
     begin: Mapped[time | None] = mapped_column(Time)  # beide leeg is een hele dag
     eind: Mapped[time | None] = mapped_column(Time)
     beschrijving: Mapped[str] = mapped_column(String(2000), server_default="")
-    niveau: Mapped[str] = mapped_column(String(100), server_default="")
+    niveau: Mapped[int] = mapped_column(
+        SmallInteger, server_default="0"
+    )  # kano-tekens, 0 tot en met 3
     overslaan: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
     variant: Mapped[str | None] = mapped_column(String(10))
     maand: Mapped[int | None] = mapped_column(SmallInteger)
@@ -323,6 +326,7 @@ class Activiteit(db.Model):
         CheckConstraint("status IN ('idee', 'klaar', 'concept', 'op_de_site')", name="status"),
         CheckConstraint("einddatum >= datum", name="periode"),
         CheckConstraint("volgnummer >= 1", name="volgnummer"),
+        CheckConstraint("niveau BETWEEN 0 AND 3", name="niveau"),
         CheckConstraint("(begin IS NULL) = (eind IS NULL)", name="tijden"),
         CheckConstraint(
             "niet_dit_jaar_op IS NOT NULL OR "
@@ -348,7 +352,9 @@ class Activiteit(db.Model):
     eind: Mapped[time | None] = mapped_column(Time)
     variant: Mapped[str | None] = mapped_column(String(10))
     beschrijving: Mapped[str] = mapped_column(String(2000), server_default="")
-    niveau: Mapped[str] = mapped_column(String(100), server_default="")
+    niveau: Mapped[int] = mapped_column(
+        SmallInteger, server_default="0"
+    )  # kano-tekens, 0 tot en met 3
     eigen_datum: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
     # Dit jaar niet (M3-07): een gevuld tijdstip haalt het idee uit de kalender. Wie en reden gaan na
     # 5 jaar weg (ADR-006); het account kan eerder verdwijnen (ON DELETE SET NULL).
@@ -357,6 +363,35 @@ class Activiteit(db.Model):
         ForeignKey("gebruiker.id", ondelete="SET NULL")
     )
     niet_dit_jaar_reden: Mapped[str | None] = mapped_column(String(200))
+    # Van de site (M4-02, ADR-012): `wp_id` is het id van het evenement; `van_site_weg_op` krijgt de datum
+    # waarop een eerder gelezen activiteit niet meer op de site stond; `wekelijks` is een wekelijkse tocht
+    # (alleen de categorie clubtochten), die kalender, dashboard en waarschuwingen overslaan.
+    wp_id: Mapped[int | None] = mapped_column(BigInteger, unique=True)
+    van_site_weg_op: Mapped[date | None] = mapped_column(Date)
+    wekelijks: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
+
+
+class Keuze(db.Model):
+    """Een keuze uit een van de vier keuzelijsten van de site (ADR-012). Elke lezing vervangt alle lijsten."""
+
+    __tablename__ = "keuze"
+    __table_args__ = (
+        CheckConstraint("soort IN ('categorie', 'tag', 'locatie', 'organisator')", name="soort"),
+    )
+
+    soort: Mapped[str] = mapped_column(String(12), primary_key=True)
+    wp_id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=False)
+    naam: Mapped[str] = mapped_column(String(100))
+
+
+class Leesverzoek(db.Model):
+    """De aanvraag van een beheerder voor een lezing van de site; `GET /site/leesverzoek` haalt hem op en
+    verwijdert hem (ADR-012)."""
+
+    __tablename__ = "leesverzoek"
+
+    id: Mapped[int] = mapped_column(Identity(), primary_key=True)
+    aangevraagd_op: Mapped[datetime] = mapped_column(Tijdstip, server_default=func.now())
 
 
 class Robottoken(db.Model):

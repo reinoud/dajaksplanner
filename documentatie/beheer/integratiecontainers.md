@@ -1,6 +1,6 @@
 # Integratiecontainers
 
-Een integratiecontainer leest één extern systeem en geeft het door aan de API van de planner (ADR-012, ADR-017). Hij heeft geen databaserol, geen applicatiecode en alleen de standaardbibliotheek van Python. Deze pagina beschrijft `integratie-rijksoverheid`, die de schoolvakanties leest, `integratie-uitdordrecht`, die de evenementen van Uit Dordrecht leest, en `integratie-wordpress`, die dajaks.nl leest (onderaan). Ze gebruiken hetzelfde image; `BRON` kiest wat hij leest.
+Een integratiecontainer leest één extern systeem en geeft het door aan de API van de planner (ADR-012, ADR-017). Hij heeft geen databaserol, geen applicatiecode en alleen de standaardbibliotheek van Python. Deze pagina beschrijft `integratie-rijksoverheid`, die de schoolvakanties leest, `integratie-uitdordrecht`, die de evenementen van Uit Dordrecht leest, en `integratie-wordpress`, die dajaks.nl leest (onderaan, met de kant van de planner bij [De site dajaks.nl lezen](#de-site-dajaksnl-lezen-kant-van-de-planner)). Ze gebruiken hetzelfde image; `BRON` kiest wat hij leest.
 
 De uitrol op de server (het netwerk `koppeling`, het entrypoint `intern` van Traefik en de proeven) staat in [Installatie](installatie.md#integratiecontainers-op-de-server). De containers starten alleen met het profiel `integratie`.
 
@@ -136,7 +136,7 @@ Voor proeven zonder Uit Dordrecht staat in `testopstelling/wordpress/` een WordP
 
 ## dajaks.nl lezen (integratie-wordpress)
 
-`integratie-wordpress` leest de gepubliceerde evenementen van dajaks.nl (The Events Calendar), zonder account en alleen lezend (ADR-012). Hij gebruikt hetzelfde image en dezelfde grenzen (geen omleidingen, 20 seconden, 20 MB, geen root, alleen-lezen) en heeft een eigen token met het recht `site:importeren`. De routes in de planner (`GET /api/v1/site/leesverzoek`, `PUT /api/v1/site/activiteiten` en `POST /api/v1/bronnen/wordpress/lezen-mislukt`) volgen met M4-02; zolang die ontbreken, antwoordt de planner met een fout en logt de container die fout. Concepten klaarzetten volgt met M4-07; tot dan doet hij niets anders dan lezen.
+`integratie-wordpress` leest de gepubliceerde evenementen van dajaks.nl (The Events Calendar), zonder account en alleen lezend (ADR-012). Hij gebruikt hetzelfde image en dezelfde grenzen (geen omleidingen, 20 seconden, 20 MB, geen root, alleen-lezen) en heeft een eigen token met het recht `site:importeren`. De routes in de planner (`GET /api/v1/site/leesverzoek`, `PUT /api/v1/site/activiteiten` en `POST /api/v1/bronnen/wordpress/lezen-mislukt`) staan hieronder bij de kant van de planner. Concepten klaarzetten volgt met M4-07; tot dan doet hij niets anders dan lezen.
 
 - Hij leest direct na de start. Daarna vraagt hij elke minuut `GET /api/v1/site/leesverzoek`. Een beheerder die op de pagina **Klaar voor de site** een lezing aanvraagt, zet dat verzoek klaar; de container leest dan binnen een minuut. Zonder verzoek leest hij vanzelf na `LEES_INTERVAL` minuten (standaard 60). Lukt het ophalen van het verzoek niet, dan logt hij alleen de soort fout en probeert hij het een minuut later opnieuw.
 - Hij leest `/wp-json/tribe/events/v1/events` van 1 januari van het vorige jaar tot 18 maanden vooruit, alle pagina's van 50 (hooguit 22 pagina's), en daarna de categorieën, tags, locaties en organisatoren van dezelfde API. De keuzelijsten vraagt hij met `hide_empty=0`, zodat ook een categorie zonder evenementen erin staat; een keuzelijst van meer dan 1000 items geeft `site_onleesbaar`. Een evenement dat buiten het venster valt, laat hij weg, ook als de site het geeft.
@@ -174,3 +174,26 @@ lees_en_stuur(instellingen(os.environ), date.today())'
 ```
 
 De regel `Doorgegeven aan de planner: /bronnen/evenementen, status 200` in de uitvoer toont dat het gelukt is; op `/status` staat dan **Laatste lezing evenementen**. Daarna start je de dienst met `docker compose --profile integratie up -d integratie-uitdordrecht`. De eenmalige container heeft dezelfde grenzen als de dienst (netwerken, geheugen, DNS).
+
+## De site dajaks.nl lezen (kant van de planner)
+
+De container `integratie-wordpress` (hierboven) roept deze routes aan (ADR-012, `app/api/openapi.yaml`). Ze vragen het recht `site:importeren`.
+
+| Aanroep | Wat de planner doet |
+|---------|---------------------|
+| `GET /api/v1/site/leesverzoek` | Haalt het leesverzoek van een beheerder op en verwijdert het: `{"aangevraagd": true}`, daarna `false`. De knop voor de beheerder volgt met M4-06. Zet op deze route nooit een retry-middleware in Traefik: een herhaald verzoek vindt het verzoek niet meer |
+| `PUT /api/v1/site/activiteiten` | Neemt de gepubliceerde evenementen over, zie hieronder |
+| `POST /api/v1/bronnen/wordpress/lezen-mislukt` | Legt een mislukte lezing vast met een reden uit dezelfde lijst als bij de andere bronnen |
+
+**Wat `PUT /site/activiteiten` doet.** WordPress is leidend. Een bekend `wp_id` wordt bijgewerkt (naam, datum, tijden, beschrijving, niveau, `wekelijks`) en krijgt status `op_de_site`; was de status `concept`, dan telt dat als gepubliceerd. Een onbekend `wp_id` wordt een nieuwe activiteit met status `op_de_site`, soort `overig` en een lege commissie; de planner toont "van de site". Een bekende activiteit met een begindatum in het venster (`van` tot en met `tot`) die de site niet meer geeft, krijgt `van_site_weg_op` met de datum van vandaag en blijft bestaan. Geeft de site haar weer, dan wordt die datum leeg. Alleen de categorie `clubtochten` (naam in kleine letters, via de keuzelijst van dezelfde aanroep) maakt een activiteit wekelijks: kalender, dashboard en waarschuwingen slaan haar over. De vier keuzelijsten (categorieën, tags, locaties, organisatoren) worden in dezelfde transactie vervangen. Een activiteit die buiten het venster begint of in een jaar buiten 2000 tot en met 2100, telt als ongeldig. Categorieën, tags, locatie, organisator en link controleert de API, maar bewaart ze nog niet (volgt met M4-04).
+
+**Grenzen.**
+- Ontvangt de API minder dan de helft van de bekende activiteiten in het venster (ongeldige activiteiten met een geldig `wp_id` tellen mee), dan verandert er niets: 409 en een mislukte run met reden `veiligheidsgrens`. Precies de helft mag.
+- Een tweede lezing tijdens een lopende lezing geeft 409.
+- Een activiteit met een ongeldige vorm telt als ongeldig en de rest gaat door. Een ongeldige vorm van het geheel, een ongeldige keuzelijst of te veel activiteiten geeft 422.
+- Een body boven 2 MiB (2097152 bytes) geeft 413.
+- Het maximum aantal activiteiten per aanroep is tijdelijk 131, tot foundation het getal in ADR-012 vastlegt. Meting (M4-02): met een titel van 100, een beschrijving van 2000 en een link van 500 tekens passen er onder 2 MiB 726 activiteiten met gewone letters, 131 als alle tekst als `\uXXXX` is geschreven (6 bytes per teken, de ergste vorm van `json.dumps`) en 65 met tekens buiten het BMP (zoals emoji, 12 bytes). Schrijft de container UTF-8 (`ensure_ascii=False`), dan passen er 382 (2 bytes per teken) of 196 (4 bytes). De meting gaat uit van keuzelijsten van 120 keuzes met namen van 30 tekens. Een echte lezing van enkele honderden activiteiten haalt dus 131 niet als de container de tekst als `\uXXXX` schrijft.
+
+**Wat `taakrun` toont.** Elke lezing is een run met taak `lezen_wordpress`. Een geslaagde run heeft de aantallen `ontvangen`, `nieuw`, `bijgewerkt`, `gepubliceerd`, `verdwenen` en `ongeldig`. `bijgewerkt` telt alleen activiteiten waarvan iets veranderde of die weer op de site staan. Een mislukte run heeft een reden: `veiligheidsgrens`, of een van `site_onbereikbaar`, `site_geweigerd`, `site_onleesbaar` en `site_leeg` uit `lezen-mislukt`. `/status` toont deze lezing nog niet; dat volgt met de container (M4-03). Er komt geen logregel per activiteit.
+
+**Rechten van de databaserol.** Migratie `0018_site_lezen` geeft `planner_api` per kolom wat de lezing nodig heeft: lezen, toevoegen en bijwerken van de kolommen van `activiteit` die de lezing zet (niet `commissie`, `soort`, `jaar` of `vaste_activiteit_id` bijwerken, en niet verwijderen), `keuze` vervangen (toevoegen en verwijderen, niet lezen) en `leesverzoek` lezen en verwijderen. De migratie maakt ook van het niveau een getal; zie [Bijwerken](bijwerken.md). De downgrade naar `0017` neemt de rechten, de kolommen en de tabellen terug en zet het niveau terug als tekst.

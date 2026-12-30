@@ -30,6 +30,7 @@ DATUM = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
 BRONNEN = {
     "rijksoverheid": ("vakanties:importeren", "lezen_rijksoverheid"),
     "uitdordrecht": ("evenementen:importeren", "lezen_uitdordrecht"),
+    "wordpress": ("site:importeren", "lezen_wordpress"),
 }
 REDENEN = ("site_onbereikbaar", "site_geweigerd", "site_onleesbaar", "site_leeg")  # ADR-012
 

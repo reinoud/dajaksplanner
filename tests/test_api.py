@@ -19,7 +19,7 @@ from openapi_spec_validator import validate
 from sqlalchemy import select
 from sqlalchemy.exc import ProgrammingError
 
-from app.api import LEEGLEZEN, MAX_BODY, token_vereist
+from app.api import LEEGLEZEN, MAX_BODY, bronnen, site, token_vereist
 from app.domein import accounts, log, tokens
 from app.models import Logregel, Robottoken, db
 from tests.hulp import GEHEIM, KOPPELING, NAAM, RECHT, maak_token, roep
@@ -233,6 +233,8 @@ def test_de_container_api_kent_alleen_health_en_de_api(api):
         "health.ready",
         "api.ik",
         "api.vakanties_importeren",
+        "api.activiteiten_lezen",
+        "api.leesverzoek",
         "api.evenementen_importeren",
         "api.lezen_mislukt",
     }  # geen static, geen schermen
@@ -398,6 +400,25 @@ def test_openapi_yaml_en_de_routes_van_de_api_komen_overeen(api):
     }
     assert gedaan == beschreven
     assert spec()["servers"] == [{"url": "/api/v1"}]
+
+
+def test_de_grenzen_in_openapi_yaml_zijn_gelijk_aan_die_van_de_code():
+    """F2 en F3 (ADR-012): de grens van de body, het maximum aantal activiteiten en de bronnen."""
+    schemas = spec()["components"]["schemas"]
+    invoer = schemas["SiteActiviteiten"]["properties"]
+    assert invoer["activiteiten"]["maxItems"] == site.MAX_ACTIVITEITEN
+    assert {l["maxItems"] for l in invoer["keuzelijsten"]["properties"].values()} == {
+        site.MAX_KEUZES
+    }
+    assert str(MAX_BODY) in spec()["components"]["responses"]["TeGroot"]["description"]
+    bron = next(p for p in spec()["paths"]["/bronnen/{bron}/lezen-mislukt"]["post"]["parameters"])
+    assert set(bron["schema"]["enum"]) == set(bronnen.BRONNEN)
+    assert set(schemas["LezenMislukt"]["properties"]["reden"]["enum"]) == set(bronnen.REDENEN)
+    assert (
+        set(schemas["SiteActiviteit"]["required"])
+        == site.VELDEN
+        == set(schemas["SiteActiviteit"]["properties"])
+    )
 
 
 def test_elke_beschreven_route_noemt_de_weigeringen_en_de_beveiliging():
