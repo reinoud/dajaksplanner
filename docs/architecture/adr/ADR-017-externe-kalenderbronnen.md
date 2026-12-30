@@ -2,7 +2,7 @@
 
 **Status:** Vastgesteld, 2026-12-24
 **Datum:** 2026-12-23
-**Versie:** v1.2.0
+**Versie:** v1.2.1
 **Bron:** nieuw; besluiten van de stakeholder van 2026-12-23; aanroepen van de regie en foundation op 2026-12-23
 
 ## Context
@@ -54,7 +54,7 @@ Beide nieuwe containers staan op `koppeling` en `buiten` (ADR-013) en kennen gee
 
 De sleutel is bij vakanties schooljaar plus naam in kleine letters, bij evenementen `uitdordrecht:<bron_id>`. Een bewerker die een gelezen rij wijzigt of verwijdert, zet daarmee de herkomst; het planningslog toont het (ADR-006). Dit is de eenvoudigste veilige regel: een hand gaat altijd voor de import, en een verwijderde rij komt niet terug. Een evenement dat de import binnenhaalt, telt als zeker.
 
-**Veiligheidsgrens.** De import voegt toe en werkt bij, maar verwijdert niets. Daarom is de grens van de helft uit ADR-012 hier niet nodig. Gegevens van buiten zijn externe invoer: de API valideert vorm, datums (`van` niet na `tot`) en lengte, slaat ongeldige rijen over en telt ze. Namen zijn platte tekst en de sjablonen coderen ze bij het tonen. Wat een import verandert, staat als aantallen in `taakrun`, niet als logregel per rij.
+**Veiligheidsgrens.** De import voegt toe en werkt bij, maar verwijdert niets. Daarom is de grens van de helft uit ADR-012 hier niet nodig. Gegevens van buiten zijn externe invoer: de API valideert vorm, datums (`van` niet na `tot`) en lengte, slaat ongeldige rijen over en telt ze. Bij vakanties geldt ook een venster per schooljaar: `van` vanaf 1 juli van het eerste jaar en `tot` tot en met 30 september van het tweede jaar (de zomervakantie van `2026-2027` begint in juli 2027); een vakantie daarbuiten telt als ongeldig, zonder aparte logactie. Namen zijn platte tekst en de sjablonen coderen ze bij het tonen. Wat een import verandert, staat als aantallen in `taakrun`, niet als logregel per rij.
 
 **404 en storingen.**
 
@@ -92,3 +92,4 @@ De sleutel is bij vakanties schooljaar plus naam in kleine letters, bij evenemen
 | v1.0.0 | 2026-12-23 | Eerste versie |
 | v1.1.0 | 2026-12-23 | Uit Dordrecht live, hooguit eens per week, drie categorieën in `BRON_CATEGORIEEN`; elk beschikbaar schooljaar, 404 is het einde (besluiten 2026-12-23); open vragen 1 en 2 beantwoord |
 | v1.2.0 | 2026-12-24 | Vastgesteld door de stakeholder voor milestone 2 |
+| v1.2.1 | 2026-12-30 | Venster per schooljaar bij de import van vakanties (#118, restrisico AEG-05); aanvulling binnen het besluit, overlay §4 |

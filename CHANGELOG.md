@@ -4,6 +4,9 @@ Per versie de wijzigingen, gelijk aan de releasenotes op GitHub (https://github.
 
 ## Onuitgebracht
 
+**Beveiliging**
+- `PUT /api/v1/bronnen/vakanties` telt een vakantie buiten het venster van haar schooljaar als ongeldig (`van` voor 1 juli van het eerste jaar, `tot` na 30 september van het tweede jaar); de rest van de levering gaat door. Zo blokkeert een foute of vervalste vakantie datumvoorstellen hooguit binnen het venster van één schooljaar; een schooljaar dat begint in jaar 0 geeft 422 (#118, ADR-017 v1.2.1).
+
 **Gewijzigd**
 - De README toont de architectuur als Mermaid-diagram (containers, netwerken, entrypoints van de gedeelde Traefik en de externe bronnen; `integratie-wordpress` gestippeld, want milestone 4) en heeft een paragraaf Schermen met vijf schermafbeeldingen in `documentatie/afbeeldingen/`. `tests/e2e/screenshots_readme.py` maakt ze opnieuw, met verzonnen gegevens en een vaste klok; de opdracht staat in `documentatie/beheer/lokaal-starten.md`. De zin over de containers noemt `integratie-wordpress` niet meer als bestaand.
 
