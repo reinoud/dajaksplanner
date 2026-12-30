@@ -215,6 +215,35 @@ services:
     depends_on:
       api: {condition: service_healthy}
 
+  # De integratiecontainer voor dajaks.nl (ADR-012): hetzelfde image, BRON wordpress. Hij leest de evenementen en
+  # keuzelijsten zonder inlog: direct na de start, daarna elke minuut het leesverzoek en na LEES_INTERVAL minuten
+  # vanzelf. WP_GEBRUIKER blijft leeg: hij leest alleen en opent geen wachtwoord (de concepten volgen met M4-07).
+  # Het robottoken staat in secrets/api_token_wordpress (`flask token robot integratie-wordpress --recht site:importeren`);
+  # leesbaar voor uid 10001. Start met `--profile integratie`; de uitrol op de server staat in documentatie/beheer/installatie.md.
+  integratie-wordpress:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.integratie
+    image: dajaks-planner-integratie
+    profiles: [integratie]
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    environment:
+      TZ: ${TZ:-Europe/Amsterdam}
+      BRON: wordpress
+      BRON_URL: ${WORDPRESS_URL:-http://host.docker.internal:8090}  # de testopstelling; dajaks.nl alleen na akkoord
+      WP_GEBRUIKER: ""
+      LEES_INTERVAL: "60"
+    secrets:
+      - source: api_token_wordpress
+        target: api_token
+    networks: [koppeling, buiten]
+    depends_on:
+      api: {condition: service_healthy}
+
   # Eigen Traefik met dezelfde tag als tests/proxy/compose.proef.yml. De constraint laat hem alleen de containers
   # van deze installatie zien.
   traefik:
@@ -258,6 +287,8 @@ secrets:
     file: ./secrets/api_token_rijksoverheid
   api_token_uitdordrecht:
     file: ./secrets/api_token_uitdordrecht
+  api_token_wordpress:
+    file: ./secrets/api_token_wordpress
 
 volumes:
   dbdata:

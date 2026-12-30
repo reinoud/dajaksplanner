@@ -11,11 +11,12 @@ import unicodedata
 from datetime import datetime
 from types import SimpleNamespace
 
-from integratie import rijksoverheid, uitdordrecht
+from integratie import rijksoverheid, uitdordrecht, wordpress
 from integratie.rijksoverheid import AMSTERDAM, Mislukt
 from integratie.verkeer import vraag
 
-BRONNEN = {"rijksoverheid": rijksoverheid, "uitdordrecht": uitdordrecht}
+BRONNEN = {"rijksoverheid": rijksoverheid, "uitdordrecht": uitdordrecht, "wordpress": wordpress}
+LEESVERZOEK = 60  # seconden tussen twee keer vragen om een leesverzoek (ADR-012, Lezen)
 CATEGORIE = re.compile(r"[a-z0-9-]{1,100}")  # een slug van The Events Calendar
 logger = logging.getLogger("integratie")
 
@@ -61,15 +62,21 @@ def instellingen(omgeving):
     )
 
 
-def roep_api(config, methode, pad, invoer):
+def roep_api_met_antwoord(config, methode, pad, invoer=None):
     """Een aanroep naar de planner met het token uit het bestand (elke keer opnieuw gelezen).
 
-    Geeft de status. Een fout in de verbinding of een onleesbaar tokenbestand komt als uitzondering.
+    Geeft (status, antwoord als bytes). Een fout in de verbinding of een onleesbaar tokenbestand komt als uitzondering.
     """
     with open(config.tokenbestand, encoding="ascii") as bestand:
         token = bestand.read().strip()
     koppen = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
-    return vraag(config.api_url + pad, methode, koppen, json.dumps(invoer).encode())[0]
+    body = None if invoer is None else json.dumps(invoer).encode()
+    return vraag(config.api_url + pad, methode, koppen, body)
+
+
+def roep_api(config, methode, pad, invoer):
+    """Zoals `roep_api_met_antwoord`, maar geeft alleen de status."""
+    return roep_api_met_antwoord(config, methode, pad, invoer)[0]
 
 
 def meld_antwoord(gelukt, wat, status):
@@ -113,12 +120,43 @@ def lees_en_stuur(config, vandaag):
         logger.error("De planner is niet bereikt (%s)", type(fout).__name__)
 
 
+def leesverzoek(config):
+    """Is er een leesverzoek? Dat is dan opgehaald en weg bij de planner. Een andere status dan 200 is geen verzoek."""
+    status, data = roep_api_met_antwoord(config, "GET", "/site/leesverzoek")
+    if status != 200:
+        meld_antwoord("Leesverzoek", "GET /site/leesverzoek", status)
+        return False
+    return json.loads(data)["aangevraagd"] is True
+
+
+def lees_op_verzoek(config):
+    """De lus van `BRON=wordpress`: direct lezen, daarna elke minuut het leesverzoek ophalen (ADR-012, Lezen).
+
+    Er wordt gelezen bij een verzoek en als LEES_INTERVAL minuten na de vorige lezing om zijn. Een fout bij het
+    ophalen van het verzoek logt alleen het type; dan volgt de volgende minuut.
+    """
+    lees_en_stuur(config, datetime.now(AMSTERDAM).date())
+    laatste = time.monotonic()
+    while True:
+        time.sleep(LEESVERZOEK)
+        try:
+            aangevraagd = leesverzoek(config)
+        except Exception as fout:  # noqa: BLE001 - ook een onleesbaar antwoord of tokenbestand; nooit de tekst loggen
+            logger.error("Het leesverzoek is niet opgehaald (%s)", type(fout).__name__)
+            continue
+        if aangevraagd or time.monotonic() - laatste >= config.interval * 60:
+            lees_en_stuur(config, datetime.now(AMSTERDAM).date())
+            laatste = time.monotonic()
+
+
 def main():
     logging.basicConfig(level=logging.INFO, stream=sys.stdout, format="%(asctime)s %(message)s")
     config = instellingen(os.environ)
     signal.signal(
         signal.SIGTERM, lambda *_: sys.exit(0)
     )  # als PID 1 stopt de container anders niet
+    if config.bron == "wordpress":
+        lees_op_verzoek(config)
     if config.eerst_wachten:  # ADR-017: na een start eerst een volle week, ook na een herstart
         logger.info("De eerste lezing volgt over %s minuten", config.interval)
         time.sleep(config.interval * 60)

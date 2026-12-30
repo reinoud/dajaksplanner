@@ -1,14 +1,16 @@
 """Een nepbron voor de proef van de integratiecontainers in tests/proxy/draai.sh (rijksoverheid: M3-03, #91;
-Uit Dordrecht: M3-05, #92).
+Uit Dordrecht: M3-05, #92; dajaks.nl: M4-03, #161).
 
 Draait in het app-image (`python -I`), op poort 8000, en schrijft elk verzoek naar stdout. `GEDRAG`:
 - `goed`: levert de eerste twee schooljaren die de container vraagt (verzonnen vakanties voor midden en heel
   Nederland), daarna 404. Op het pad van The Events Calendar verzonnen evenementen per categorie: `festival`
   twee, `dorpsfeest` één nieuw en één dat ook in `festival` staat, de andere categorieën geen. Op `search=Big Rivers
   Festival` het festival zelf en "Big Rivers presents: Proefband" (dat de container moet weglaten);
+  Op de paden van The Events Calendar zonder `categories` of `search` (dajaks.nl) twee evenementen in het venster
+  (over 30 en 60 dagen, het tweede met kano-tekens en HTML) en de vier keuzelijsten, met een lege categorie;
 - `druppel`: antwoordt met 200 en `Content-Length: 1000000`, en stuurt daarna om de 5 seconden één byte
   (een bron die de container laat hangen als de totale tijdgrens ontbreekt);
-- `omleiding`: antwoordt op het eerste verzoek (schooljaar of evenementen) met een 302 naar /elders. Het log laat zien of de container
+- `omleiding`: antwoordt op het eerste verzoek (schooljaar, evenementen of dajaks.nl) met een 302 naar /elders. Het log laat zien of de container
   die omleiding volgde.
 """
 
@@ -24,6 +26,7 @@ GEDRAG = os.environ.get("GEDRAG", "goed")
 GELEVERD = []  # de schooljaren die al zijn geleverd
 PAD = re.compile(r"/v1/infotypes/schoolholidays/schoolyear/(\d{4})-(\d{4})\?output=json")
 EVENEMENTEN = re.compile(r"/wp-json/tribe/events/v1/events\?.*\b(categories|search)=([^&]+).*")
+WORDPRESS = re.compile(r"/wp-json/tribe/events/v1/(events|categories|tags|venues|organizers)\?.*")
 
 
 def evenement(bron_id, titel, dag):
@@ -38,6 +41,35 @@ def evenement(bron_id, titel, dag):
         "utc_end_date": f"{dag} 21:59:59",
     }
 
+
+def wp_evenement(wp_id, titel, dagen, beschrijving=""):
+    """Een evenement van dajaks.nl, `dagen` vanaf vandaag, van 10:00 tot 12:00 UTC."""
+    dag = date.today() + timedelta(days=dagen)
+    return evenement(wp_id, titel, str(dag)) | {
+        "utc_start_date": f"{dag} 10:00:00",
+        "utc_end_date": f"{dag} 12:00:00",
+        "description": beschrijving,
+        "url": f"https://dajaks.invalid/event/{wp_id}/",
+        "all_day": False,
+        "categories": [{"id": 1}],
+        "tags": [],
+        "venue": [],
+        "organizer": [],
+    }
+
+
+WORDPRESS_LIJSTEN = {
+    "events": [
+        wp_evenement(7001, "Proeftocht", 30),
+        wp_evenement(
+            7002, "\U0001f6f6 \U0001f6f6 Proef &amp; tocht", 60, "<p>Een <b>proef</b></p>"
+        ),
+    ],
+    "categories": [{"id": 1, "name": "Clubtochten"}, {"id": 2, "name": "Lege proefcategorie"}],
+    "tags": [{"id": 3, "name": "Testtag"}],
+    "venues": [{"id": 4, "venue": "Testlocatie"}],
+    "organizers": [{"id": 5, "organizer": "Testorganisator"}],
+}
 
 CATEGORIE = {
     "festival": [
@@ -90,7 +122,11 @@ def schooljaar(jaar):
 class Verzoek(BaseHTTPRequestHandler):
     def do_GET(self):
         print("GET", self.path, flush=True)
-        gevonden = PAD.fullmatch(self.path) or EVENEMENTEN.fullmatch(self.path)
+        gevonden = (
+            PAD.fullmatch(self.path)
+            or EVENEMENTEN.fullmatch(self.path)
+            or WORDPRESS.fullmatch(self.path)
+        )
         if gevonden and GEDRAG == "druppel":
             self.send_response(200)
             self.send_header("Content-Length", "1000000")
@@ -107,6 +143,15 @@ class Verzoek(BaseHTTPRequestHandler):
             self.send_response(302)
             self.send_header("Location", "/elders")
             self.end_headers()
+        elif gevonden and gevonden.re is WORDPRESS:
+            naam = gevonden[1]
+            data = json.dumps(
+                {naam: WORDPRESS_LIJSTEN[naam], "total": 1, "total_pages": 1}
+            ).encode()
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
         elif gevonden and gevonden.re is EVENEMENTEN:
             waarde = unquote_plus(gevonden[2])
             lijst = (ZOEK if gevonden[1] == "search" else CATEGORIE).get(waarde, [])

@@ -79,7 +79,9 @@ class Nep:
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
         self.server.daemon_threads = True
         self.url = f"http://127.0.0.1:{self.server.server_port}"
-        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+        threading.Thread(
+            target=self.server.serve_forever, kwargs={"poll_interval": 0.02}, daemon=True
+        ).start()  # afsluiten duurt zo geen halve seconde
 
     def paden(self):
         return [v.pad for v in self.verzoeken]

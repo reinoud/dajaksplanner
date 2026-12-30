@@ -19,3 +19,4 @@ services:
   worker: *image
   integratie-rijksoverheid: *integratie-image
   integratie-uitdordrecht: *integratie-image
+  integratie-wordpress: *integratie-image

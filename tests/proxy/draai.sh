@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Proeven van ADR-013 die web en api raken, via een losse Traefik (M2-11, #11; de API: M3-02, #90; de integratiecontainers
-# rijksoverheid: M3-03, #91, en uitdordrecht: M3-05, #92). Draai na elke wijziging aan
+# rijksoverheid: M3-03, #91, uitdordrecht: M3-05, #92, en wordpress: M4-03, #161). Draai na elke wijziging aan
 # de labels van web in docker-compose.yml, aan het toegangslog of aan de Traefik-versie:
 #   tests/proxy/draai.sh
 # Start db, migrate, web en api uit docker-compose.yml met tests/proxy/compose.proef.yml (een losse
@@ -39,13 +39,14 @@ geheimvolume="$INSTALLATIE"_geheim
 geheimvolume2="$INSTALLATIE"_geheim2  # een tokenbestand met twee regels
 geheimvolume3="$INSTALLATIE"_geheim3  # het token van uitdordrecht
 geheimvolume4="$INSTALLATIE"_geheim4  # het token van uitdordrecht, met twee regels
+geheimvolume5="$INSTALLATIE"_geheim5  # het token van wordpress; bewust zonder wachtwoordbestand
 
 c=(docker compose -p planner-proxy --env-file /dev/null -f docker-compose.yml -f tests/proxy/compose.proef.yml)
 netwerken=("$INSTALLATIE"_voorkant "$INSTALLATIE"_klant "$INSTALLATIE"_koppeling "$INSTALLATIE"_buiten)
 stack_weg() {
   docker rm -f "$integratie" "$nepbron" >/dev/null 2>&1 || true
   "${c[@]}" down -v --remove-orphans >/dev/null 2>&1 || true
-  docker volume rm "$geheimvolume" "$geheimvolume2" "$geheimvolume3" "$geheimvolume4" >/dev/null 2>&1 || true
+  docker volume rm "$geheimvolume" "$geheimvolume2" "$geheimvolume3" "$geheimvolume4" "$geheimvolume5" >/dev/null 2>&1 || true
   docker network rm "${netwerken[@]}" >/dev/null 2>&1 || true
 }
 stack_weg  # resten van een afgebroken run
@@ -473,6 +474,54 @@ uitdordrecht_tokenbestand_met_twee_regels() {
   echo "OK  een tokenbestand met twee regels: geen uitzondering naar buiten, het token staat niet in het log of in taakrun"
 }
 controle "integratie-uitdordrecht: tokenbestand met twee regels lekt niet" uitdordrecht_tokenbestand_met_twee_regels
+
+# De integratiecontainer wordpress (M4-03, #161, ADR-012): hetzelfde image met BRON=wordpress en een eigen token met het
+# recht site:importeren. Zonder WP_GEBRUIKER en zonder wachtwoordbestand in /run/secrets: hij leest alleen. De proef wacht
+# op de aanroep zelf (status 200 of een fout), niet op wat de planner ermee doet; een controle op de database (activiteit,
+# taakrun lezen_wordpress), zoals bij uitdordrecht hierboven, staat als restpunt in een issue.
+robot3=$(maak_token proef-wordpress "$integratie_adres/32")
+[[ -n $robot3 ]] || { echo "FOUT token voor wordpress maken mislukt"; cat "$fout" >&2; exit 1; }
+docker volume create "$geheimvolume5" >/dev/null
+docker run --rm --user root -v "$geheimvolume5":/s -e T="$robot3" --entrypoint python "$beeld" -I -c \
+  'import os; open("/s/api_token", "w").write(os.environ["T"])'
+
+wordpress_zonder_gebruiker() {
+  integratie_start goed "$geheimvolume5" wordpress
+  wacht_op_log "/site/activiteiten, status" 1 || return 1
+  local nepbronlog van uid ro
+  nepbronlog=$(docker logs "$nepbron" 2>&1); van="$(date +%Y | awk '{print $1 - 1}')-01-01"
+  for pad in events categories tags venues organizers; do
+    grep -q "GET /wp-json/tribe/events/v1/$pad?" <<<"$nepbronlog" || { echo "FOUT de nepbron zag geen verzoek aan $pad"; return 1; }
+  done
+  grep -q "GET /wp-json/tribe/events/v1/events?.*start_date=$van" <<<"$nepbronlog" \
+    || { echo "FOUT het venster begint niet op $van"; return 1; }
+  grep -q 'GET /wp-json/tribe/events/v1/categories?.*hide_empty=0' <<<"$nepbronlog" \
+    || { echo "FOUT de categorieën worden niet met hide_empty=0 gevraagd"; return 1; }
+  [[ $(docker exec "$integratie" ls /run/secrets) == api_token ]] || { echo "FOUT er staat meer dan het token in /run/secrets"; return 1; }
+  uid=$(docker inspect -f '{{.Config.User}}' "$integratie"); ro=$(docker inspect -f '{{.HostConfig.ReadonlyRootfs}}' "$integratie")
+  [[ $uid == 10001 && $ro == true && $(docker inspect -f '{{.State.Running}}' "$integratie") == true ]] \
+    || { echo "FOUT gebruiker $uid, alleen-lezen $ro, of de container draait niet"; return 1; }
+  if grep -qF -e "$robot3" -e nepgeheim-proef <<<"$(docker logs "$integratie" 2>&1)"; then
+    echo "FOUT het token of het nepgeheim staat in het log van de container"; return 1
+  fi
+  echo "OK  zonder WP_GEBRUIKER en zonder wachtwoordbestand start de container, leest hij evenementen en de vier keuzelijsten vanaf $van zonder inlog en roept hij de planner aan; geen root, alleen-lezen, geen token in het log"
+}
+controle "integratie-wordpress: zonder WP_GEBRUIKER alleen lezen" wordpress_zonder_gebruiker
+
+wordpress_omleiding() {
+  integratie_start omleiding "$geheimvolume5" wordpress
+  wacht_op_log "Lezen mislukt: site_onleesbaar" 1 || return 1
+  local nepbronlog
+  nepbronlog=$(docker logs "$nepbron" 2>&1)
+  grep -q 'GET /wp-json/tribe/events/v1/events' <<<"$nepbronlog" \
+    || { echo "FOUT positieve controle: de nepbron zag geen verzoek"; return 1; }
+  grep -q 'GET /elders' <<<"$nepbronlog" && { echo "FOUT de container volgde de omleiding naar /elders"; return 1; }
+  if docker logs "$integratie" 2>&1 | grep -qF "Doorgegeven aan de planner: /site/activiteiten"; then
+    echo "FOUT na een mislukte lezing volgde toch een PUT op /site/activiteiten"; return 1
+  fi
+  echo "OK  een 302 van de site wordt niet gevolgd, geeft site_onleesbaar en er gaat niets door"
+}
+controle "integratie-wordpress: volgt geen omleiding" wordpress_omleiding
 
 echo "Klaar in $((SECONDS - start)) s."
 if ((${#fouten[@]})); then

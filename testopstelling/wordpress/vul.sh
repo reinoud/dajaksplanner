@@ -26,3 +26,4 @@ for gebruiker in planner-test:contributor redacteur-test:editor; do
 done
 wp eval-file /vul/evenementen.php
 wp eval-file /vul/keuzes.php
+wp eval-file /vul/planner.php

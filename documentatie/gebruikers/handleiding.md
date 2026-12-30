@@ -84,7 +84,7 @@ Een idee dat dit jaar niet staat en een wekelijkse tocht tellen nergens mee. Is 
 
 W2 en W3 vergelijken met alle andere activiteiten, in elke status. Een vakantie of evenement dat je hebt verwijderd, geeft geen waarschuwing. De lange weekenden rekent de planner zelf uit; een verwijderde feestdag haalt het lange weekend niet weg.
 
-**Klaar en terug.** Zet een idee op klaar met **Zet op klaar** als datum, tijd en tekst kloppen. Een activiteit die klaar is, is alleen te lezen. Kies **Terug naar idee** om haar weer te wijzigen. Elke wissel staat in het log. De status op de site krijgt een activiteit als de planner haar op dajaks.nl vindt (de planner leest de site met een integratiecontainer die met M4-03 volgt); de status concept volgt met het klaarzetten van concepten (M4-06). Zo'n activiteit is alleen te lezen: de site is leidend.
+**Klaar en terug.** Zet een idee op klaar met **Zet op klaar** als datum, tijd en tekst kloppen. Een activiteit die klaar is, is alleen te lezen. Kies **Terug naar idee** om haar weer te wijzigen. Elke wissel staat in het log. De status op de site krijgt een activiteit als de planner haar op dajaks.nl vindt (de planner leest de site met een integratiecontainer); de status concept volgt met het klaarzetten van concepten (M4-06). Zo'n activiteit is alleen te lezen: de site is leidend.
 
 **Verwijderen.** Een eigen activiteit met status idee verwijder je met **Verwijderen** en de knop met de naam erop. Een idee van een vaste activiteit kan niet weg: de planner stelt het elk jaar voor. Wijzig of verwijder de vaste activiteit als ze niet terugkomt. Een activiteit die klaar is, zet je eerst terug naar idee.
 
