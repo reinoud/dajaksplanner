@@ -29,7 +29,9 @@ Bij een relatieve vorm rekent de planner vanaf de berekende datum van de andere 
 
 **Overslaan.** Met **Vakanties en lange weekenden overslaan** schuift de activiteit per week op als de datum in een vakantie of een lang weekend valt. Dat geldt niet voor een cursus, een training en de vorm Eigen datum.
 
-**Cursus en training.** Een cursus (beginners of gevorderden) heeft de variant zaterdag of woensdag en krijgt de tijden van die variant. Een training is altijd op zaterdag, met eigen tijden. Beide duren één dag, hebben één idee per jaar en kennen geen reeks; de kalender toont de vier lessen (zie Kalender en activiteiten).
+**Cursus en training.** Een cursus (beginners of gevorderden) heeft de variant zaterdag of woensdag en krijgt de tijden van die variant. Een training is altijd op zaterdag, met eigen tijden. Beide duren één dag, hebben één idee per jaar en kennen geen reeks; de kalender toont de vier lessen (zie Kalender en activiteiten). Kies je in het formulier een cursus of training, dan selecteert de planner de categorie **Opleidingen** voor (als die in de lijst staat en je nog niets koos); je kunt hem weghalen.
+
+**Voor WordPress.** Onder het formulier kies je de standaardkeuzes voor dajaks.nl: categorieën en tags (houd Ctrl of Cmd ingedrukt voor meer dan één), een locatie en een organisator. De lijsten komen van de site en zijn zo actueel als de laatste keer dat de planner de site las. Je kunt alleen kiezen wat in de lijst staat. Elk nieuw idee van deze vaste activiteit neemt de keuzes over; bestaande ideeën houden hun eigen keuzes (leeg als ze er geen kregen). Een keuze die van de site verdween, blijft staan met de tekst **Niet meer op de site**, tot je hem weghaalt.
 
 **Opslaan.** Na het opslaan rekent de planner de ideeën van deze activiteit opnieuw uit, en die van activiteiten die er via Relatief van afhangen. Dat geldt alleen voor ideeën vanaf vandaag die nog idee zijn en geen eigen datum kregen. Een idee dat een bewerker met de hand wijzigde, een activiteit vanaf klaar en eerdere ideeën blijven zoals ze zijn. Een wijziging van een vakantie rekent de ideeën met overslaan zelf opnieuw uit (zie Vakanties, evenementen, feestdagen en tochten).
 
@@ -57,7 +59,9 @@ Een idee dat dit jaar niet staat en een wekelijkse tocht tellen nergens mee. Is 
 
 **Een activiteit lezen.** Kies de naam in de kalender. Iedereen met een account leest de activiteit; alleen bewerkers en beheerders wijzigen.
 
-**Een eigen activiteit toevoegen.** Kies **Activiteit toevoegen** in de kalender (bewerker en beheerder). De activiteit begint als idee. Bij een cursus of training kies je het soort, de variant en de datum van de eerste les. Die datum moet op de weekdag van de variant liggen: bij zaterdag een zaterdag, bij woensdag een woensdag. Anders staat er een melding bij het veld en bewaart de planner niets. De tijden van een cursus volgen de variant. Laat **Tot en met** leeg voor een activiteit van één dag. Bij **Niveau** kies je 0 tot en met 3: het aantal kano-tekens dat de activiteit op de site krijgt. 0 is geen teken en ook de waarde als je niets kiest. Dezelfde keuze staat bij een vaste activiteit en gaat mee naar elk idee.
+**Een eigen activiteit toevoegen.** Kies **Activiteit toevoegen** in de kalender (bewerker en beheerder). De activiteit begint als idee. Bij een cursus of training kies je het soort, de variant en de datum van de eerste les. Die datum moet op de weekdag van de variant liggen: bij zaterdag een zaterdag, bij woensdag een woensdag. Anders staat er een melding bij het veld en bewaart de planner niets. De tijden van een cursus volgen de variant. Laat **Tot en met** leeg voor een activiteit van één dag. Bij **Niveau** kies je 0 tot en met 3: het aantal kano-tekens dat de activiteit op de site krijgt. 0 is geen teken en ook de waarde als je niets kiest. Dezelfde keuze staat bij een vaste activiteit en gaat mee naar elk idee. Ook de keuzes voor WordPress (categorieën, tags, locatie en organisator) kies je hier, onder **Voor WordPress**. Bij een cursus of training selecteert de planner de categorie **Opleidingen** voor, zoals bij een vaste activiteit.
+
+**Keuzes voor WordPress.** Een idee kent de keuzes van zijn vaste activiteit en je wijzigt ze per activiteit zolang de status idee is. Daarna (klaar, concept, op de site) zijn ze alleen te lezen en weigert de planner een wijziging. Bij een activiteit van de site toont de planner wat de site heeft. In het planningslog staan categorieën, tags en locatie met het oude en het nieuwe `wp_id`; bij de organisator staat alleen dat hij gewijzigd is. Een organisator verdwijnt 5 jaar na de einddatum van de activiteit uit de planner.
 
 **Een idee wijzigen.** Open het idee en kies **Opslaan**. Elke wijziging met de hand aan een idee van een vaste activiteit beschermt dat idee: de planner rekent het niet meer opnieuw uit als je de vaste activiteit wijzigt, ook als de datum gelijk bleef. Dat staat in het scherm bij het formulier.
 
@@ -156,7 +160,7 @@ Elk account heeft één rol. De beheerder wijst de rol toe (zie Accounts beheren
 | Kalender en een activiteit bekijken | ja | ja | ja |
 | Lijst met mogelijkheden en dashboard bekijken | ja | ja | ja |
 | Eigen inlogmethodes beheren in Profiel | ja | ja | ja |
-| Activiteiten plannen en wijzigen, een andere datum kiezen, dit jaar niet en toch plannen, vaste activiteiten aanpassen | nee | ja | ja |
+| Activiteiten plannen en wijzigen (ook de keuzes voor WordPress), een andere datum kiezen, dit jaar niet en toch plannen, vaste activiteiten aanpassen | nee | ja | ja |
 | Vakanties, evenementen en feestdagen aanpassen | nee | ja | ja |
 | Planningslog bekijken | nee | ja | ja |
 | Wekelijkse tochten instellen, concepten naar WordPress zetten | nee | nee | ja |

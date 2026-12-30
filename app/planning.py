@@ -20,7 +20,7 @@ from flask import (
 from sqlalchemy import select
 
 from app.beheer import PER_PAGINA, lees_pagina
-from app.domein import accounts, ideeen, log, verzetten
+from app.domein import accounts, ideeen, keuzes, log, verzetten
 from app.domein import activiteiten as domein
 from app.domein import kalender as kal
 from app.domein.activiteiten import Geweigerd, Onbekend, Ongeldig
@@ -43,6 +43,15 @@ def dag(waarde):
 @bp.app_template_filter("maand")
 def maand(waarde):
     return kal.maand_tekst(waarde)
+
+
+# De keuzes voor WordPress in de formulieren (M4-04): lijsten, wat gekozen is en de namen bij een opgeslagen keuze.
+for _naam, _waarde in (
+    ("keuzelijsten", keuzes.lijsten), ("gekozen_keuzes", keuzes.uit_invoer),
+    ("keuze_teksten", keuzes.als_tekst), ("standaard_categorie", keuzes.standaard_categorie),
+):  # fmt: skip
+    bp.add_app_template_global(_waarde, _naam)
+bp.add_app_template_global(keuzes.LABELS, "keuze_labels")
 
 
 def _actor():

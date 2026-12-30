@@ -9,7 +9,7 @@ Back-ups vallen buiten de applicatie, zoals bij botenloodsbeheer op dezelfde ser
 | De database | een `pg_dumpall --clean` van de container `db`, met gzip | Accounts, activiteiten, vaste gegevens, het log en de databaserollen |
 | `.env` | op de server | `TOTP_SLEUTEL` hoort bij de TOTP-geheimen in de database. Zonder die sleutel kan niemand met wachtwoord en TOTP nog inloggen en heeft iedereen een herstellink nodig. Ook de databasewachtwoorden en `SECRET_KEY` staan erin |
 
-Bewaar `.env` apart van de dump en beperk de toegang tot beide: de dump bevat accounts, wachtwoordhashes, de wachtwoordhashes van de databaserollen en namen van organisatoren, `.env` bevat de geheimen. Zet geen van beide in git. Een back-up bevat ook gegevens die de opschoning al heeft verwijderd, tot hij zelf wordt verwijderd. Bewaar hem daarom niet langer dan nodig en stem de termijn af op de regeling van de server (de termijn voor de gegevens is 5 jaar, ADR-006).
+Bewaar `.env` apart van de dump en beperk de toegang tot beide: de dump bevat accounts, wachtwoordhashes, de wachtwoordhashes van de databaserollen en namen van organisatoren (in de keuzelijst; een activiteit bewaart alleen het `wp_id`), `.env` bevat de geheimen. Zet geen van beide in git. Een back-up bevat ook gegevens die de opschoning al heeft verwijderd, tot hij zelf wordt verwijderd. Bewaar hem daarom niet langer dan nodig en stem de termijn af op de regeling van de server (de termijn voor de gegevens is 5 jaar, ADR-006).
 
 ## Een back-up maken
 

@@ -10,7 +10,7 @@ from dataclasses import dataclass
 
 from sqlalchemy import delete, select
 
-from app.domein import ideeen, log
+from app.domein import ideeen, keuzes, log
 from app.domein.vaste_gegevens import MAX_ID, Onbekend, Ongeldig, _datum, _json, _tijd
 from app.models import Activiteit, VasteActiviteit, VasteActiviteitDatum, db
 from app.planregels import CURSUSTIJDEN, TIJDWISSELS, VARIANTEN
@@ -65,7 +65,7 @@ PARAMETERS = ("maand", "weekdag", "n", "aantal", "stap", "basis_id", "basis_wiss
 # De kolommen die bij verwijderen in het log staan, naast de lege waarden die we weglaten.
 LOG_KOLOMMEN = (
     "naam", "commissie", "soort", "vorm", "dagen", "beschrijving", "niveau", "overslaan",
-    "begin", "eind", "variant", *PARAMETERS,
+    "begin", "eind", "variant", *PARAMETERS, *keuzes.KEUZES,
 )  # fmt: skip
 
 
@@ -187,8 +187,11 @@ def _basis(invoer, eigen_id):
     return id_
 
 
-def lees(invoer, eigen_id=None):
-    """De waarden voor `VasteActiviteit` en de datums per jaar, of `Ongeldig` met een uitleg per veld."""
+def lees(invoer, eigen_id=None, oud=None):
+    """De waarden voor `VasteActiviteit` en de datums per jaar, of `Ongeldig` met een uitleg per veld.
+
+    `oud` is de opgeslagen vaste activiteit bij een wijziging: haar keuzes voor WordPress mogen blijven staan.
+    """
     fouten = {}
 
     def veld(naam, functie, *args):
@@ -210,6 +213,7 @@ def lees(invoer, eigen_id=None):
         "eind": None,
         "variant": None,
         **dict.fromkeys(PARAMETERS),
+        **keuzes.lees(invoer, oud, fouten),
     }
     soort, vorm = waarden["soort"], waarden["vorm"]
     datums = {}
@@ -329,7 +333,7 @@ def invoer_van(va):
             uit[v.naam] = ""
         else:
             uit[v.naam] = waarde.strftime("%H:%M") if v.type == "time" else str(waarde)
-    return uit
+    return uit | keuzes.van(va)
 
 
 def _verwijzing(va):
@@ -360,7 +364,9 @@ def toevoegen(actor, invoer):
     db.session.add(va)
     db.session.flush()
     _zet_datums(va.id, datums)
-    gegevens = {n: {"oud": None, "nieuw": _json(w)} for n, w in waarden.items() if w is not None}
+    gegevens = {
+        n: {"oud": None, "nieuw": _json(w)} for n, w in waarden.items() if w not in (None, [])
+    }
     if datums:
         gegevens["datums"] = {"oud": [], "nieuw": _datums_json(datums)}
     log.schrijf(actor, "vaste_activiteit.toegevoegd", _verwijzing(va), gegevens)
@@ -375,7 +381,7 @@ def wijzigen(actor, va_id, invoer):
     de logregel `gewijzigd` komt alleen als er iets veranderde."""
     ideeen.slot()
     va = vind(va_id, vergrendel=True)
-    waarden, datums = lees(invoer, va.id)
+    waarden, datums = lees(invoer, va.id, va)
     gegevens = {
         n: {"oud": _json(getattr(va, n)), "nieuw": _json(w)}
         for n, w in waarden.items()
@@ -420,7 +426,7 @@ def verwijderen(actor, va_id):
     gegevens = {
         n: {"oud": _json(getattr(va, n)), "nieuw": None}
         for n in LOG_KOLOMMEN
-        if getattr(va, n) is not None
+        if getattr(va, n) not in (None, [])
     }
     gegevens["ideeen_verwijderd"] = len(weg)
     log.schrijf(actor, "vaste_activiteit.verwijderd", _verwijzing(va), gegevens)

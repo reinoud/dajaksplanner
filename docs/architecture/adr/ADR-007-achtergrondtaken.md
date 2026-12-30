@@ -2,7 +2,7 @@
 
 **Status:** Vastgesteld, 2026-12-23
 **Datum:** 2026-12-23
-**Versie:** v1.4.0
+**Versie:** v1.5.0
 **Bron:** afgeleid van botenloodsbeheer ADR-007 v1.5.2; besluiten van de stakeholder van 2026-12-23
 
 ## Context
@@ -35,7 +35,7 @@ De lus vangt elke fout per taak af en draait door. Bij `SIGTERM` maakt hij de lo
 
 ## Gevolgen
 
-- De databaserol `planner_taken` heeft alleen wat de taken gebruiken: `logregel` en `taakrun` lezen, aanmaken en verwijderen, en in `taakrun` de kolommen `status`, `beeindigd_op`, `aantallen`, `foutmelding` en `bijgewerkt_op` bijwerken; `activiteit` lezen, aanmaken en bijwerken; vaste gegevens lezen; `feestdag` aanmaken; `gebruikte_challenge` lezen en verwijderen (`planner_web` leest en voegt toe). Op accounts en tokens heeft ze niets.
+- De databaserol `planner_taken` heeft alleen wat de taken gebruiken: `logregel` en `taakrun` lezen, aanmaken en verwijderen, en in `taakrun` de kolommen `status`, `beeindigd_op`, `aantallen`, `foutmelding` en `bijgewerkt_op` bijwerken; `activiteit` aanmaken, lezen (alle kolommen behalve `organisator`, #48) en alleen `datum`, `einddatum`, `niet_dit_jaar_door`, `niet_dit_jaar_reden` en `organisator` bijwerken (de opschoning maakt de organisator leeg zonder hem te lezen, ADR-006; verwijderen mag de rol niet); vaste gegevens lezen; `feestdag` aanmaken; `gebruikte_challenge` lezen en verwijderen (`planner_web` leest en voegt toe). Op accounts en tokens heeft ze niets.
 - Een gemiste dag wordt niet ingehaald; de volgende run vangt alles op.
 
 ## Wijzigingslog
@@ -47,3 +47,4 @@ De lus vangt elke fout per taak af en draait door. Bij `SIGTERM` maakt hij de lo
 | v1.2.0 | 2026-12-23 | Vastgesteld door de stakeholder |
 | v1.3.0 | 2026-12-23 | Hartslag als één rij in `taakrun`; `planner_taken` mag een run bijwerken (kolomrechten); rechten op `gebruikte_challenge` (M1-07) |
 | v1.4.0 | 2026-12-28 | Taak `ideeen` herrekent ideeën met overslaan; `web` neemt sleutel 2 als transactieslot (ontwerppunt M3-04, ADR-016 v1.12.0) |
+| v1.5.0 | 2026-12-30 | Rechten van `planner_taken` op `activiteit` volgens de migraties: aanmaken, lezen zonder `organisator` (#48, M4-04), bijwerken van vijf kolommen; de tekst "lezen, aanmaken en bijwerken" was ruimer dan de database sinds `0009` |

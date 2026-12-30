@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "_va_formulier.html" import formulier %}
+{% from "_keuzes.html" import keuzes %}
 {% block titel %}Activiteit toevoegen · Dajaks jaarplanner{% endblock %}
 {% block inhoud %}
 <section class="dj-section">
@@ -9,10 +10,12 @@
     <form class="ds-stack" method="post" action="{{ url_for('planning.toevoegen') }}">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       {{ formulier(velden, invoer, fouten, 'nieuw', {}, (), '') }}
+      {{ keuzes(invoer, fouten, 'nieuw', true) }}
       <button type="submit" class="ds-btn ds-btn--primary">Toevoegen</button>
       <a href="{{ url_for('planning.kalender') }}">Terug naar de kalender</a>
     </form>
   </section>
 </section>
 {% endblock %}
-{% block scripts %}<script src="{{ url_for('static', filename='js/waarschuwing.js') }}" defer></script>{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/waarschuwing.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/keuzes.js') }}" defer></script>{% endblock %}

@@ -1,6 +1,6 @@
 # De worker
 
-De container `worker` voert dagelijks de opschoning en de taak `ideeen` uit. Hij verwijdert logregels en runs ouder dan 5 jaar en gebruikte inlog-challenges ouder dan 5 minuten. Bij elke activiteit waarvan de einddatum meer dan 5 jaar geleden ligt, maakt hij ook wie **Dit jaar niet** koos en de reden leeg (`activiteiten` in de aantallen). Hij legt de aantallen vast in een logregel `opschoning.uitgevoerd`.
+De container `worker` voert dagelijks de opschoning en de taak `ideeen` uit. Hij verwijdert logregels en runs ouder dan 5 jaar en gebruikte inlog-challenges ouder dan 5 minuten. Bij elke activiteit waarvan de einddatum meer dan 5 jaar geleden ligt, maakt hij ook wie **Dit jaar niet** koos en de reden leeg (`activiteiten` in de aantallen) en de organisator van de activiteit (een `wp_id` uit de keuzelijst van de site; zonder telling, want de worker mag die kolom niet lezen). Hij legt de aantallen vast in een logregel `opschoning.uitgevoerd`.
 
 ## De taak `ideeen`
 

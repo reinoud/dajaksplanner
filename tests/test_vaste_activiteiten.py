@@ -124,6 +124,7 @@ def va(id_=1, **kw):
         "variant": None, "maand": None, "weekdag": None, "n": None, "aantal": None, "stap": None,
         "basis_id": None, "basis_wissel": None, "verschil": None, "begin": None, "eind": None, "naam": f"va{id_}",
         "commissie": "c", "beschrijving": "", "niveau": 0,
+        "categorieen": [], "tags": [], "locatie": None, "organisator": None,
     }  # fmt: skip
     return SimpleNamespace(**{**gegevens, **kw})
 

@@ -1,5 +1,5 @@
-"""De opschoning (ADR-006): logregels, oude runs, gebruikte challenges en wie en waarom een idee dit jaar
-niet kreeg (ADR-016, M3-07). De stap voor de organisator van een activiteit komt met de activiteiten.
+"""De opschoning (ADR-006): logregels, oude runs, gebruikte challenges, wie en waarom een idee dit jaar
+niet kreeg (ADR-016, M3-07) en de organisator van een activiteit (M4-04).
 """
 
 from datetime import timedelta
@@ -28,6 +28,13 @@ def grens(nu):
 def schoon_op(nu):
     """Verwijdert wat te oud is en logt de aantallen; de aanroeper commit. Geeft de aantallen."""
     oud = grens(nu)
+    # Ook stap 2: de organisator. De opschoning maakt hem leeg zonder hem te lezen (`planner_taken` mag dat niet,
+    # #48), dus zonder filter op een gevulde kolom en zonder telling. shortcut: elke run schrijft alle
+    # activiteiten van meer dan 5 jaar oud opnieuw (hooguit enkele honderden per jaar); bij veel meer: een
+    # kolom met de datum van het leegmaken.
+    db.session.execute(
+        update(Activiteit).where(Activiteit.einddatum < oud.date()).values(organisator=None)
+    )
     aantallen = {
         "logregels": db.session.execute(delete(Logregel).where(Logregel.tijdstip < oud)).rowcount,
         # De hartslagrij is geen run: die blijft bestaan zolang de worker draait.

@@ -239,6 +239,58 @@ def test_elk_verschil_met_de_site_telt_als_bijgewerkt(api, nieuw):
     assert tellers(zet(api, [act(1, **nieuw)])) == (1, 0, 1, 0, 0, 0)
 
 
+# Criterium M4-04: de keuzes van een activiteit van de site worden bewaard
+
+
+def keuzes_van(api, wp_id=1):
+    rij = een(api, wp_id)
+    return {k: rij[k] for k in ("categorieen", "tags", "locatie", "organisator")}
+
+
+def test_de_lezing_bewaart_de_keuzes_van_een_nieuwe_en_een_bekende_activiteit(api):
+    zet(api, [act(1, categorieen=[32, 31, 31], tags=[], locatie=None)])
+
+    assert keuzes_van(api) == {
+        "categorieen": [31, 32],
+        "tags": [],
+        "locatie": None,
+        "organisator": 21,
+    }
+    assert tellers(zet(api, [act(1, categorieen=[31], tags=[41], locatie=11, organisator=None)])) == (
+        1, 0, 1, 0, 0, 0,
+    )  # fmt: skip
+    assert keuzes_van(api) == {
+        "categorieen": [31],
+        "tags": [41],
+        "locatie": 11,
+        "organisator": None,
+    }
+
+
+def test_de_lezing_bewaart_ook_een_id_dat_niet_in_de_keuzelijsten_staat(api):
+    zet(api, [act(1, categorieen=[999], tags=[998], locatie=997, organisator=996)])
+
+    assert keuzes_van(api) == {
+        "categorieen": [999],
+        "tags": [998],
+        "locatie": 997,
+        "organisator": 996,
+    }
+
+
+def test_een_andere_volgorde_of_een_dubbel_id_telt_niet_als_verschil(api):
+    zet(api, [act(1, categorieen=[31, 32])])
+
+    assert tellers(zet(api, [act(1, categorieen=[32, 31, 32])])) == (1, 0, 0, 0, 0, 0)
+
+
+def test_de_lezing_laat_de_keuzes_van_een_ongeldige_activiteit_staan(api):
+    zet(api, [act(1)])
+
+    assert tellers(zet(api, [act(1, categorieen=["x"], tags=[1])])) == (1, 0, 0, 0, 0, 1)
+    assert keuzes_van(api)["tags"] == [41]
+
+
 def test_een_op_de_site_activiteit_wordt_niet_nog_eens_gepubliceerd(api):
     zet_bekend(api, 7, status="op_de_site", naam="Proefles vlakwater", datum="2027-03-06")
 
