@@ -43,11 +43,12 @@ Elke wijziging staat met oud en nieuw in het log (`vaste_activiteit.*`); het aan
 
 ## Dashboard
 
-De startpagina (`/`, ook de naam **Dajaks jaarplanner** bovenaan) is het dashboard. Elke rol ziet het en kan er niets wijzigen; wel volg je de links naar een activiteit. Het heeft drie blokken.
+De startpagina (`/`, ook de naam **Dajaks jaarplanner** bovenaan) is het dashboard. Elke rol ziet het en kan er niets wijzigen; wel volg je de links naar een activiteit. Het heeft drie blokken, en een vierde zodra een cursus of training op de site staat.
 
 - **Ideeën in de komende 8 weken.** Elk idee van vandaag tot en met 56 dagen vooruit, op datum.
 - **Waarschuwingen in de komende 6 maanden.** Elke activiteit, in elke status, die in de periode van vandaag tot en met dezelfde dag een half jaar later valt en minstens één waarschuwing heeft, met de code (W1 tot en met W8) en de tekst. Een cursus of training staat per les. Een activiteit van meerdere dagen die eerder begon en nog loopt, telt mee en toont al haar waarschuwingen.
 - **Aantallen per maand.** Per maand van de kalender (18 maanden vanaf deze maand) het aantal activiteiten per status, geteld in de maand van de begindatum. Kies een maand om naar de kalender te gaan.
+- **Cursussen en trainingen op de site.** Alleen als er een is: elke cursus of training die nog niet voorbij is en waarvan minstens één les als concept of gepubliceerd bij dajaks.nl staat, met "2 van 4 lessen op de site" als twee lessen er staan.
 
 Een idee dat dit jaar niet staat en een wekelijkse tocht tellen nergens mee. Is er niets te melden, dan staat er een zin in plaats van een lijst.
 

@@ -14,6 +14,7 @@ from sqlalchemy.orm.exc import StaleDataError
 from app.domein import dashboard, ideeen
 from app.domein import kalender as kal
 from app.models import db
+from app.planregels import AANTAL_LESSEN
 
 web = Blueprint("web", __name__)
 health = Blueprint("health", __name__)
@@ -54,8 +55,10 @@ def start():
         "start.html",
         ideeen=dashboard.komende_ideeen(vandaag),
         regels=dashboard.komende_waarschuwingen(vandaag),
+        cursussen=dashboard.cursussen_op_de_site(vandaag),
         aantallen=dashboard.aantallen(vandaag),
         statussen=kal.STATUSSEN,
+        aantal_lessen=AANTAL_LESSEN,
     )
 
 

@@ -381,6 +381,9 @@ class Activiteit(db.Model):
     tags: Mapped[list[int]] = mapped_column(ARRAY(BigInteger), server_default="{}")
     locatie: Mapped[int | None] = mapped_column(BigInteger)
     organisator: Mapped[int | None] = mapped_column(BigInteger, deferred=True)
+    # Sinds wanneer de activiteit op concept staat (M4-08, ADR-010); leeg bij een andere status. Alleen web schrijft
+    # hem (migratie 0021) en alleen de statuspagina leest hem, dus hij is uitgesteld.
+    concept_sinds: Mapped[datetime | None] = mapped_column(Tijdstip, deferred=True)
 
 
 class Keuze(db.Model):
@@ -446,6 +449,8 @@ class Opdracht(db.Model):
     wp_id: Mapped[int | None] = mapped_column(BigInteger, unique=True)
     gepubliceerd: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
     aangemaakt_op: Mapped[datetime] = mapped_column(Tijdstip, server_default=func.now())
+    # Sinds wanneer de opdracht open is (M4-08): bij aanmaken, opnieuw openen en opnieuw klaarzetten.
+    geopend_op: Mapped[datetime] = mapped_column(Tijdstip, server_default=func.now())
 
 
 class Robottoken(db.Model):

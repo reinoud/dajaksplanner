@@ -13,7 +13,7 @@ RECHTEN = ("SELECT", "INSERT", "UPDATE")
 KOLOM = "SELECT has_column_privilege(:rol, :tabel, :kolom, :recht)"
 KOLOMMEN = [
     "id", "activiteit_id", "les", "kenmerk", "datum", "einddatum", "begin", "eind",
-    "uitkomst", "reden", "wp_id", "gepubliceerd", "aangemaakt_op",
+    "uitkomst", "reden", "wp_id", "gepubliceerd", "aangemaakt_op", "geopend_op",
 ]  # fmt: skip
 WEB_INSERT = {"activiteit_id", "les", "kenmerk", "datum", "einddatum", "begin", "eind"}
 API_UPDATE = {"uitkomst", "reden", "wp_id", "gepubliceerd", "datum", "einddatum", "begin", "eind"}
@@ -68,7 +68,7 @@ def test_de_rechten_per_kolom_op_head(alembic_config, engine):
             verwacht_web = {"SELECT"}
             if kolom in WEB_INSERT:
                 verwacht_web.add("INSERT")
-            if kolom in {"uitkomst", "reden"}:
+            if kolom in {"uitkomst", "reden", "geopend_op"}:  # geopend_op sinds 0021
                 verwacht_web.add("UPDATE")
             assert web == verwacht_web, kolom
             assert api == ({"SELECT", "UPDATE"} if kolom in API_UPDATE else {"SELECT"}), kolom

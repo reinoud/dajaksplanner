@@ -695,3 +695,87 @@ def test_zet_status_naar_idee_met_opdracht_wordt_geweigerd(web_rol, eigenaar):
         with pytest.raises(Geweigerd, match="al een concept in WordPress"):
             activiteiten.zet_status(BRAM, avond, "idee")
         assert db.session.scalar(select(func.count()).select_from(Opdracht)) == 1
+
+
+# De tijdstippen voor de statuspagina (M4-08, #166): `opdracht.geopend_op` en `activiteit.concept_sinds`
+
+VERS = "SELECT {kolom} > now() - interval '1 minute' AS vers FROM {tabel} WHERE id = :i"
+
+
+def is_vers(eigenaar, tabel, kolom, id_):
+    return eigenaar(VERS.format(kolom=kolom, tabel=tabel), i=id_)[0]["vers"]
+
+
+def maak_oud(eigenaar, activiteit_id):
+    """Zet de tijdstippen een jaar terug, om te zien dat een functie ze vernieuwt."""
+    eigenaar(
+        "UPDATE opdracht SET geopend_op = now() - interval '365 days' WHERE activiteit_id = :a",
+        a=activiteit_id,
+    )
+    eigenaar(
+        "UPDATE activiteit SET concept_sinds = now() - interval '365 days' WHERE id = :a",
+        a=activiteit_id,
+    )
+
+
+def test_klaarzetten_zet_geopend_op_en_concept_sinds(bram, eigenaar):
+    avond = maak(eigenaar, "Thema-avond veiligheid", soort="thema_avond")
+    assert eigenaar("SELECT concept_sinds FROM activiteit WHERE id = :i", i=avond)[0] == {
+        "concept_sinds": None
+    }
+
+    kies(bram, avond)
+
+    (opdracht,) = opdrachten(eigenaar)
+    assert is_vers(eigenaar, "opdracht", "geopend_op", opdracht["id"])
+    assert opdracht["geopend_op"] == opdracht["aangemaakt_op"]  # bij het maken zijn ze gelijk
+    assert is_vers(eigenaar, "activiteit", "concept_sinds", avond)
+
+
+def test_opnieuw_openen_vernieuwt_geopend_op_en_laat_aangemaakt_op_staan(bram, eigenaar):
+    avond = maak(eigenaar, "Thema-avond veiligheid", soort="thema_avond")
+    kies(bram, avond)
+    (voor,) = opdrachten(eigenaar)
+    eigenaar("UPDATE opdracht SET uitkomst = 'mislukt', reden = 'site_geweigerd'")
+    maak_oud(eigenaar, avond)
+
+    post(bram, f"{PAGINA}/opdrachten/{voor['id']}/opnieuw", {}, PAGINA)
+
+    (na,) = opdrachten(eigenaar)
+    assert is_vers(eigenaar, "opdracht", "geopend_op", na["id"])
+    assert na["aangemaakt_op"] == voor["aangemaakt_op"]
+    # De activiteit blijft op concept; haar `concept_sinds` verandert niet door een heropende opdracht.
+    assert not is_vers(eigenaar, "activiteit", "concept_sinds", avond)
+
+
+def test_terugzetten_maakt_concept_sinds_leeg_en_opnieuw_kiezen_vernieuwt_beide_tijdstippen(
+    bram, eigenaar
+):
+    cursus = maak_concept_cursus(bram, eigenaar)
+    maak_oud(eigenaar, cursus)
+
+    post(bram, f"/activiteiten/{cursus}/terugzetten", {}, f"/activiteiten/{cursus}")
+
+    assert eigenaar("SELECT concept_sinds FROM activiteit WHERE id = :i", i=cursus) == [
+        {"concept_sinds": None}
+    ]
+
+    kies(bram, cursus)
+
+    assert is_vers(eigenaar, "activiteit", "concept_sinds", cursus)
+    ververst = {
+        r["les"]: is_vers(eigenaar, "opdracht", "geopend_op", r["id"])
+        for r in opdrachten(eigenaar, cursus)
+    }
+    # Les 3 en 4 gaan opnieuw open; les 1 en 2 staan op de site en blijven zoals ze waren.
+    assert ververst == {1: False, 2: False, 3: True, 4: True}
+
+
+def test_proef_zet_geopend_op_en_concept_sinds(web_rol, eigenaar):
+    avond = maak(eigenaar, "Proefles vlakwater")
+
+    assert proef(web_rol, avond).exit_code == 0
+
+    (opdracht,) = opdrachten(eigenaar)
+    assert is_vers(eigenaar, "opdracht", "geopend_op", opdracht["id"])
+    assert is_vers(eigenaar, "activiteit", "concept_sinds", avond)

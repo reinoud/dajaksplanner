@@ -12,7 +12,7 @@ beschrijving of organisator.
 
 import secrets
 
-from sqlalchemy import exists, insert, select
+from sqlalchemy import exists, func, insert, select
 
 from app.domein import ideeen, log
 from app.domein.activiteiten import vind
@@ -79,6 +79,7 @@ def _open_opnieuw(activiteit_id):
     ).all()
     for o in gesloten:
         o.uitkomst = o.reden = None
+        o.geopend_op = func.now()
     return len(gesloten)
 
 
@@ -111,6 +112,7 @@ def kies(actor, activiteit_ids):
         else:
             gemaakt, heropend = len(_maak(a)), 0
         a.status = "concept"
+        a.concept_sinds = func.now()
         log.schrijf(
             actor,
             "concept.klaargezet",
@@ -150,6 +152,7 @@ def heropen(actor, opdracht_id):
             f"{a.naam} staat niet op concept. Kies haar eerst opnieuw op Klaar voor de site."
         )
     o.uitkomst = o.reden = None
+    o.geopend_op = func.now()
     log.schrijf(actor, "concept.heropend", _verwijzing(a, o.id), gegevens)
     db.session.commit()
     return o
@@ -171,6 +174,7 @@ def terugzetten(actor, activiteit_id):
             f"{a.naam} heeft nog een open opdracht: de container pakt die op. Wacht op het resultaat."
         )
     a.status = "klaar"
+    a.concept_sinds = None
     log.schrijf(
         actor,
         "concept.terug_op_klaar",
@@ -193,6 +197,7 @@ def proef(actor, activiteit_id):
         raise Geweigerd(f"Voor {a.naam} bestaat al een opdracht.")
     (kenmerk,) = _maak(a)
     a.status = "concept"
+    a.concept_sinds = func.now()
     log.schrijf(
         actor, "concept.proef", _verwijzing(a), {"status": {"oud": "klaar", "nieuw": "concept"}}
     )
