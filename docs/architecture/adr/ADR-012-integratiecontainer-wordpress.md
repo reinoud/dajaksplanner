@@ -2,7 +2,7 @@
 
 **Status:** Vastgesteld op 2026-12-28 (milestone 3, V3): het eigen image zonder applicatiecode, de **Grenzen** en de **Testopstelling**. Vastgesteld op 2026-12-30 (milestone 4, V1): **Containers en netwerken**, **Aanroepen naar de planner** en **Lezen**. Vastgesteld op 2026-12-30 na de proeven van M4-01: **Concepten** en **Concept dat blijft liggen**. Open: een bekende activiteit die buiten het venster verschuift (#181)
 **Datum:** 2026-12-23
-**Versie:** v1.6.4
+**Versie:** v1.6.5
 **Bron:** afgeleid van botenloodsbeheer ADR-012 v1.14.0; besluiten van de stakeholder van 2026-12-23 en 2026-12-30 (`werk/backlog/milestone-4-wordpress.md` §7, V1 tot en met V10; #164 en #165); proeven van M4-01 (`werk/review/2026-12-30-leon-m4-01-proeven.md`); lessen uit het prototype
 
 ## Context
@@ -74,8 +74,8 @@ De container vraagt de opdrachten elke minuut op, na het leesverzoek, en alleen 
 | Stap 2, 2xx met een id | `gelukt` |
 | Stap 2, 2xx zonder bruikbaar id, of een antwoord boven 20 MB | `onzeker`, `site_onleesbaar` |
 | Stap 2, 401 of 403 | `mislukt`, `site_geweigerd` |
-| Stap 2, een andere 4xx of een 3xx (niet gevolgd) | `mislukt`, `site_onleesbaar` |
-| Stap 2, 5xx, time-out of verbroken verbinding | Niets melden; de opdracht blijft open |
+| Stap 2, een andere 4xx dan 408 en 429, of een 3xx (niet gevolgd) | `mislukt`, `site_onleesbaar` |
+| Stap 2, 408, 429, 5xx, time-out of verbroken verbinding | Niets melden; de opdracht blijft open |
 | Het resultaat geeft geen 200 | Status loggen; de ronde stopt |
 
 Na elk antwoord dat geen `gelukt` is, stopt de ronde (stap 4). Een antwoord op `GET /site/concepten` dat geen 200 is, logt de status en geeft geen ronde. Het niveau komt als kano-tekens met een spatie ertussen en één spatie vóór de titel (`🛶 🛶 Titel`), zoals dajaks.nl ze toont; het lezen accepteert beide vormen. Het wachtwoordbestand is één regel gewone ASCII-tekens: een bestand met twee regels of een ander teken slaat de ronde over met een melding. Een `WP_GEBRUIKER` met een dubbele punt of stuurteken stopt de container bij het starten. Het wachtwoord en de koppen met de inlog komen nooit in een log, in een melding of in `taakrun`.
@@ -121,7 +121,7 @@ De reden staat in de meting van M4-02 (#180): met een titel van 100, een beschri
 
 1. Zoeken naar een concept met slug `planner-<kenmerk>` van het eigen account, met `GET /wp-json/wp/v2/tribe_events?slug=planner-<kenmerk>&status=any&context=edit`. Gevonden: `gelukt` met dat `wp_id`. Het slugfilter van The Events Calendar (`/tribe/events/v1/events?slug=`) negeert de parameter; daarom het kernendpoint van WordPress (P3).
 2. Anders `POST` naar `/wp-json/tribe/events/v1/events` met `status: draft`, de slug, titel en omschrijving HTML-gecodeerd, het niveau als kano-tekens en de keuzes als gehele getallen (`wp_id`). Een keuze als tekst maakt in The Events Calendar een nieuwe tag aan (M4-01).
-3. Antwoord met id: `gelukt`. Een 4xx: `mislukt`, er is niets gemaakt. Een time-out, verbroken verbinding of 5xx: niets melden; de opdracht blijft open en de volgende ronde begint weer bij stap 1.
+3. Antwoord met id: `gelukt`. Een 4xx: `mislukt`, er is niets gemaakt; 408 en 429 zijn tijdelijk en gelden als een 5xx. Een time-out, verbroken verbinding, 408, 429 of 5xx: niets melden; de opdracht blijft open en de volgende ronde begint weer bij stap 1.
 4. Na de eerste fout stopt de ronde.
 
 Het account Medewerker kan niet publiceren. Vraagt het toch `publish`, dan weigert WordPress niet maar geeft het 201 met status `pending` (P1). De container vraagt altijd `draft` en rekent een antwoord met id als `gelukt`, welke status er ook in staat. Bij `pending` laat WordPress de slug leeg, zodat stap 1 zo'n concept niet vindt; met `draft` speelt dat niet (P2). WordPress maakt de slug van een concept niet uniek; stap 1 en één opdracht per kenmerk voorkomen een tweede concept.
@@ -193,3 +193,4 @@ Faalt een proef, dan wijzigt alleen het deel Concepten (V1). Daarna volgt alleen
 | v1.6.2 | 2026-12-31 | Contract van de concepten uitgewerkt voor de bouw in twee lijnen (M4-06, M4-07): velden en grenzen van `GET /site/concepten`, het resultaat, wat de container per antwoord van WordPress doet; het lezen kent het `wp_id` van een opdracht (regie, binnen de besluiten van 2026-12-30) |
 | v1.6.3 | 2026-12-31 | Contract van de concepten aangevuld uit de bouw van M4-07: controle op de slug bij stap 1, de antwoorden die onder "elk ander antwoord" vallen, de vorm van de kano-tekens, de eisen aan het wachtwoordbestand en `WP_GEBRUIKER` (besluit regie, F1 tot en met F7); `WP_GEBRUIKER` wordt bij de start gelezen, het wachtwoordbestand elke ronde; een titel met een niet-afdrukbaar teken of een beschrijving met een stuurteken (behalve `\n`) is een ongeldige vorm |
 | v1.6.4 | 2026-12-31 | Uit de bouw van M4-06 (#164): een dubbel `wp_id` sluit de opdracht als `onzeker` in plaats van 422, met het slot van de lezing (AEG-01); `id` boven 2^31-1 geeft 404; terugzetten en opnieuw openen begrensd; geen terug naar idee met een opdracht; rechten van `planner_web` op opdrachten (regie, binnen de besluiten van 2026-12-30) |
+| v1.6.5 | 2026-12-31 | Besluit F3 van de stakeholder (#165): een 408 of 429 bij het maken van een concept is tijdelijk; de container meldt niets en de volgende ronde zoekt eerst op slug |

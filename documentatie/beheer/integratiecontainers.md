@@ -189,8 +189,8 @@ Daarna `docker compose --profile integratie up -d integratie-wordpress`. Het bes
 | Maken: 2xx met een id | `gelukt` met dat id, ook als de status van het concept niet `draft` is |
 | Maken: 2xx zonder bruikbaar id, of een antwoord boven 20 MB | `onzeker`, `site_onleesbaar` |
 | Maken: 401 of 403 | `mislukt`, `site_geweigerd` |
-| Maken: een andere 4xx, of een omleiding (die volgt hij niet) | `mislukt`, `site_onleesbaar` |
-| Maken: 5xx, time-out of verbroken verbinding | Niets; de opdracht blijft open, de volgende ronde zoekt eerst en vindt het concept als WordPress het toch maakte |
+| Maken: een andere 4xx dan 408 en 429, of een omleiding (die volgt hij niet) | `mislukt`, `site_onleesbaar` |
+| Maken: 408, 429, 5xx, time-out of verbroken verbinding | Niets; de opdracht blijft open, de volgende ronde zoekt eerst en vindt het concept als WordPress het toch maakte |
 
 Na elk resultaat dat geen `gelukt` is, stopt de ronde. Dat geldt ook als de planner het resultaat niet met 200 beantwoordt, of als een opdracht een ongeldige vorm heeft. De opdracht blijft dan open. Een beheerder zet een mislukte of onzekere opdracht op **Klaar voor de site** opnieuw open; het kenmerk blijft gelijk, dus een concept dat WordPress toch maakte, wordt gevonden en niet dubbel gemaakt.
 
