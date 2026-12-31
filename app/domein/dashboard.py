@@ -12,12 +12,12 @@ dezelfde functie als in het formulier en de kalender (`waarschuwingen_van`).
 from collections import Counter
 from datetime import timedelta
 
-from sqlalchemy import select
+from sqlalchemy import exists, select
 
 from app.domein import ideeen
 from app.domein import kalender as kal
 from app.domein.waarschuwingen import laad_context
-from app.models import Activiteit, db
+from app.models import Activiteit, Opdracht, db
 from app.planregels import AANTAL_LESSEN, waarschuwingen_van
 
 IDEEEN_DAGEN = 56
@@ -55,6 +55,25 @@ def komende_waarschuwingen(vandaag):
             if r.waarschuwingen and r.van <= tot and r.tot >= vandaag
         ]
     return sorted(regels, key=lambda r: (r.van, r.tekst, r.les or 0, r.activiteit_id))
+
+
+def cursussen_op_de_site(vandaag):
+    """De cursussen en trainingen met minstens één les met een `wp_id` (het concept of de les staat op de site) die
+    nog niet voorbij zijn: `[(activiteit, aantal lessen met wp_id)]`, op begindatum. M4-08."""
+    per_activiteit = Counter(
+        db.session.scalars(select(Opdracht.activiteit_id).where(Opdracht.wp_id.is_not(None)))
+    )
+    activiteiten = db.session.scalars(
+        select(Activiteit)
+        .where(
+            Activiteit.id.in_(per_activiteit),
+            Activiteit.soort.in_(ideeen.LESSOORTEN),
+            Activiteit.variant.is_not(None),
+            exists().where(Opdracht.activiteit_id == Activiteit.id, Opdracht.einddatum >= vandaag),
+        )
+        .order_by(Activiteit.datum, Activiteit.id)
+    )
+    return [(a, per_activiteit[a.id]) for a in activiteiten]
 
 
 def aantallen(vandaag):

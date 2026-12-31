@@ -2,7 +2,7 @@
 
 **Status:** Vastgesteld, 2026-12-24
 **Datum:** 2026-12-23
-**Versie:** v1.19.0
+**Versie:** v1.20.0
 **Bron:** nieuw; functioneel ontwerp van de planner, planregels uit de voorbereiding, besluiten van de stakeholder van 2026-12-23
 
 ## Context
@@ -108,7 +108,7 @@ Bij een cursus of training toetst de planner elke waarschuwing per les. W4 en W6
 | Waarschuwingen | Elke activiteit in elke status van vandaag tot 6 maanden vooruit met minstens één waarschuwing; per waarschuwing code en tekst, bij een cursus of training per les, uit dezelfde functie in `planregels` als het formulier |
 | Aantallen | Per maand van de kalender (18 maanden vanaf de huidige maand) het aantal activiteiten per status, geteld in de maand van de begindatum |
 
-Een idee met **dit jaar niet** telt nergens mee. Wekelijkse tochten staan er niet op. Elke rol volgt de links naar een activiteit; een kijker ziet geen knop om te wijzigen. Lessen met `wp_id` en statuswaarschuwingen voor concepten volgen in milestone 4.
+Een idee met **dit jaar niet** telt nergens mee. Wekelijkse tochten staan er niet op. Elke rol volgt de links naar een activiteit; een kijker ziet geen knop om te wijzigen. Een vierde blok verschijnt als een cursus of training die nog niet voorbij is minstens één les met een `wp_id` heeft: **Cursussen en trainingen op de site**, per cursus "2 van 4 lessen op de site" (M4-08). Het blok staat er niet zonder zo'n cursus. De statuswaarschuwingen voor concepten staan op `/status` (ADR-010).
 
 **Eenmalige import.** De bestaande planning komt over met `flask planning importeren <bestand>`, op de server, één keer. Het bestand is JSON in de vorm van de planning uit de voorbereiding. Alleen records met status idee worden activiteiten; de rest telt als overgeslagen. Wat al op de site staat, komt binnen via het lezen van WordPress. Daarom draait de import na de eerste geslaagde lezing, zodat categorieën, locaties en organisatoren op naam te koppelen zijn; een onbekende naam blijft leeg. Een tweede import weigert de CLI; dat steunt op de logregel, die na 5 jaar met de opschoning verdwijnt (ADR-006), een aanvaard restpunt omdat de import alleen bij de start nodig is. De uitkomst is één logregel `planning.geimporteerd` met aantallen, zonder inhoud. Het bestand komt nooit in de repository. Vaste activiteiten uit de voorbereiding voert een bewerker met de hand in; een tweede import komt er niet. Een geïmporteerd idee krijgt soort `overig` en een lege commissie, zoals een activiteit van de site (V5), en geen vaste activiteit; de bewerker vult commissie en soort aan (besluit stakeholder 2026-12-30, ontwerppunt binnen dit besluit).
 
@@ -152,3 +152,4 @@ Een idee met **dit jaar niet** telt nergens mee. Wekelijkse tochten staan er nie
 | v1.17.0 | 2026-12-30 | Niveautekst die geen cijfer van 0 tot 3 is, gaat achter de beschrijving in plaats van verloren (besluit stakeholder 2026-12-30, F1) |
 | v1.18.0 | 2026-12-30 | Keuzes bewaren als `wp_id` zonder verwijzende sleutel naar `keuze`, "niet meer op de site" in het formulier, de lezing neemt de keuzes van een activiteit van de site over (ontwerppunt foundation voor M4-04, binnen V3 en V4) |
 | v1.19.0 | 2026-12-30 | Eenmalige import: een geïmporteerd idee krijgt soort `overig` en een lege commissie, zonder vaste activiteit (besluit stakeholder 2026-12-30, ontwerppunt voor M4-05, #163) |
+| v1.20.0 | 2026-12-31 | Dashboard: blok Cursussen en trainingen op de site, "2 van 4 lessen op de site" (M4-08, #166) |

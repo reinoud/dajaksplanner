@@ -51,3 +51,4 @@ De ADR's van de jaarplanner volgen de nummering van botenloodsbeheer waar het on
 | v1.15.0 | 2026-12-31 | ADR-012 v1.6.3: aanvullingen uit de bouw van M4-07 (slugcontrole bij stap 1, antwoorden onder "elk ander antwoord"); ADR-009 v1.11.0 (`WP_WACHTWOORD_BESTAND`) |
 | v1.16.0 | 2026-12-31 | ADR-012 v1.6.4: aanvullingen uit de bouw van M4-06 (dubbel `wp_id` als `onzeker`, grenzen van terugzetten en opnieuw openen, rechten op opdrachten) |
 | v1.16.1 | 2026-12-31 | ADR-012 v1.6.5: 408 en 429 bij het maken van een concept zijn tijdelijk (besluit F3, #165) |
+| v1.16.2 | 2026-12-31 | Aanvulling uit de bouw van M4-08: ADR-010 v1.5.0 (`geopend_op`, `concept_sinds`, drempel van de site), ADR-012 v1.6.6, ADR-016 v1.20.0 (blok Cursussen op de site) |

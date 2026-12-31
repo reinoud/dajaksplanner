@@ -81,7 +81,7 @@ def test_planner_taken_leest_de_organisator_niet_en_elke_andere_kolom_wel(alembi
         # Op `head`: een kolom die later bijkomt en het leesrecht mist, laat deze test falen tot iemand bewust kiest.
         assert [
             k for k in kolommen if not heeft(c, "planner_taken", "activiteit", k, "SELECT")
-        ] == ["organisator"]
+        ] == ["organisator", "concept_sinds"]  # concept_sinds (0021) is uitgesteld in het model
         assert not c.scalar(
             text("SELECT has_table_privilege('planner_taken', 'activiteit', 'SELECT')")
         )
@@ -93,7 +93,7 @@ def test_planner_taken_leest_de_organisator_niet_en_elke_andere_kolom_wel(alembi
         als_rol(
             engine,
             "planner_taken",
-            f"SELECT {', '.join(k for k in kolommen if k != 'organisator')} FROM activiteit",
+            f"SELECT {', '.join(k for k in kolommen if k not in ('organisator', 'concept_sinds'))} FROM activiteit",
         )
         == []
     )

@@ -43,6 +43,21 @@
     {% endif %}
   </section>
 
+  {% if cursussen %}
+  <section class="pl-blok" aria-labelledby="blok-cursussen">
+    <h2 class="pl-blok__titel" id="blok-cursussen">Cursussen en trainingen op de site</h2>
+    <ul class="pl-kal__lijst">
+      {% for a, n in cursussen %}
+      <li class="pl-kal__regel">
+        <span class="pl-kal__dag">{{ a.datum | dag }}</span>
+        <a class="pl-kal__naam" href="{{ url_for('planning.activiteit', activiteit_id=a.id) }}">{{ a.naam }}</a>
+        <span class="pl-kal__tijd">{{ n }} van {{ aantal_lessen }} lessen op de site</span>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
   <section class="pl-blok" aria-labelledby="blok-aantallen">
     <h2 class="pl-blok__titel" id="blok-aantallen">Aantallen per maand</h2>
     <div class="pl-tabel-wrap">

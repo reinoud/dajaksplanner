@@ -585,15 +585,16 @@ def test_api_rol_rechten_voor_de_import_en_de_downgrade_naar_0014(alembic_config
     engine.dispose()
 
 
-def test_de_migraties_hebben_een_head_en_de_keten_loopt_van_0015_tot_0020(alembic_config):
+def test_de_migraties_hebben_een_head_en_de_keten_loopt_van_0015_tot_0021(alembic_config):
     script = ScriptDirectory.from_config(alembic_config)
-    assert script.get_heads() == ["0020"]
+    assert script.get_heads() == ["0021"]
     assert script.get_revision("0015").down_revision == "0014"
     assert script.get_revision("0016").down_revision == "0015"
     assert script.get_revision("0017").down_revision == "0016"
     assert script.get_revision("0018").down_revision == "0017"
     assert script.get_revision("0019").down_revision == "0018"
     assert script.get_revision("0020").down_revision == "0019"
+    assert script.get_revision("0021").down_revision == "0020"
 
 
 def test_api_rol_rechten_voor_de_evenementen_en_de_downgrade_naar_0015(alembic_config):
