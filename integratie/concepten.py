@@ -187,6 +187,8 @@ def verwerk(url, autorisatie, opdracht):
         return ("gelukt", wp_id) if wp_id else ("onzeker", "site_onleesbaar")
     if status in (401, 403):
         return "mislukt", "site_geweigerd"
+    if status in (408, 429):  # tijdelijk: de volgende ronde zoekt eerst op slug (besluit F3)
+        return None
     if 300 <= status < 500:
         return "mislukt", "site_onleesbaar"
     return None

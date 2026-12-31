@@ -471,7 +471,6 @@ def test_stap_2_met_een_antwoord_boven_de_grens_is_onzeker(opstelling, monkeypat
         (400, "site_onleesbaar"),
         (404, "site_onleesbaar"),
         (422, "site_onleesbaar"),
-        (429, "site_onleesbaar"),
         (499, "site_onleesbaar"),
         (301, "site_onleesbaar"),
         (302, "site_onleesbaar"),
@@ -497,8 +496,8 @@ def test_een_omleiding_op_stap_2_wordt_niet_gevolgd(nep, opstelling):
     assert resultaten(o.planner) == [niet_gelukt(7, "mislukt", "site_onleesbaar")]
 
 
-@pytest.mark.parametrize("status", [500, 502, 503, 599])
-def test_stap_2_met_een_5xx_meldt_niets_en_de_opdracht_blijft_open(opstelling, status):
+@pytest.mark.parametrize("status", [408, 429, 500, 502, 503, 599])
+def test_stap_2_met_een_5xx_408_of_429_meldt_niets_en_de_opdracht_blijft_open(opstelling, status):
     o = opstelling([opdracht(7), opdracht(8)], Site(maak=(status, b'{"id": 55}')))
 
     hoofd.maak_concepten(o.config)
