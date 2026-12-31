@@ -19,6 +19,7 @@ import yaml
 
 from integratie import __main__ as hoofd
 from integratie import concepten, verkeer, wordpress
+from integratie.verkeer import Onbereikbaar, TeGroot
 from tests import test_integratie
 from tests.test_integratie import NEPBRONTEKST, NEPGEHEIM, TOKEN
 from tests.test_wordpress import JSON, Klok, instelling
@@ -102,6 +103,12 @@ def planner_van(opdrachten, concepten_status=200, resultaat_status=200):
         return 404, b"", {}
 
     return antwoord
+
+
+@pytest.fixture(autouse=True)
+def schone_teller():
+    """De teller van de pogingen staat in het geheugen van het proces; elke test begint leeg."""
+    concepten.POGINGEN.clear()
 
 
 @pytest.fixture
@@ -515,6 +522,173 @@ def test_een_time_out_op_stap_2_meldt_niets(opstelling, monkeypatch):
     assert resultaten(o.planner) == [] and aan_wp(o.wp) == [ZOEKEN, MAKEN]
 
 
+# De grens van 3 pogingen per opdracht (#206)
+
+
+def rondes(o, aantal):
+    for _ in range(aantal):
+        hoofd.maak_concepten(o.config)
+
+
+def test_na_3_rondes_met_een_5xx_na_de_post_meldt_de_container_onzeker_en_stuurt_geen_post_meer(
+    opstelling,
+):
+    o = opstelling([opdracht()], Site(zoek=(200, b"[]"), maak=(500, b"")), resultaat_status=500)
+
+    rondes(o, 2)
+    assert resultaten(o.planner) == [] and len(posts(o.wp)) == 2
+
+    rondes(o, 1)
+    assert resultaten(o.planner) == [niet_gelukt(7, "onzeker", "site_onleesbaar")]
+    assert len(posts(o.wp)) == 3
+
+    rondes(
+        o, 1
+    )  # de melding mislukte (500): de teller blijft, dezelfde melding en geen vierde POST
+    assert resultaten(o.planner)[-1] == niet_gelukt(7, "onzeker", "site_onleesbaar")
+    assert len(posts(o.wp)) == 3
+
+
+@pytest.mark.parametrize("status", [408, 429])
+def test_ook_een_408_of_429_telt_als_poging(opstelling, status):
+    o = opstelling([opdracht()], Site(zoek=(200, b"[]"), maak=(status, b"")))
+
+    rondes(o, 3)
+
+    assert resultaten(o.planner) == [niet_gelukt(7, "onzeker", "site_onleesbaar")]
+    assert len(posts(o.wp)) == 3
+
+
+def test_ook_een_time_out_na_de_post_telt_als_poging(opstelling, monkeypatch):
+    monkeypatch.setattr(verkeer, "TIMEOUT", 0.3)
+    o = opstelling([opdracht()], Site(zoek=(200, b"[]"), maak="time-out"))
+
+    rondes(o, 3)
+
+    assert resultaten(o.planner) == [niet_gelukt(7, "onzeker", "site_onleesbaar")]
+    assert len(posts(o.wp)) == 3
+
+
+@pytest.mark.parametrize(
+    "maak",
+    [
+        (201, b'{"id": 55}'),
+        (201, b"{}"),
+        (400, b""),
+        (401, b""),
+        (408, b""),
+        (429, b""),
+        (500, b""),
+        "time-out",
+    ],
+)
+def test_wat_de_site_ook_antwoordt_hooguit_3_posts_per_opdracht(opstelling, monkeypatch, maak):
+    """AEG-01: stap 1 vindt niets en de planner neemt de melding niet aan; elke `POST` telt."""
+    monkeypatch.setattr(verkeer, "TIMEOUT", 0.3)
+    o = opstelling([opdracht()], Site(zoek=(200, b"[]"), maak=maak), resultaat_status=500)
+
+    rondes(o, 6)
+
+    assert len(posts(o.wp)) == 3
+
+
+@pytest.mark.parametrize("fout", [TeGroot, Onbereikbaar])
+def test_een_post_die_een_uitzondering_geeft_telt_ook(opstelling, monkeypatch, fout):
+    def vraag(url, methode, koppen, body=None):
+        if methode == "POST":
+            raise fout
+        return 200, b"[]"
+
+    monkeypatch.setattr(concepten, "vraag", vraag)
+    o = opstelling([opdracht()], resultaat_status=500)
+
+    rondes(o, 2)
+
+    assert concepten.POGINGEN == {7: 2}
+
+
+def test_na_een_200_melding_gaat_de_opdracht_uit_de_teller_en_begint_een_heropende_bij_nul(
+    opstelling,
+):
+    o = opstelling([opdracht()], Site(zoek=(200, b"[]"), maak=(500, b"")))
+    rondes(o, 3)  # derde ronde meldt `onzeker`, de planner neemt het aan (200)
+    assert concepten.POGINGEN == {} and len(posts(o.wp)) == 3
+
+    rondes(o, 1)  # direct heropend, zelfde minuut: een nieuwe reeks
+
+    assert len(posts(o.wp)) == 4 and concepten.POGINGEN == {7: 1}
+
+
+def test_de_teller_van_een_nieuwe_opdracht_staat_los_van_een_vol_getelde(opstelling):
+    """SEN-02: 7 staat op 3 (melden mislukt), daarna staat 7 weer in de lijst met 8 ervoor."""
+    o = opstelling([opdracht(7)], Site(zoek=(200, b"[]"), maak=(500, b"")), resultaat_status=500)
+    rondes(o, 3)
+    assert concepten.POGINGEN == {7: 3}
+
+    nieuw = opstelling([opdracht(8), opdracht(7)], o.site)
+    hoofd.maak_concepten(nieuw.config)
+
+    assert concepten.POGINGEN == {7: 3, 8: 1}
+    nieuwe = posts(nieuw.wp)
+    assert [json.loads(p.body)["slug"] for p in nieuwe] == [slug(8)]  # een `POST` van 8, geen van 7
+
+
+def test_op_stand_3_zoekt_stap_1_eerst_en_vindt_het_concept(opstelling):
+    o = opstelling([opdracht()], Site(zoek=(200, b"[]"), maak=(500, b"")), resultaat_status=500)
+    rondes(o, 3)
+    o.site.zoek = None  # stap 1 werkt weer en vindt het laatste concept
+    rondes(o, 1)
+    assert len(posts(o.wp)) == 3 and resultaten(o.planner)[-1] == gelukt(7, 42)
+
+
+def test_op_stand_3_meldt_een_falende_stap_1_niets_en_blijft_de_teller_staan(opstelling):
+    o = opstelling([opdracht()], Site(zoek=(200, b"[]"), maak=(500, b"")), resultaat_status=500)
+    rondes(o, 3)
+    gemeld = len(resultaten(o.planner))
+    o.site.zoek = (500, b"")
+    rondes(o, 2)
+    assert len(resultaten(o.planner)) == gemeld and len(posts(o.wp)) == 3
+    assert concepten.POGINGEN == {7: 3}
+
+
+def test_een_ronde_waarin_stap_1_faalt_telt_niet_mee(opstelling):
+    o = opstelling([opdracht()], Site(zoek=(500, b"")))
+    rondes(o, 5)
+    assert posts(o.wp) == [] and concepten.POGINGEN == {}
+
+    o.site.zoek, o.site.maak = (200, b"[]"), (500, b"")  # stap 1 werkt weer
+    rondes(o, 2)
+    assert resultaten(o.planner) == []
+    rondes(o, 1)
+    assert resultaten(o.planner) == [niet_gelukt(7, "onzeker", "site_onleesbaar")]
+
+
+def test_een_opdracht_die_uit_de_lijst_verdwijnt_begint_opnieuw_bij_nul(opstelling):
+    o = opstelling([opdracht()], Site(zoek=(200, b"[]"), maak=(500, b"")))
+    rondes(o, 2)
+    assert concepten.POGINGEN == {7: 2}
+
+    leeg = opstelling([], o.site)  # dezelfde teller, een planner zonder deze opdracht
+    hoofd.maak_concepten(leeg.config)
+    assert concepten.POGINGEN == {}
+
+    again = opstelling([opdracht()], o.site)
+    for _ in range(2):
+        hoofd.maak_concepten(again.config)
+    assert resultaten(again.planner) == []  # opnieuw bij nul: pas de derde ronde meldt
+
+
+def test_de_teller_van_de_ene_opdracht_raakt_de_andere_niet(opstelling):
+    o = opstelling([opdracht(7)], Site(zoek=(200, b"[]"), maak=(500, b"")))
+    rondes(o, 2)
+
+    andere = opstelling([opdracht(7), opdracht(8)], o.site)
+    hoofd.maak_concepten(andere.config)  # 7 is bij 3, 8 komt niet aan bod: de ronde stopt bij 7
+
+    assert resultaten(andere.planner) == [niet_gelukt(7, "onzeker", "site_onleesbaar")]
+    assert concepten.POGINGEN == {}  # gemeld met 200: weg uit de teller
+
+
 # Het resultaat en de ronde
 
 
@@ -729,6 +903,23 @@ def test_titel_en_beschrijving_worden_html_gecodeerd_ook_bij_een_haakje_en_een_a
     body = json.loads(posts(o.wp)[0].body)
     assert body["title"] == "&lt;b&gt;\"A\" &amp; 'B'&lt;/b&gt;"
     assert body["description"] == "a &lt; b &amp; c &gt; d"
+
+
+def test_een_haakje_open_gaat_als_html_code_naar_wordpress_en_het_lezen_geeft_de_tekst_terug(
+    opstelling,
+):
+    o = opstelling(
+        [opdracht(titel="Les [x] & [y]", niveau=0, beschrijving='[verzonnen_code optie="x"]')]
+    )
+
+    hoofd.maak_concepten(o.config)
+
+    body = json.loads(posts(o.wp)[0].body)
+    assert body["title"] == "Les &#91;x] &amp; &#91;y]"
+    assert body["description"] == '&#91;verzonnen_code optie="x"]'
+    # zoals het lezen in `wordpress.py` het terugkoppelt
+    assert wordpress._titel_en_niveau(body["title"]) == ("Les [x] & [y]", 0)
+    assert wordpress._beschrijving(body["description"]) == '[verzonnen_code optie="x"]'
 
 
 # Wanneer de ronde draait

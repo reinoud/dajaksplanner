@@ -1,7 +1,7 @@
 # Backlog milestone 4: koppeling met WordPress
 
 **Project:** Dajaks jaarplanner
-**Versie:** v0.2.0
+**Versie:** v0.2.1
 **Datum:** 2026-12-30
 **Opgesteld door:** apex
 **Status:** afgestemd op 2026-12-30
@@ -201,8 +201,9 @@ Alle proeven tegen de lokale WordPress.
 | # | Gegeven | Wanneer | Dan |
 |---|---------|---------|-----|
 | 1 | Akkoord van de stakeholder; back-up van de site gemaakt (V8) | Account Medewerker en applicatiewachtwoord in `secrets/wp_app_wachtwoord` | Container start; wachtwoord niet in log of `/status` |
-| 2 | Eén proefactiviteit "Proefles vlakwater" (V6) | Ronde | Eén concept, `wp_id` bewaard; na de proef met de hand verwijderd |
-| 3 | Akkoord van de stakeholder | `CONCEPTEN_INGESCHAKELD=aan` | Knop zichtbaar voor Bram |
+| 2 | Eén proefactiviteit "Proefles vlakwater" (V6) | Ronde | Eén concept, `wp_id` bewaard; het proefconcept gaat pas na rij 3 weg |
+| 3 | Het proefconcept bestaat (rij 2), akkoord van de stakeholder | Één eenmalige container, alleen `GET`, met een eenmalige aanroep van alleen `concepten._zoek` (volgt met M4-12), zoekt op het kenmerk van de proef (stap 1, #206) | `gelukt` met hetzelfde `wp_id`; geen tweede concept in WordPress |
+| 4 | Akkoord van de stakeholder | `CONCEPTEN_INGESCHAKELD=aan` | Knop zichtbaar voor Bram |
 
 ## 4. Afhankelijkheden en parallel werk
 
@@ -268,3 +269,4 @@ Besluit van de stakeholder op 2026-12-30: alle voorkeuren van apex zijn overgeno
 |--------|-------|-----------|
 | v0.1.0 | 2026-12-29 | Eerste voorstel |
 | v0.2.0 | 2026-12-30 | Afgestemd: alle voorkeuren V1 tot en met V10 overgenomen; F1 van foundation beantwoord; issues #159 tot en met #170 |
+| v0.2.1 | 2026-12-31 | M4-12: rij voor de toets van stap 1 op dajaks.nl (#206, AEG-M4-01); de knop is rij 4 |

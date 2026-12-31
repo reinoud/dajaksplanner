@@ -190,7 +190,10 @@ Daarna `docker compose --profile integratie up -d integratie-wordpress`. Het bes
 | Maken: 2xx zonder bruikbaar id, of een antwoord boven 20 MB | `onzeker`, `site_onleesbaar` |
 | Maken: 401 of 403 | `mislukt`, `site_geweigerd` |
 | Maken: een andere 4xx dan 408 en 429, of een omleiding (die volgt hij niet) | `mislukt`, `site_onleesbaar` |
-| Maken: 408, 429, 5xx, time-out of verbroken verbinding | Niets; de opdracht blijft open, de volgende ronde zoekt eerst en vindt het concept als WordPress het toch maakte |
+| Maken: 408, 429, 5xx, time-out of verbroken verbinding, bij de eerste of de tweede `POST` van de opdracht | Niets; de opdracht blijft open, de volgende ronde zoekt eerst en vindt het concept als WordPress het toch maakte |
+| Maken: dezelfde fouten bij de derde `POST`, en elke ronde daarna zolang de opdracht open staat | `onzeker`, `site_onleesbaar`; de container maakt niets meer voor deze opdracht |
+
+De container telt per opdracht de `POST`'s, wat de site ook antwoordt; een ronde waarin het zoeken faalt, stuurt er geen en telt niet. Zo ontstaan er hooguit drie concepten voor één opdracht als het zoeken een bestaand concept niet vindt. Meldt de planner het resultaat met 200, of staat de opdracht niet meer open, dan begint de teller weer bij nul. Neemt de planner de melding niet aan, dan blijft de teller staan en volgt geen vierde `POST`. Bij `onzeker` kijkt een beheerder in WordPress welke concepten er zijn en verwijdert de dubbele met de hand. De teller staat in het geheugen: na een herstart van de container begint hij opnieuw.
 
 Na elk resultaat dat geen `gelukt` is, stopt de ronde. Dat geldt ook als de planner het resultaat niet met 200 beantwoordt, of als een opdracht een ongeldige vorm heeft. De opdracht blijft dan open. Een beheerder zet een mislukte of onzekere opdracht op **Klaar voor de site** opnieuw open; het kenmerk blijft gelijk, dus een concept dat WordPress toch maakte, wordt gevonden en niet dubbel gemaakt.
 
@@ -199,7 +202,7 @@ Na elk resultaat dat geen `gelukt` is, stopt de ronde. Dat geldt ook als de plan
 | Logregel | Betekenis |
 |----------|-----------|
 | `Resultaat doorgegeven: opdracht 7 gelukt, status 200` | Het resultaat van opdracht 7 is bij de planner (de uitkomst en de status van de planner) |
-| `Opdracht 7: WordPress gaf geen bruikbaar antwoord` | Zoeken gaf een fout, of maken gaf een 5xx of een time-out; de opdracht blijft open |
+| `Opdracht 7: WordPress gaf geen bruikbaar antwoord` | Zoeken gaf een fout, of maken gaf een 5xx of een time-out; de opdracht blijft open (na drie `POST`'s volgt `onzeker`) |
 | `Opdracht 7 heeft een ongeldige vorm` | De planner gaf een opdracht die niet aan het contract voldoet (ADR-012); de ronde stopt. Staat er `zonder id`, dan was ook het id onbruikbaar |
 | `De lijst met concepten is onbruikbaar (dict)` | De planner gaf geen lijst, of meer dan 100 opdrachten; er volgt geen ronde |
 | `Het wachtwoordbestand is onbruikbaar: het hoort één regel te zijn` | Het bestand heeft twee regels of een teken dat geen gewoon ASCII is |

@@ -184,6 +184,11 @@ def maak_concepten(config):
         if type(opdrachten) is not list or len(opdrachten) > concepten.MAX_OPDRACHTEN:
             logger.error("De lijst met concepten is onbruikbaar (%s)", type(opdrachten).__name__)
             return
+        open_ids = {
+            o.get("id") for o in opdrachten if isinstance(o, dict) and type(o.get("id")) is int
+        }
+        for weg in concepten.POGINGEN.keys() - open_ids:  # niet meer open: de teller begint opnieuw
+            del concepten.POGINGEN[weg]
         sleutel = base64.b64encode(f"{config.wp_gebruiker}:{wachtwoord}".encode()).decode()
         for opdracht in opdrachten:
             try:
@@ -203,6 +208,10 @@ def maak_concepten(config):
             invoer = {"uitkomst": soort, "wp_id" if soort == "gelukt" else "reden": waarde}
             status = roep_api(config, "POST", f"/site/concepten/{opdracht['id']}/resultaat", invoer)
             meld_antwoord("Resultaat doorgegeven", f"opdracht {opdracht['id']} {soort}", status)
+            if status == 200:
+                concepten.POGINGEN.pop(
+                    opdracht["id"], None
+                )  # aan de planner gemeld: de teller is klaar
             if status != 200 or soort != "gelukt":
                 return
     except Exception as fout:  # noqa: BLE001 - ook een onleesbaar bestand of antwoord; nooit de tekst loggen
