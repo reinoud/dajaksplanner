@@ -2,7 +2,7 @@
 
 **Status:** Vastgesteld op 2026-12-28 (milestone 3, V3): het eigen image zonder applicatiecode, de **Grenzen** en de **Testopstelling**. Vastgesteld op 2026-12-30 (milestone 4, V1): **Containers en netwerken**, **Aanroepen naar de planner** en **Lezen**. Vastgesteld op 2026-12-30 na de proeven van M4-01: **Concepten** en **Concept dat blijft liggen**. Open: een bekende activiteit die buiten het venster verschuift (#181)
 **Datum:** 2026-12-23
-**Versie:** v1.6.1
+**Versie:** v1.6.2
 **Bron:** afgeleid van botenloodsbeheer ADR-012 v1.14.0; besluiten van de stakeholder van 2026-12-23 en 2026-12-30 (`werk/backlog/milestone-4-wordpress.md` §7, V1 tot en met V10; #164 en #165); proeven van M4-01 (`werk/review/2026-12-30-leon-m4-01-proeven.md`); lessen uit het prototype
 
 ## Context
@@ -44,6 +44,42 @@ De invoer van `PUT /site/activiteiten`:
 De container decodeert HTML, haalt de kano-tekens uit de titel en kort titel en beschrijving in tot de grens. Een link die niet met `https://` begint of langer is dan 500 tekens, stuurt hij als `null`. Een activiteit met een ongeldige vorm telt als ongeldig en de rest gaat door; heeft ze een geldig `wp_id`, dan telt ze niet als verdwenen. Een begindatum buiten het venster `van` tot en met `tot` telt ook als ongeldig, zodat een nieuwe activiteit buiten het venster niet buiten de vergelijking en de opschoning blijft (herstel AEG-01, M4-02). De grens van 2000 tot en met 2100 geldt alleen voor `start` en `eind` van een activiteit; `van` en `tot` hebben alleen de vorm `JJJJ-MM-DD`. Een ongeldige vorm van het geheel of van een keuzelijst geeft 422, en een keuzelijst met meer dan 1000 keuzes ook. Komen er meer dan 1000 keuzes van de site, dan meldt de container `site_onleesbaar` en stuurt hij niets.
 
 `GET /site/concepten` levert de keuzes als `wp_id`. Een `wp_id` die niet meer in de keuzelijst staat, laat de API weg. Bij een les van een cursus of training staat "les 2 van 4" al in de titel; de container zet alleen de kano-tekens ervoor.
+
+**Contract van de concepten.** Uitwerking van de twee aanroepen hierboven voor M4-06 (#164) en M4-07 (#165); beide kanten houden dezelfde grenzen aan.
+
+| Veld of regel | Vorm |
+|---------------|------|
+| Lijst | Hooguit 100 open opdrachten per aanroep (`MAX_OPDRACHTEN`, gelijk in API en container), oudste `id` eerst; de rest komt in een volgende ronde |
+| `id` | Geheel getal vanaf 1, het id van de opdracht |
+| `kenmerk` | Precies 16 tekens `0-9a-f` |
+| `titel` | Platte tekst, 1 tot 120 tekens: de naam van de activiteit, bij een les gevolgd door `, les <n> van 4`; zonder kano-tekens |
+| `niveau` | Geheel getal 0 tot 3 |
+| `beschrijving` | Platte tekst, 0 tot 2000 tekens, regeleinden als `\n` |
+| `start`, `eind` | `JJJJ-MM-DDTHH:MM`, lokale tijd Europe/Amsterdam. Een les: de lesdatum met begin en eind van de activiteit. Een hele dag (`hele_dag` waar): `start` is de begindatum met `00:00`, `eind` de einddatum met `23:59` |
+| `hele_dag` | Boolean: waar als de activiteit geen begin- en eindtijd heeft |
+| `categorieen`, `tags` | Lijsten van `wp_id` (geheel getal vanaf 1), elk hooguit 1000, alleen ids die in de keuzelijst staan |
+| `locatie`, `organisator` | `wp_id` uit de keuzelijst, of `null` |
+| Resultaat: invoer | Precies `{"uitkomst": "gelukt", "wp_id": <1 tot 2^63-1>}` of precies `{"uitkomst": "mislukt" of "onzeker", "reden": <reden>}`; een ander veld geeft 422. Een `id` in het pad boven 2^63-1 geeft 404 |
+| Resultaat: effect | `gelukt` bewaart het `wp_id` bij de opdracht; `mislukt` en `onzeker` bewaren uitkomst en reden. Elk resultaat sluit de opdracht en schrijft een logregel zonder titel of beschrijving. De status van de activiteit blijft concept. Een `wp_id` dat al bij een andere opdracht of activiteit hoort, geeft 422 en de opdracht blijft open |
+
+De container vraagt de opdrachten elke minuut op, na het leesverzoek, en alleen met `WP_GEBRUIKER` en een niet-leeg wachtwoordbestand; beide leest hij elke ronde opnieuw. Een antwoord dat geen lijst is of meer dan 100 opdrachten bevat, logt hij met alleen het type, en dan volgt er geen ronde. Een opdracht met een ongeldige vorm logt hij met het `id` en de ronde stopt; de opdracht blijft open. Per stap:
+
+| Antwoord van WordPress | Wat de container doet |
+|------------------------|-----------------------|
+| Stap 1, 200 met een lege lijst | Stap 2 |
+| Stap 1, 200 met één evenement met id | `gelukt` met dat id |
+| Stap 1, 200 met meer dan één evenement | `onzeker`, `site_onleesbaar` |
+| Stap 1, elk ander antwoord, ook 401, 403, 5xx en een time-out | Niets melden; de ronde stopt |
+| Stap 2, 2xx met een id | `gelukt` |
+| Stap 2, 2xx zonder bruikbaar id, of een antwoord boven 20 MB | `onzeker`, `site_onleesbaar` |
+| Stap 2, 401 of 403 | `mislukt`, `site_geweigerd` |
+| Stap 2, een andere 4xx of een 3xx (niet gevolgd) | `mislukt`, `site_onleesbaar` |
+| Stap 2, 5xx, time-out of verbroken verbinding | Niets melden; de opdracht blijft open |
+| Het resultaat geeft geen 200 | Status loggen; de ronde stopt |
+
+Na elk antwoord dat geen `gelukt` is, stopt de ronde (stap 4). Het wachtwoord en de koppen met de inlog komen nooit in een log, in een melding of in `taakrun`.
+
+Het lezen kent ook het `wp_id` van een opdracht: een gepubliceerd evenement met dat `wp_id` werkt de tijden van die les bij en maakt geen nieuwe activiteit; een activiteit wordt "op de site" als al haar opdrachten gepubliceerd zijn. Dat deel van het lezen hoort bij M4-06, net als `flask concepten proef` (**Proefconcept**) en het terugzetten op klaar (**Concept dat blijft liggen**).
 
 **Lezen.** Elke minuut haalt de container het leesverzoek op. Een beheerder vraagt een lezing aan op de pagina **Klaar voor de site** (V7). Het verzoek is één rij in `leesverzoek`: `web` voegt hem toe, `GET /site/leesverzoek` verwijdert hem met `DELETE ... RETURNING`. De container leest bij een verzoek of na `LEES_INTERVAL`. Lezen gebeurt zonder inlog: alleen gepubliceerde evenementen, van 1 januari van het vorige jaar tot 18 maanden vooruit, plus de vier keuzelijsten. Een lege lijst meldt hij als `site_leeg` en stuurt hij niet door. Elke keuzelijst wordt vervangen door wat de site geeft. De API vergelijkt de activiteiten alleen binnen het venster `van` tot `tot`:
 
@@ -153,3 +189,4 @@ Faalt een proef, dan wijzigt alleen het deel Concepten (V1). Daarna volgt alleen
 | v1.6.0 | 2026-12-30 | Tabel met redenen van een mislukte lezing per antwoord van de site (zoals gebouwd in M4-03) |
 | v1.6.0 | 2026-12-30 | Grens van de lezing: 2000 activiteiten, body als UTF-8, de container meldt een body boven 2 MiB als `site_onleesbaar`, 413 als vangnet (besluit foundation, #180); open meetpunt vervalt |
 | v1.6.1 | 2026-12-30 | Hooguit 1000 `wp_id` in `categorieen` en `tags` per activiteit, gelijk aan `MAX_KEUZES` (advies aegis M4-04, gebouwd met #180) |
+| v1.6.2 | 2026-12-31 | Contract van de concepten uitgewerkt voor de bouw in twee lijnen (M4-06, M4-07): velden en grenzen van `GET /site/concepten`, het resultaat, wat de container per antwoord van WordPress doet; het lezen kent het `wp_id` van een opdracht (regie, binnen de besluiten van 2026-12-30) |
