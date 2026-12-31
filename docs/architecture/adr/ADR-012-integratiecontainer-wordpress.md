@@ -2,7 +2,7 @@
 
 **Status:** Vastgesteld op 2026-12-28 (milestone 3, V3): het eigen image zonder applicatiecode, de **Grenzen** en de **Testopstelling**. Vastgesteld op 2026-12-30 (milestone 4, V1): **Containers en netwerken**, **Aanroepen naar de planner** en **Lezen**. Vastgesteld op 2026-12-30 na de proeven van M4-01: **Concepten** en **Concept dat blijft liggen**. Open: een bekende activiteit die buiten het venster verschuift (#181)
 **Datum:** 2026-12-23
-**Versie:** v1.6.3
+**Versie:** v1.6.4
 **Bron:** afgeleid van botenloodsbeheer ADR-012 v1.14.0; besluiten van de stakeholder van 2026-12-23 en 2026-12-30 (`werk/backlog/milestone-4-wordpress.md` §7, V1 tot en met V10; #164 en #165); proeven van M4-01 (`werk/review/2026-12-30-leon-m4-01-proeven.md`); lessen uit het prototype
 
 ## Context
@@ -59,8 +59,8 @@ De container decodeert HTML, haalt de kano-tekens uit de titel en kort titel en 
 | `hele_dag` | Boolean: waar als de activiteit geen begin- en eindtijd heeft |
 | `categorieen`, `tags` | Lijsten van `wp_id` (geheel getal vanaf 1), elk hooguit 1000, alleen ids die in de keuzelijst staan |
 | `locatie`, `organisator` | `wp_id` uit de keuzelijst, of `null` |
-| Resultaat: invoer | Precies `{"uitkomst": "gelukt", "wp_id": <1 tot 2^63-1>}` of precies `{"uitkomst": "mislukt" of "onzeker", "reden": <reden>}`; een ander veld geeft 422. Een `id` in het pad boven 2^63-1 geeft 404 |
-| Resultaat: effect | `gelukt` bewaart het `wp_id` bij de opdracht; `mislukt` en `onzeker` bewaren uitkomst en reden. Elk resultaat sluit de opdracht en schrijft een logregel zonder titel of beschrijving. De status van de activiteit blijft concept. Een `wp_id` dat al bij een andere opdracht of activiteit hoort, geeft 422 en de opdracht blijft open |
+| Resultaat: invoer | Precies `{"uitkomst": "gelukt", "wp_id": <1 tot 2^63-1>}` of precies `{"uitkomst": "mislukt" of "onzeker", "reden": <reden>}`; een ander veld geeft 422. Een `id` in het pad boven 2^31-1 (de grens van de kolom) geeft 404. De API toetst eerst de body (422) en daarna of de opdracht bestaat en open is (404) |
+| Resultaat: effect | `gelukt` bewaart het `wp_id` bij de opdracht; `mislukt` en `onzeker` bewaren uitkomst en reden. Elk resultaat sluit de opdracht en schrijft een logregel zonder titel of beschrijving. De status van de activiteit blijft concept. Hoort het `wp_id` van een `gelukt` al bij een andere opdracht of activiteit, dan sluit de API de opdracht als `onzeker` met reden `site_onleesbaar`, bewaart ze het `wp_id` niet en antwoordt ze 200; een beheerder kijkt het na. Zo staat de wachtrij nooit vast op één opdracht. Het resultaat neemt hetzelfde slot als de lezing, zodat die twee geen dubbel `wp_id` kunnen opleveren (besluit regie, AEG-01 van M4-06) |
 
 De container vraagt de opdrachten elke minuut op, na het leesverzoek, en alleen met `WP_GEBRUIKER` en een niet-leeg wachtwoordbestand; `WP_GEBRUIKER` leest hij bij de start (een wijziging vraagt een herstart van de container), het wachtwoordbestand elke ronde opnieuw. Een antwoord dat geen lijst is of meer dan 100 opdrachten bevat, logt hij met alleen het type, en dan volgt er geen ronde. Een opdracht met een ongeldige vorm logt hij met het `id` en de ronde stopt; de opdracht blijft open. Per stap:
 
@@ -130,7 +130,7 @@ Een mislukte of onzekere opdracht zet een beheerder op **Klaar voor de site** op
 
 **Proefconcept.** Het ene proefconcept van M4-12 ontstaat met `flask concepten proef <activiteit-id>` in `web`, terwijl de knop uit staat (V6). De opdracht maakt één opdracht voor één activiteit met status klaar die geen cursus of training is, en schrijft een logregel `concept.proef` (ADR-006). Bestaat er al een opdracht voor die activiteit, dan weigert ze.
 
-**Concept dat blijft liggen.** Staat een activiteit 30 dagen op concept, dan waarschuwt de statuspagina (ADR-010). Een beheerder kijkt in WordPress en zet haar op de pagina van de activiteit met de hand terug op klaar (V7). Stuurt hij haar later opnieuw, dan gaat dezelfde opdracht weer open met hetzelfde kenmerk; bestaat het oude concept nog, dan vindt stap 1 het en ontstaat er geen tweede. Bij een cursus gaan alleen de opdrachten open waarvan het lezen de les nog niet gepubliceerd vond. Staat er al een les op de site, dan blijft de begindatum vast.
+**Concept dat blijft liggen.** Staat een activiteit 30 dagen op concept, dan waarschuwt de statuspagina (ADR-010). Een beheerder kijkt in WordPress en zet haar op de pagina van de activiteit met de hand terug op klaar (V7). Stuurt hij haar later opnieuw, dan gaat dezelfde opdracht weer open met hetzelfde kenmerk; bestaat het oude concept nog, dan vindt stap 1 het en ontstaat er geen tweede. Bij een cursus gaan alleen de opdrachten open waarvan het lezen de les nog niet gepubliceerd vond. Staat er al een les op de site, dan blijft de begindatum vast. Terugzetten op klaar kan niet zolang de activiteit een open opdracht heeft, en opnieuw openen alleen als de activiteit op concept staat. Een activiteit met een opdracht gaat niet meer terug naar idee (M4-06).
 
 **Grenzen.** De container volgt geen omleidingen, heeft een time-out van 20 seconden, leest hooguit 20 MB per antwoord en draait zonder root en alleen-lezen. Zonder `WP_GEBRUIKER` of zonder wachtwoord slaat hij de concepten over en leest hij alleen. De knop staat alleen aan met `CONCEPTEN_INGESCHAKELD=aan` (ADR-009). De integratiecontainer krijgt één robottoken met beide rechten (ADR-005), uit `secrets/api_token`; hij leest het bestand elke ronde opnieuw.
 
@@ -164,7 +164,7 @@ Faalt een proef, dan wijzigt alleen het deel Concepten (V1). Daarna volgt alleen
 
 - Een concept dat een redacteur weggooit, blijft in de planner op concept staan tot een beheerder het terugzet.
 - Een activiteit met status concept of op de site is in de planner alleen te lezen.
-- De rol `planner_api` leest en schrijft activiteiten, keuzelijsten en opdrachten, leest en verwijdert `leesverzoek`, voegt rijen toe aan `taakrun` en `logregel`, en werkt van een token alleen `laatst_gebruikt_op` bij. Op accounts heeft ze niets.
+- De rol `planner_web` maakt opdrachten en wijzigt van een opdracht alleen uitkomst en reden (opnieuw openen); `wp_id` en kenmerk wijzigt ze niet. De rol `planner_api` leest en schrijft activiteiten, keuzelijsten en opdrachten (maar maakt geen opdracht en wijzigt geen kenmerk), leest en verwijdert `leesverzoek`, voegt rijen toe aan `taakrun` en `logregel`, en werkt van een token alleen `laatst_gebruikt_op` bij. Op accounts heeft ze niets.
 - Na een verbroken verbinding vindt stap 1 het concept terug (P3, lokaal). Andere plugins of rollen op dajaks.nl kunnen dat anders maken; het proefconcept toetst het.
 - Een lezing met meer dan 2000 activiteiten in het venster of een body boven 2 MiB mislukt met `site_onleesbaar`. Groeit de vereniging zo ver, dan is een kleiner venster of lezen in delen nodig.
 - Een cursus kan deels op de site staan en blijft dan concept. Het dashboard toont per cursus hoeveel lessen een `wp_id` hebben.
@@ -192,3 +192,4 @@ Faalt een proef, dan wijzigt alleen het deel Concepten (V1). Daarna volgt alleen
 | v1.6.1 | 2026-12-30 | Hooguit 1000 `wp_id` in `categorieen` en `tags` per activiteit, gelijk aan `MAX_KEUZES` (advies aegis M4-04, gebouwd met #180) |
 | v1.6.2 | 2026-12-31 | Contract van de concepten uitgewerkt voor de bouw in twee lijnen (M4-06, M4-07): velden en grenzen van `GET /site/concepten`, het resultaat, wat de container per antwoord van WordPress doet; het lezen kent het `wp_id` van een opdracht (regie, binnen de besluiten van 2026-12-30) |
 | v1.6.3 | 2026-12-31 | Contract van de concepten aangevuld uit de bouw van M4-07: controle op de slug bij stap 1, de antwoorden die onder "elk ander antwoord" vallen, de vorm van de kano-tekens, de eisen aan het wachtwoordbestand en `WP_GEBRUIKER` (besluit regie, F1 tot en met F7); `WP_GEBRUIKER` wordt bij de start gelezen, het wachtwoordbestand elke ronde; een titel met een niet-afdrukbaar teken of een beschrijving met een stuurteken (behalve `\n`) is een ongeldige vorm |
+| v1.6.4 | 2026-12-31 | Uit de bouw van M4-06 (#164): een dubbel `wp_id` sluit de opdracht als `onzeker` in plaats van 422, met het slot van de lezing (AEG-01); `id` boven 2^31-1 geeft 404; terugzetten en opnieuw openen begrensd; geen terug naar idee met een opdracht; rechten van `planner_web` op opdrachten (regie, binnen de besluiten van 2026-12-30) |
