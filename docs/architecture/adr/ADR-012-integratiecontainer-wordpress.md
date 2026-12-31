@@ -2,7 +2,7 @@
 
 **Status:** Vastgesteld op 2026-12-28 (milestone 3, V3): het eigen image zonder applicatiecode, de **Grenzen** en de **Testopstelling**. Vastgesteld op 2026-12-30 (milestone 4, V1): **Containers en netwerken**, **Aanroepen naar de planner** en **Lezen**. Vastgesteld op 2026-12-30 na de proeven van M4-01: **Concepten** en **Concept dat blijft liggen**. Open: een bekende activiteit die buiten het venster verschuift (#181)
 **Datum:** 2026-12-23
-**Versie:** v1.6.6
+**Versie:** v1.6.7
 **Bron:** afgeleid van botenloodsbeheer ADR-012 v1.14.0; besluiten van de stakeholder van 2026-12-23 en 2026-12-30 (`werk/backlog/milestone-4-wordpress.md` §7, V1 tot en met V10; #164 en #165); proeven van M4-01 (`werk/review/2026-12-30-leon-m4-01-proeven.md`); lessen uit het prototype
 
 ## Context
@@ -75,7 +75,8 @@ De container vraagt de opdrachten elke minuut op, na het leesverzoek, en alleen 
 | Stap 2, 2xx zonder bruikbaar id, of een antwoord boven 20 MB | `onzeker`, `site_onleesbaar` |
 | Stap 2, 401 of 403 | `mislukt`, `site_geweigerd` |
 | Stap 2, een andere 4xx dan 408 en 429, of een 3xx (niet gevolgd) | `mislukt`, `site_onleesbaar` |
-| Stap 2, 408, 429, 5xx, time-out of verbroken verbinding | Niets melden; de opdracht blijft open |
+| Stap 2, 408, 429, 5xx, time-out of verbroken verbinding, en het is de eerste of de tweede `POST` van de opdracht | Niets melden; de opdracht blijft open |
+| Stap 2, dezelfde fouten bij de derde `POST` van de opdracht; of stap 1 vindt niets terwijl er al drie `POST`'s waren en de opdracht nog open staat | `onzeker`, `site_onleesbaar`; geen `POST` meer (besluit van de stakeholder, #206) |
 | Het resultaat geeft geen 200 | Status loggen; de ronde stopt |
 
 Na elk antwoord dat geen `gelukt` is, stopt de ronde (stap 4). Een antwoord op `GET /site/concepten` dat geen 200 is, logt de status en geeft geen ronde. Het niveau komt als kano-tekens met een spatie ertussen en één spatie vóór de titel (`🛶 🛶 Titel`), zoals dajaks.nl ze toont; het lezen accepteert beide vormen. Het wachtwoordbestand is één regel gewone ASCII-tekens: een bestand met twee regels of een ander teken slaat de ronde over met een melding. Een `WP_GEBRUIKER` met een dubbele punt of stuurteken stopt de container bij het starten. Het wachtwoord en de koppen met de inlog komen nooit in een log, in een melding of in `taakrun`.
@@ -120,8 +121,8 @@ De reden staat in de meting van M4-02 (#180): met een titel van 100, een beschri
 **Concepten.** Een beheerder kiest op de pagina **Klaar voor de site** activiteiten met status klaar. Per activiteit ontstaat één opdracht, bij een cursus of training één per les, elk met een kenmerk van 16 hexadecimale tekens uit `secrets`; de status wordt concept (ADR-016). Een tweede opdracht voor dezelfde activiteit of les bestaat niet. Elke opdracht bewaart start en eind van haar les en het `wp_id` uit het resultaat; zo herkent het lezen de vier lessen als één cursus, en het werkt daar de tijden van de les bij. Voor elke open opdracht doet de container:
 
 1. Zoeken naar een concept met slug `planner-<kenmerk>` van het eigen account, met `GET /wp-json/wp/v2/tribe_events?slug=planner-<kenmerk>&status=any&context=edit`. Gevonden: `gelukt` met dat `wp_id`. Het slugfilter van The Events Calendar (`/tribe/events/v1/events?slug=`) negeert de parameter; daarom het kernendpoint van WordPress (P3).
-2. Anders `POST` naar `/wp-json/tribe/events/v1/events` met `status: draft`, de slug, titel en omschrijving HTML-gecodeerd, het niveau als kano-tekens en de keuzes als gehele getallen (`wp_id`). Een keuze als tekst maakt in The Events Calendar een nieuwe tag aan (M4-01).
-3. Antwoord met id: `gelukt`. Een 4xx: `mislukt`, er is niets gemaakt; 408 en 429 zijn tijdelijk en gelden als een 5xx. Een time-out, verbroken verbinding, 408, 429 of 5xx: niets melden; de opdracht blijft open en de volgende ronde begint weer bij stap 1.
+2. Anders `POST` naar `/wp-json/tribe/events/v1/events` met `status: draft`, de slug, titel en omschrijving HTML-gecodeerd, ook `[` (als `&#91;`, zodat WordPress een shortcode niet uitvoert; het lezen decodeert met `html.unescape` en geeft dezelfde tekst terug, #207), het niveau als kano-tekens en de keuzes als gehele getallen (`wp_id`). Een keuze als tekst maakt in The Events Calendar een nieuwe tag aan (M4-01).
+3. Antwoord met id: `gelukt`. Een 4xx: `mislukt`, er is niets gemaakt; 408 en 429 zijn tijdelijk en gelden als een 5xx. Een time-out, verbroken verbinding, 408, 429 of 5xx: niets melden; de opdracht blijft open en de volgende ronde begint weer bij stap 1. De container stuurt per opdracht hooguit 3 `POST`'s, wat de site ook antwoordt: de teller loopt vlak vóór elke `POST`. Is de grens bereikt en is de opdracht nog open (geen definitief antwoord), dan meldt hij `onzeker` met `site_onleesbaar` en stuurt hij geen `POST` meer, zodat er hooguit drie concepten ontstaan en de wachtrij vrijkomt (besluit van de stakeholder, 2026-12-31, #206; F3 geldt voor de eerste twee `POST`'s). Een ronde waarin stap 1 faalt stuurt geen `POST` en telt niet mee. De teller gaat weg als de planner het resultaat met 200 aannam (een heropende opdracht begint dan bij nul) en als de opdracht niet meer in de lijst van `GET /site/concepten` staat. Neemt de planner de melding niet aan, dan blijft de teller staan en volgt geen vierde `POST`. De teller staat in het geheugen van de container en begint na een herstart opnieuw.
 4. Na de eerste fout stopt de ronde.
 
 Het account Medewerker kan niet publiceren. Vraagt het toch `publish`, dan weigert WordPress niet maar geeft het 201 met status `pending` (P1). De container vraagt altijd `draft` en rekent een antwoord met id als `gelukt`, welke status er ook in staat. Bij `pending` laat WordPress de slug leeg, zodat stap 1 zo'n concept niet vindt; met `draft` speelt dat niet (P2). WordPress maakt de slug van een concept niet uniek; stap 1 en één opdracht per kenmerk voorkomen een tweede concept.
@@ -145,7 +146,7 @@ Een mislukte of onzekere opdracht zet een beheerder op **Klaar voor de site** op
 | P3 | Het account vindt zijn eigen concept op slug | Na een onbekende uitkomst meldt de container `onzeker` en kijkt een beheerder in WordPress |
 | P4 | Na publiceren door een redacteur vindt het lezen het evenement met hetzelfde `wp_id` | Koppelen op slug |
 
-M4-01 (#159) draaide de vier proeven op 2026-12-30 op WordPress 6.9.4 en The Events Calendar 6.18.7.1: alle vier geslaagd, P3 via het kernendpoint van WordPress. Het gedrag op dajaks.nl is nog niet getoetst; dat gebeurt bij het proefconcept.
+M4-01 (#159) draaide de vier proeven op 2026-12-30 op WordPress 6.9.4 en The Events Calendar 6.18.7.1: alle vier geslaagd, P3 via het kernendpoint van WordPress. Het gedrag op dajaks.nl is nog niet getoetst; dat gebeurt bij het proefconcept. Dat toetst ook stap 1: na het proefconcept volgt één eenmalige container, alleen `GET`, die zoekt op het kenmerk van de proef. Verwacht: `gelukt` met hetzelfde `wp_id` en geen tweede concept in WordPress (#206). Zonder die toets weet niemand of stap 1 op dajaks.nl een bestaand concept vindt, en dan steunt "geen dubbel concept" op een aanname.
 
 Faalt een proef, dan wijzigt alleen het deel Concepten (V1). Daarna volgt alleen lezen op dajaks.nl, dan één proefconcept dat na de proef met de hand wordt verwijderd, en pas dan `CONCEPTEN_INGESCHAKELD=aan`. Alles zit in één release: die gaat live met `WP_GEBRUIKER` leeg en de knop uit, en proefconcept en knop volgen via de configuratie (V9). Vóór het proefconcept maakt de stakeholder via het sitebeheer een back-up en het account Medewerker, en na de proef verwijdert hij het proefconcept (V8).
 
@@ -165,7 +166,8 @@ Faalt een proef, dan wijzigt alleen het deel Concepten (V1). Daarna volgt alleen
 - Een concept dat een redacteur weggooit, blijft in de planner op concept staan tot een beheerder het terugzet.
 - Een activiteit met status concept of op de site is in de planner alleen te lezen.
 - De rol `planner_web` maakt opdrachten en wijzigt van een opdracht alleen uitkomst en reden (opnieuw openen); `wp_id` en kenmerk wijzigt ze niet. De rol `planner_api` leest en schrijft activiteiten, keuzelijsten en opdrachten (maar maakt geen opdracht en wijzigt geen kenmerk), leest en verwijdert `leesverzoek`, voegt rijen toe aan `taakrun` en `logregel`, en werkt van een token alleen `laatst_gebruikt_op` bij. Op accounts heeft ze niets.
-- Na een verbroken verbinding vindt stap 1 het concept terug (P3, lokaal). Andere plugins of rollen op dajaks.nl kunnen dat anders maken; het proefconcept toetst het.
+- Na een verbroken verbinding vindt stap 1 het concept terug (P3, lokaal). Andere plugins of rollen op dajaks.nl kunnen dat anders maken; het proefconcept toetst het (stap 1 apart, #206).
+- Vindt stap 1 een bestaand concept niet, dan stuurt de container hooguit drie `POST`'s per opdracht voordat hij `onzeker` meldt, wat de site ook antwoordt. Na een herstart van de container begint de teller opnieuw, dus er kunnen er dan meer zijn; een beheerder kijkt bij `onzeker` in WordPress.
 - Een lezing met meer dan 2000 activiteiten in het venster of een body boven 2 MiB mislukt met `site_onleesbaar`. Groeit de vereniging zo ver, dan is een kleiner venster of lezen in delen nodig.
 - Een cursus kan deels op de site staan en blijft dan concept. Het dashboard toont per cursus hoeveel lessen een `wp_id` hebben.
 - Krijgt een geplande tocht op de site alleen `clubtochten`, dan verdwijnt hij uit kalender en dashboard.
@@ -195,3 +197,4 @@ Faalt een proef, dan wijzigt alleen het deel Concepten (V1). Daarna volgt alleen
 | v1.6.4 | 2026-12-31 | Uit de bouw van M4-06 (#164): een dubbel `wp_id` sluit de opdracht als `onzeker` in plaats van 422, met het slot van de lezing (AEG-01); `id` boven 2^31-1 geeft 404; terugzetten en opnieuw openen begrensd; geen terug naar idee met een opdracht; rechten van `planner_web` op opdrachten (regie, binnen de besluiten van 2026-12-30) |
 | v1.6.5 | 2026-12-31 | Besluit F3 van de stakeholder (#165): een 408 of 429 bij het maken van een concept is tijdelijk; de container meldt niets en de volgende ronde zoekt eerst op slug |
 | v1.6.6 | 2026-12-31 | Uit de bouw van M4-08 (#166, migratie 0021): `opdracht.geopend_op` en `activiteit.concept_sinds` voor de waarschuwingen van de statuspagina (ADR-010) |
+| v1.6.7 | 2026-12-31 | Besluit van de stakeholder (#206): een grens van 3 pogingen per opdracht (`onzeker`, `site_onleesbaar`); het proefconcept toetst stap 1 op dajaks.nl; `[` wordt `&#91;` in titel en omschrijving (#207) |

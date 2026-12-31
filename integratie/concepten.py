@@ -6,6 +6,10 @@
 - `("gelukt", wp_id)`, `("mislukt", reden)` of `("onzeker", reden)`;
 - `None`: niets melden, de opdracht blijft open en de ronde stopt.
 
+Een opdracht krijgt hooguit `MAX_POGINGEN` `POST`'s, wat de site ook antwoordt: de teller loopt vlak vóór elke `POST`.
+Is de grens bereikt en is de opdracht nog open (geen definitief antwoord), dan wordt het `("onzeker", "site_onleesbaar")` en volgt
+geen `POST` meer. De teller gaat weg als de planner het resultaat met 200 aannam of de opdracht niet meer open staat.
+
 Dit is de enige code van de container die in WordPress schrijft: één `POST` naar `SCHRIJF_PAD`. `tests/test_integratie_concepten.py`
 bewaakt dat. Niets uit een antwoord van WordPress gaat in een log; de aanroeper logt alleen het `id` van de opdracht.
 """
@@ -27,6 +31,10 @@ SCHRIJF_PAD = "/wp-json/tribe/events/v1/events"
 ZOEK_PAD = "/wp-json/wp/v2/tribe_events"  # het slugfilter van The Events Calendar doet niets (P3)
 KENMERK = re.compile(r"[0-9a-f]{16}")
 TIJD = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}", re.ASCII)
+MAX_POGINGEN = 3  # `POST`'s per opdracht, daarna `onzeker` (besluit #206)
+# shortcut: de teller staat in het geheugen en begint na een herstart opnieuw (hooguit 3 extra concepten); opwaarderen
+# naar de planner als dat vaker gebeurt dan een enkele keer.
+POGINGEN = {}  # id van de opdracht -> aantal `POST`'s; `maak_concepten` haalt ids weg na een 200-melding of als ze niet meer open staan
 ONBEKEND = object()  # stap 1 gaf geen bruikbaar antwoord: niets melden
 
 
@@ -108,14 +116,19 @@ def controleer(opdracht):
         raise ValueError from None
 
 
+def _codeer(tekst):
+    """HTML-gecodeerd; `[` ook, anders voert WordPress een shortcode uit (#207). `html.unescape` geeft de tekst terug."""
+    return html.escape(tekst, quote=False).replace("[", "&#91;")
+
+
 def _body(opdracht):
     """De body voor het nieuwe concept: titel en omschrijving HTML-gecodeerd, keuzes als gehele getallen (M4-01, P1)."""
-    titel = html.escape(opdracht["titel"], quote=False)
+    titel = _codeer(opdracht["titel"])
     if opdracht["niveau"]:
         titel = " ".join([KANO] * opdracht["niveau"]) + " " + titel
     body = {
         "title": titel,
-        "description": html.escape(opdracht["beschrijving"], quote=False),
+        "description": _codeer(opdracht["beschrijving"]),
         "status": "draft",
         "slug": f"planner-{opdracht['kenmerk']}",
         "start_date": opdracht["start"].replace("T", " ") + ":00",
@@ -163,6 +176,11 @@ def _zoek(url, koppen, kenmerk):
         return ONBEKEND
 
 
+def _nog_open(opdracht):
+    """De opdracht heeft na een `POST` geen definitief antwoord: `onzeker` bij de grens, anders `None` (volgende ronde)."""
+    return ("onzeker", "site_onleesbaar") if POGINGEN[opdracht["id"]] >= MAX_POGINGEN else None
+
+
 def verwerk(url, autorisatie, opdracht):
     """Stap 1 en 2 voor één geldige opdracht (uit `controleer`); zie de module voor wat het teruggeeft."""
     koppen = {"Authorization": autorisatie}
@@ -171,6 +189,11 @@ def verwerk(url, autorisatie, opdracht):
         return None
     if gevonden:
         return gevonden
+    if POGINGEN.get(opdracht["id"], 0) >= MAX_POGINGEN:  # de grens is bereikt: geen nieuwe `POST`
+        return "onzeker", "site_onleesbaar"
+    POGINGEN[opdracht["id"]] = (
+        POGINGEN.get(opdracht["id"], 0) + 1
+    )  # vlak vóór de aanroep, ook bij een fout
     try:
         status, data = vraag(
             f"{url}{SCHRIJF_PAD}",
@@ -181,14 +204,14 @@ def verwerk(url, autorisatie, opdracht):
     except TeGroot:
         return "onzeker", "site_onleesbaar"
     except Onbereikbaar:
-        return None
+        return _nog_open(opdracht)
     if 200 <= status < 300:
         wp_id = _id(data)
         return ("gelukt", wp_id) if wp_id else ("onzeker", "site_onleesbaar")
     if status in (401, 403):
         return "mislukt", "site_geweigerd"
     if status in (408, 429):  # tijdelijk: de volgende ronde zoekt eerst op slug (besluit F3)
-        return None
+        return _nog_open(opdracht)
     if 300 <= status < 500:
         return "mislukt", "site_onleesbaar"
-    return None
+    return _nog_open(opdracht)
