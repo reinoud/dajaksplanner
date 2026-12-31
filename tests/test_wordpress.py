@@ -802,10 +802,10 @@ def test_de_instellingen_van_wordpress_lezen_direct_en_hebben_het_standaardinter
 
 
 @pytest.mark.parametrize("gebruiker", [None, "", "planner-test"])
-def test_het_wachtwoordbestand_wordt_in_m4_03_nooit_geopend(
+def test_het_lezen_opent_het_wachtwoordbestand_nooit(
     nep, tokenbestand, tmp_path, monkeypatch, gebruiker
 ):
-    """Zonder `WP_GEBRUIKER` leest de container alleen; ook met een gebruiker volgen de concepten pas met M4-07."""
+    """Het lezen gebruikt geen inlog, ook niet met een gebruiker; alleen de ronde voor de concepten opent het bestand (M4-07)."""
     wachtwoord = tmp_path / "wp_app_wachtwoord"
     wachtwoord.write_text("nepwachtwoord-niet-tonen\n")
     geopend = []

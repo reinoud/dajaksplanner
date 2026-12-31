@@ -2,7 +2,7 @@
 
 **Status:** Vastgesteld, 2026-12-23
 **Datum:** 2026-12-23
-**Versie:** v1.10.0
+**Versie:** v1.11.0
 **Bron:** afgeleid van botenloodsbeheer ADR-009 v1.6.0; besluiten van de stakeholder van 2026-12-23
 
 ## Context
@@ -37,7 +37,8 @@ De planner draait als één installatie op de server, naast andere diensten acht
 | `BRON`, `BRON_URL` | integratiecontainers | geen | `wordpress` met `https://dajaks.nl`, `rijksoverheid` met `https://opendata.rijksoverheid.nl`, `uitdordrecht` met `https://uitdordrecht.com` (ADR-017) |
 | `BRON_CATEGORIEEN` | integratie-uitdordrecht | `festival,braderie-en-jaarmarkt,dorpsfeest` | Slugs van de categorieën die gelezen worden, gescheiden door komma's |
 | `BRON_TITELS` | integratie-uitdordrecht | `Big Rivers Festival` | Titels van evenementen die ook gelezen worden, gescheiden door puntkomma's, elk hooguit 100 tekens en zonder stuurtekens (anders stopt de container); leeg betekent niet zoeken |
-| `WP_GEBRUIKER`, `WP_APP_WACHTWOORD_FILE` | integratie-wordpress | leeg, `/run/secrets/wp_app_wachtwoord` | Account voor concepten; leeg betekent alleen lezen |
+| `WP_GEBRUIKER`, `WP_APP_WACHTWOORD_FILE` | integratie-wordpress | leeg, `/run/secrets/wp_app_wachtwoord` | Account voor concepten; leeg betekent alleen lezen. Zonder dubbele punt en zonder stuurtekens, anders stopt de container. De compose neemt `WP_GEBRUIKER` uit `.env`; het wachtwoordbestand is een niet-leeg bestand van één regel, dat de container elke ronde opnieuw leest (M4-07) |
+| `WP_WACHTWOORD_BESTAND` | compose (`docker-compose.yml`, `compose.dev.yml`) | `./docker/geen-wachtwoord` | Het bestand op de host dat als secret `wp_app_wachtwoord` in de container komt, bijvoorbeeld `./secrets/wp_app_wachtwoord`. De standaard is een leeg bestand in de repository: de container maakt dan geen concepten en de compose start ook zonder `secrets/wp_app_wachtwoord` (M4-07) |
 | `API_URL`, `API_TOKEN_FILE` | integratiecontainers | `http://traefik:8081/api/v1`, `/run/secrets/api_token` | Aanroepen naar `api` |
 | `LEES_INTERVAL` | integratiecontainers | 60 minuten; 1440 in de compose voor rijksoverheid; 10080 voor uitdordrecht, ook als minimum | Hoe vaak de container leest |
 
@@ -74,3 +75,4 @@ Vaste waarden in code, niet instelbaar: bewaartermijn 5 jaar, maximale tokenduur
 | v1.8.0 | 2026-12-28 | `API_PROXY_GEHEIM` en `DB_API_WACHTWOORD` staan in code, `.env.example`, `compose.dev.yml` en `docker-compose.yml`; `DIENST=api` is geldig; `PROXY_HOPS` geldt voor `web` en `api`; `API_PROXY_GEHEIM` wordt ook uit `<NAAM>_FILE` gelezen (M3-02, #90) |
 | v1.9.0 | 2026-12-30 | `CONCEPTEN_INGESCHAKELD`: het proefconcept via de CLI werkt met de knop uit, en proefconcept en knop volgen na de release via de configuratie (besluiten stakeholder 2026-12-30, V6 en V9) |
 | v1.10.0 | 2026-12-30 | `BRON_TITELS` voor `integratie-uitdordrecht`: titels gescheiden door puntkomma's, standaard `Big Rivers Festival`, leeg is niet zoeken, hooguit 100 tekens, stop bij stuurtekens (#175, besluit stakeholder 2026-12-30) |
+| v1.11.0 | 2026-12-31 | `WP_GEBRUIKER` komt uit `.env`; `WP_WACHTWOORD_BESTAND` kiest het bestand voor het secret `wp_app_wachtwoord`, standaard een leeg bestand; `WP_GEBRUIKER` zonder dubbele punt of stuurteken (M4-07, #165) |

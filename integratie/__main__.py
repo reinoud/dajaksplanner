@@ -1,5 +1,6 @@
 """Start de integratiecontainer: `python -m integratie`. Zie `integratie/__init__.py` en ADR-017."""
 
+import base64
 import json
 import logging
 import os
@@ -11,7 +12,7 @@ import unicodedata
 from datetime import datetime
 from types import SimpleNamespace
 
-from integratie import rijksoverheid, uitdordrecht, wordpress
+from integratie import concepten, rijksoverheid, uitdordrecht, wordpress
 from integratie.rijksoverheid import AMSTERDAM, Mislukt
 from integratie.verkeer import vraag
 
@@ -33,6 +34,9 @@ def instellingen(omgeving):
         raise SystemExit("BRON en BRON_URL ontbreken, of LEES_INTERVAL is geen getal") from None
     if bron not in BRONNEN or interval < 1:
         raise SystemExit("BRON is onbekend of LEES_INTERVAL is kleiner dan 1")
+    gebruiker = omgeving.get("WP_GEBRUIKER", "")
+    if ":" in gebruiker or not gebruiker.isprintable():  # een dubbele punt breekt de inlogkop
+        raise SystemExit("WP_GEBRUIKER bevat een dubbele punt of een stuurteken")
     opties = {}
     if bron == "uitdordrecht":
         categorieen = omgeving.get("BRON_CATEGORIEEN", uitdordrecht.CATEGORIEEN).split(",")
@@ -62,6 +66,10 @@ def instellingen(omgeving):
         opties=opties,
         api_url=omgeving.get("API_URL", "http://traefik:8081/api/v1").rstrip("/"),
         tokenbestand=omgeving.get("API_TOKEN_FILE", "/run/secrets/api_token"),
+        wp_gebruiker=gebruiker,
+        wp_wachtwoordbestand=omgeving.get(
+            "WP_APP_WACHTWOORD_FILE", "/run/secrets/wp_app_wachtwoord"
+        ),
     )
 
 
@@ -152,11 +160,61 @@ def leesverzoek(config):
     return json.loads(data)["aangevraagd"] is True
 
 
+def maak_concepten(config):
+    """Eén ronde voor de concepten (ADR-012, Concepten); zonder `WP_GEBRUIKER` of zonder wachtwoord gebeurt er niets.
+
+    De ronde stopt bij de eerste opdracht die niet `gelukt` wordt, bij een ongeldige opdracht en bij een antwoord van de
+    planner dat geen 200 is. Een fout stopt alleen de ronde en logt het type; nooit het wachtwoord of de inlogkop.
+    """
+    if not config.wp_gebruiker:
+        return
+    try:
+        with open(config.wp_wachtwoordbestand, encoding="utf-8") as bestand:
+            wachtwoord = bestand.read().strip()  # elke ronde opnieuw
+        if not wachtwoord:
+            return
+        if not (wachtwoord.isascii() and wachtwoord.isprintable()):  # ook een tweede regel
+            logger.warning("Het wachtwoordbestand is onbruikbaar: het hoort één regel te zijn")
+            return
+        status, data = roep_api_met_antwoord(config, "GET", "/site/concepten")
+        if status != 200:
+            meld_antwoord("Concepten", "GET /site/concepten", status)
+            return
+        opdrachten = json.loads(data)
+        if type(opdrachten) is not list or len(opdrachten) > concepten.MAX_OPDRACHTEN:
+            logger.error("De lijst met concepten is onbruikbaar (%s)", type(opdrachten).__name__)
+            return
+        sleutel = base64.b64encode(f"{config.wp_gebruiker}:{wachtwoord}".encode()).decode()
+        for opdracht in opdrachten:
+            try:
+                opdracht = concepten.controleer(opdracht)
+            except ValueError:
+                id_ = opdracht.get("id") if isinstance(opdracht, dict) else None
+                logger.error(
+                    "Opdracht %s heeft een ongeldige vorm",
+                    id_ if type(id_) is int and 1 <= id_ <= concepten.MAX_ID else "zonder id",
+                )
+                return
+            uitkomst = concepten.verwerk(config.url, f"Basic {sleutel}", opdracht)
+            if uitkomst is None:
+                logger.warning("Opdracht %s: WordPress gaf geen bruikbaar antwoord", opdracht["id"])
+                return
+            soort, waarde = uitkomst
+            invoer = {"uitkomst": soort, "wp_id" if soort == "gelukt" else "reden": waarde}
+            status = roep_api(config, "POST", f"/site/concepten/{opdracht['id']}/resultaat", invoer)
+            meld_antwoord("Resultaat doorgegeven", f"opdracht {opdracht['id']} {soort}", status)
+            if status != 200 or soort != "gelukt":
+                return
+    except Exception as fout:  # noqa: BLE001 - ook een onleesbaar bestand of antwoord; nooit de tekst loggen
+        logger.error("De ronde voor concepten is gestopt (%s)", type(fout).__name__)
+
+
 def lees_op_verzoek(config):
-    """De lus van `BRON=wordpress`: direct lezen, daarna elke minuut het leesverzoek ophalen (ADR-012, Lezen).
+    """De lus van `BRON=wordpress`: direct lezen, daarna elke minuut het leesverzoek ophalen en de concepten doen.
 
     Er wordt gelezen bij een verzoek en als LEES_INTERVAL minuten na de vorige lezing om zijn. Een fout bij het
-    ophalen van het verzoek logt alleen het type; dan volgt de volgende minuut.
+    ophalen van het verzoek logt alleen het type; dan volgt geen lezing tot de volgende minuut. De ronde voor de
+    concepten volgt altijd na het leesverzoek (ADR-012).
     """
     lees_en_stuur(config, datetime.now(AMSTERDAM).date())
     laatste = time.monotonic()
@@ -166,10 +224,11 @@ def lees_op_verzoek(config):
             aangevraagd = leesverzoek(config)
         except Exception as fout:  # noqa: BLE001 - ook een onleesbaar antwoord of tokenbestand; nooit de tekst loggen
             logger.error("Het leesverzoek is niet opgehaald (%s)", type(fout).__name__)
-            continue
-        if aangevraagd or time.monotonic() - laatste >= config.interval * 60:
-            lees_en_stuur(config, datetime.now(AMSTERDAM).date())
-            laatste = time.monotonic()
+        else:
+            if aangevraagd or time.monotonic() - laatste >= config.interval * 60:
+                lees_en_stuur(config, datetime.now(AMSTERDAM).date())
+                laatste = time.monotonic()
+        maak_concepten(config)
 
 
 def main():

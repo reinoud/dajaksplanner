@@ -63,6 +63,19 @@ GESLAAGD of MISLUKT met de reden; de exitcode is 0 als alle vier slagen. Het rui
 met wp-cli, zodat een tweede run schoon begint. Draai het opnieuw bij een nieuwe versie van The Events Calendar
 (`TEC_VERSIE` in `compose.yml`, daarna `down -v` en `start.sh`).
 
+## De concepten van de container proberen
+
+```bash
+uv run python testopstelling/wordpress/proef_concepten.py
+```
+
+Dit draait de echte code van `integratie-wordpress` (`maak_concepten`) tegen deze WordPress met het account `planner-test`
+(M4-07, ADR-012). De planner is een nepserver in het script, want de routes van M4-06 bestaan nog niet. Het script
+meldt per proef GESLAAGD of MISLUKT en geeft exitcode 0 als alles slaagt. C1: een concept met slug, kano-tekens en
+keuzes; C2: "les 2 van 4"; C3: na een verloren antwoord vindt de volgende ronde het concept op slug en ontstaat er geen
+tweede; C4: een 4xx is `mislukt` en de ronde stopt; C5: een hele dag zonder keuzes; C6: een fout wachtwoord meldt
+niets. Het wachtwoord is een wegwerpwaarde in een tijdelijke map die verdwijnt; de concepten ruimt het script op.
+
 ## Lezen met de integratiecode
 
 Het lezen door `integratie-wordpress` (zonder planner, alleen de uitkomst):
