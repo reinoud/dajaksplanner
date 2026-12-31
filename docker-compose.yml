@@ -266,7 +266,7 @@ services:
 
   # De integratiecontainer voor dajaks.nl (ADR-012): hetzelfde image, BRON wordpress. Hij leest de evenementen en
   # keuzelijsten zonder inlog: direct na de start, daarna elke minuut het leesverzoek en na LEES_INTERVAL minuten
-  # vanzelf. WP_GEBRUIKER blijft leeg: hij leest alleen en opent geen wachtwoord (de concepten volgen met M4-07).
+  # vanzelf. Met WP_GEBRUIKER en WP_WACHTWOORD_BESTAND (een niet-leeg bestand) zet hij ook concepten klaar (M4-07); zonder een van beide leest hij alleen.
   # Het robottoken staat in secrets/api_token_wordpress (`flask token robot integratie-wordpress --recht site:importeren`);
   # leesbaar voor uid 10001. Start met `--profile integratie`; de uitrol op de server staat in documentatie/beheer/installatie.md.
   integratie-wordpress:
@@ -288,11 +288,13 @@ services:
       TZ: ${TZ:-Europe/Amsterdam}
       BRON: wordpress
       BRON_URL: https://dajaks.nl
-      WP_GEBRUIKER: ""
+      WP_GEBRUIKER: ${WP_GEBRUIKER:-}
       LEES_INTERVAL: "60"
     secrets:
       - source: api_token_wordpress
         target: api_token
+      - source: wp_app_wachtwoord
+        target: wp_app_wachtwoord
     networks: [koppeling, buiten]
     depends_on:
       api: {condition: service_healthy}
@@ -320,6 +322,9 @@ secrets:
     file: ./secrets/api_token_uitdordrecht
   api_token_wordpress:
     file: ./secrets/api_token_wordpress
+  # Zonder WP_WACHTWOORD_BESTAND een leeg bestand uit de repository: de container maakt dan geen concepten (M4-07).
+  wp_app_wachtwoord:
+    file: ${WP_WACHTWOORD_BESTAND:-./docker/geen-wachtwoord}
 
 volumes:
   dbdata:

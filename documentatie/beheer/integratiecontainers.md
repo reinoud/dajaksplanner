@@ -136,7 +136,7 @@ Voor proeven zonder Uit Dordrecht staat in `testopstelling/wordpress/` een WordP
 
 ## dajaks.nl lezen (integratie-wordpress)
 
-`integratie-wordpress` leest de gepubliceerde evenementen van dajaks.nl (The Events Calendar), zonder account en alleen lezend (ADR-012). Hij gebruikt hetzelfde image en dezelfde grenzen (geen omleidingen, 20 seconden, 20 MB, geen root, alleen-lezen) en heeft een eigen token met het recht `site:importeren`. De routes in de planner (`GET /api/v1/site/leesverzoek`, `PUT /api/v1/site/activiteiten` en `POST /api/v1/bronnen/wordpress/lezen-mislukt`) staan hieronder bij de kant van de planner. Concepten klaarzetten volgt met M4-07; tot dan doet hij niets anders dan lezen.
+`integratie-wordpress` leest de gepubliceerde evenementen van dajaks.nl (The Events Calendar), zonder account en alleen lezend (ADR-012). Hij gebruikt hetzelfde image en dezelfde grenzen (geen omleidingen, 20 seconden, 20 MB, geen root, alleen-lezen) en heeft een eigen token met het recht `site:importeren`. De routes in de planner (`GET /api/v1/site/leesverzoek`, `PUT /api/v1/site/activiteiten` en `POST /api/v1/bronnen/wordpress/lezen-mislukt`) staan hieronder bij de kant van de planner. Met een account en een wachtwoord zet hij ook concepten klaar (zie [Concepten klaarzetten](#concepten-klaarzetten-integratie-wordpress)); zonder die twee leest hij alleen.
 
 - Hij leest direct na de start. Daarna vraagt hij elke minuut `GET /api/v1/site/leesverzoek`. Een beheerder die op de pagina **Klaar voor de site** een lezing aanvraagt, zet dat verzoek klaar; de container leest dan binnen een minuut. Zonder verzoek leest hij vanzelf na `LEES_INTERVAL` minuten (standaard 60). Lukt het ophalen van het verzoek niet, dan logt hij alleen de soort fout en probeert hij het een minuut later opnieuw.
 - Hij leest `/wp-json/tribe/events/v1/events` van 1 januari van het vorige jaar tot 18 maanden vooruit, alle pagina's van 50 (hooguit 42 pagina's), en daarna de categorieën, tags, locaties en organisatoren van dezelfde API. De keuzelijsten vraagt hij met `hide_empty=0`, zodat ook een categorie zonder evenementen erin staat; een keuzelijst van meer dan 1000 items geeft `site_onleesbaar`, net als meer dan 2000 evenementen. Een evenement dat buiten het venster valt, laat hij weg, ook als de site het geeft.
@@ -157,9 +157,57 @@ Er gaat bij een storing nooit een halve lijst door. De body gaat als UTF-8 naar 
 | `BRON` | `wordpress` | |
 | `BRON_URL` | `https://dajaks.nl`; in `compose.dev.yml` `WORDPRESS_URL`, standaard de testopstelling (`http://host.docker.internal:8090`) | Het adres van de site, zonder pad |
 | `LEES_INTERVAL` | `60` | Minuten tussen twee lezingen zonder verzoek, minstens 1 |
-| `WP_GEBRUIKER` | leeg | Leeg betekent alleen lezen. De container opent `WP_APP_WACHTWOORD_FILE` in deze versie nooit |
+| `WP_GEBRUIKER` | leeg | De gebruikersnaam van het account voor de concepten, zonder dubbele punt of stuurteken (anders stopt de container bij het starten). Leeg betekent alleen lezen; de container opent dan het wachtwoordbestand niet. In de compose komt hij uit `.env` |
+| `WP_APP_WACHTWOORD_FILE` | `/run/secrets/wp_app_wachtwoord` | Het bestand met het applicatiewachtwoord. De container leest het elke ronde opnieuw; een leeg bestand betekent alleen lezen |
+| `WP_WACHTWOORD_BESTAND` | `./docker/geen-wachtwoord` | Alleen in `.env` voor de compose: het bestand op de host dat als secret `wp_app_wachtwoord` in de container komt, zoals `./secrets/wp_app_wachtwoord`. De standaard is een leeg bestand in de repository |
 
 Het token maak je zoals bij de vakanties, met `flask token robot integratie-wordpress --recht site:importeren`, in `secrets/api_token_wordpress`. Lokaal proef je het lezen tegen `testopstelling/wordpress/` (zie de README daar): de dev-stack leest die standaard (`WORDPRESS_URL` leeg). Op dajaks.nl zelf start je hem pas na akkoord van de stakeholder.
+
+## Concepten klaarzetten (integratie-wordpress)
+
+De container maakt voor elke open opdracht één concept in The Events Calendar (ADR-012, Concepten). De routes in de planner die de opdrachten geven (`GET /api/v1/site/concepten` en `POST /api/v1/site/concepten/<id>/resultaat`) volgen met M4-06; zonder die routes geeft de container een waarschuwing per minuut en maakt hij niets. Het robottoken van de container hoort naast `site:importeren` ook `concepten:verwerken` te hebben (ADR-012, Grenzen); zonder dat recht geeft de planner een 403 en logt de container elke minuut een waarschuwing.
+
+**Wanneer hij het doet.** Elke minuut, na het leesverzoek, en alleen als `WP_GEBRUIKER` gevuld is en het wachtwoordbestand tekst bevat. Zonder een van beide leest hij alleen. De server heeft het wachtwoordbestand nog niet: de compose gebruikt dan een leeg bestand uit de repository (`docker/geen-wachtwoord`), zodat de dienst start met `WP_GEBRUIKER` leeg. Het wachtwoord komt met M4-12.
+
+**Het account en het wachtwoord.** De container logt in met een eigen account in WordPress met de rol Medewerker. Dat account kan concepten maken en lezen, niet publiceren en niet de concepten van anderen zien. Maak het applicatiewachtwoord in WordPress onder het profiel van dat account (Gebruikers, Profiel, Applicatiewachtwoorden). Zet het wachtwoord op één regel in `secrets/wp_app_wachtwoord` (mode 0600, leesbaar voor uid 10001) en zet in `.env`:
+
+```
+WP_GEBRUIKER=<gebruikersnaam van het account>
+WP_WACHTWOORD_BESTAND=./secrets/wp_app_wachtwoord
+```
+
+Daarna `docker compose --profile integratie up -d integratie-wordpress`. Het bestand mag niet leeg zijn en niet uit twee regels bestaan, en het mag alleen leesbare ASCII-tekens bevatten; anders slaat de container de ronde over en logt hij `Het wachtwoordbestand is onbruikbaar`. Een nieuw wachtwoord pakt hij bij de volgende ronde op, zonder herstart. Wijzig `WP_GEBRUIKER` je, dan is `up -d` nodig.
+
+**Wat hij per opdracht doet.** Eerst zoekt hij een concept met de slug `planner-<kenmerk>` van het eigen account (`GET /wp-json/wp/v2/tribe_events?slug=...&status=any&context=edit`). Staat er een, dan meldt hij dat concept als gelukt en maakt hij niets. Staat er geen, dan doet hij één `POST` naar `/wp-json/tribe/events/v1/events` met `status: draft`, de slug, de titel en omschrijving HTML-gecodeerd, de kano-tekens van het niveau vóór de titel en de keuzes als gehele getallen. Dat is de enige schrijfaanroep naar WordPress die de container kent; een test bewaakt dat. Hij wijzigt of verwijdert daarna niets in WordPress.
+
+| Antwoord van WordPress | Wat de container meldt aan de planner |
+|------------------------|---------------------------------------|
+| Zoeken: een concept gevonden | `gelukt` met het `wp_id` van dat concept |
+| Zoeken: meer dan één concept met die slug | `onzeker`, `site_onleesbaar` |
+| Zoeken: één concept met een andere slug dan `planner-<kenmerk>` | `onzeker`, `site_onleesbaar` |
+| Zoeken: een fout, ook 401, 403, 5xx of een time-out | Niets; de ronde stopt en de volgende ronde begint opnieuw bij het zoeken |
+| Maken: 2xx met een id | `gelukt` met dat id, ook als de status van het concept niet `draft` is |
+| Maken: 2xx zonder bruikbaar id, of een antwoord boven 20 MB | `onzeker`, `site_onleesbaar` |
+| Maken: 401 of 403 | `mislukt`, `site_geweigerd` |
+| Maken: een andere 4xx, of een omleiding (die volgt hij niet) | `mislukt`, `site_onleesbaar` |
+| Maken: 5xx, time-out of verbroken verbinding | Niets; de opdracht blijft open, de volgende ronde zoekt eerst en vindt het concept als WordPress het toch maakte |
+
+Na elk resultaat dat geen `gelukt` is, stopt de ronde. Dat geldt ook als de planner het resultaat niet met 200 beantwoordt, of als een opdracht een ongeldige vorm heeft. De opdracht blijft dan open. Een beheerder zet een mislukte of onzekere opdracht op **Klaar voor de site** opnieuw open; het kenmerk blijft gelijk, dus een concept dat WordPress toch maakte, wordt gevonden en niet dubbel gemaakt.
+
+**Wat in de log staat.** Per ronde alleen wat er gebeurde, zonder titels, beschrijvingen, antwoorden van WordPress of het wachtwoord:
+
+| Logregel | Betekenis |
+|----------|-----------|
+| `Resultaat doorgegeven: opdracht 7 gelukt, status 200` | Het resultaat van opdracht 7 is bij de planner (de uitkomst en de status van de planner) |
+| `Opdracht 7: WordPress gaf geen bruikbaar antwoord` | Zoeken gaf een fout, of maken gaf een 5xx of een time-out; de opdracht blijft open |
+| `Opdracht 7 heeft een ongeldige vorm` | De planner gaf een opdracht die niet aan het contract voldoet (ADR-012); de ronde stopt. Staat er `zonder id`, dan was ook het id onbruikbaar |
+| `De lijst met concepten is onbruikbaar (dict)` | De planner gaf geen lijst, of meer dan 100 opdrachten; er volgt geen ronde |
+| `Het wachtwoordbestand is onbruikbaar: het hoort één regel te zijn` | Het bestand heeft twee regels of een teken dat geen gewoon ASCII is |
+| `De ronde voor concepten is gestopt (FileNotFoundError)` | Een fout die de container niet voorzag; alleen het soort fout staat erbij. `FileNotFoundError` betekent dat het wachtwoordbestand ontbreekt |
+
+Het wachtwoord, de inlogkop en antwoorden van WordPress staan nooit in de log, in een melding aan de planner of in `taakrun`. Een weigering van de planner (401, 403, 404, 422 of 500) logt de status, zoals bij het lezen.
+
+Lokaal proef je dit met `uv run python testopstelling/wordpress/proef_concepten.py` (zie de README daar). Op dajaks.nl zelf gebeurt er niets zonder akkoord van de stakeholder.
 
 ## De eerste lezing van Uit Dordrecht
 

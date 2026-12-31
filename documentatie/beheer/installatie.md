@@ -53,7 +53,7 @@ Neem het op in de compose van Traefik (als extern netwerk) en start die opnieuw.
 
 ## Stap 2: bestanden en instellingen
 
-Er zijn twee manieren om aan het image te komen. Op de host staan in beide gevallen `docker-compose.yml`, `docker/db-init.sh` en `.env`.
+Er zijn twee manieren om aan het image te komen. Op de host staan in beide gevallen `docker-compose.yml`, `docker/db-init.sh`, het lege bestand `docker/geen-wachtwoord` en `.env`.
 
 **Kant-en-klaar image.** Bij elke release zet GitHub Actions het image `ghcr.io/reinoud/dajaks-planner-app` in ghcr.io (alleen linux/amd64), gescand met Trivy vóór de push. Release `v1.2.3` geeft de tags `1.2.3`, `1.2` en `latest`. Haal de bestanden op bij de tag, hier `v1.2.3`:
 
@@ -65,6 +65,7 @@ curl -fsSL -o docker-compose.yml $u/docker-compose.yml
 curl -fsSL -o compose.images.yml $u/documentatie/beheer/voorbeelden/compose.images.yml
 curl -fsSL -o .env.example $u/.env.example
 curl -fsSL -o docker/db-init.sh $u/docker/db-init.sh
+touch docker/geen-wachtwoord   # leeg bestand: de standaard voor het wachtwoord van integratie-wordpress
 export COMPOSE_FILE=docker-compose.yml:compose.images.yml
 ```
 
