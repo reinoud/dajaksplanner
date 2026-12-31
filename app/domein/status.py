@@ -22,8 +22,8 @@ OP_CONCEPT = timedelta(days=30)  # ADR-010, ADR-012: Concept dat blijft liggen
 # Per bron: de taak in `taakrun`, het woord in de tekst, hoe oud de laatste geslaagde lezing mag zijn en die
 # termijn in woorden. ADR-010 noemt 3 dagen voor de vakanties; Uit Dordrecht leest eens per week (ADR-017, die
 # voorgaat), dus daar 8 dagen. De site leest elk uur (`LEES_INTERVAL` 60 in de compose-bestanden): 3 uur is 3 keer
-# dat interval. shortcut: de planner kent `LEES_INTERVAL` van de container niet; stelt een beheerder het interval
-# anders in, dan moet deze termijn mee (ADR-010).
+# dat interval. De planner kent `LEES_INTERVAL` van de container niet; de grens blijft vast, ook bij een ander
+# interval (besluit van de stakeholder, ADR-010 v1.5.1, #204).
 LEZINGEN = {
     "vakanties": ("lezen_rijksoverheid", timedelta(days=3), "3 dagen"),
     "evenementen": ("lezen_uitdordrecht", timedelta(days=8), "8 dagen"),
