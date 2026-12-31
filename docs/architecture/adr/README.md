@@ -1,6 +1,6 @@
 # Architectuurbesluiten
 
-**Versie:** v1.15.0
+**Versie:** v1.16.0
 
 De ADR's van de jaarplanner volgen de nummering van botenloodsbeheer waar het onderwerp overeenkomt. Nieuwe onderwerpen beginnen bij 016. Elke ADR noemt de versie van botenloodsbeheer waarvan hij is afgeleid.
 
@@ -49,3 +49,4 @@ De ADR's van de jaarplanner volgen de nummering van botenloodsbeheer waar het on
 | v1.13.0 | 2026-12-30 | ADR-012 v1.6.1 (hooguit 1000 categorieën of tags per activiteit, #180); ADR-016 v1.19.0 (geïmporteerd idee: soort `overig`, lege commissie, M4-05) |
 | v1.14.0 | 2026-12-31 | ADR-012 v1.6.2: contract van de concepten uitgewerkt voor M4-06 en M4-07 |
 | v1.15.0 | 2026-12-31 | ADR-012 v1.6.3: aanvullingen uit de bouw van M4-07 (slugcontrole bij stap 1, antwoorden onder "elk ander antwoord"); ADR-009 v1.11.0 (`WP_WACHTWOORD_BESTAND`) |
+| v1.16.0 | 2026-12-31 | ADR-012 v1.6.4: aanvullingen uit de bouw van M4-06 (dubbel `wp_id` als `onzeker`, grenzen van terugzetten en opnieuw openen, rechten op opdrachten) |
