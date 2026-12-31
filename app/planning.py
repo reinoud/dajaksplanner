@@ -20,7 +20,7 @@ from flask import (
 from sqlalchemy import select
 
 from app.beheer import PER_PAGINA, lees_pagina
-from app.domein import accounts, ideeen, keuzes, log, verzetten
+from app.domein import accounts, concepten, ideeen, keuzes, log, verzetten
 from app.domein import activiteiten as domein
 from app.domein import kalender as kal
 from app.domein.activiteiten import Geweigerd, Onbekend, Ongeldig
@@ -70,6 +70,8 @@ def _scherm(a, fouten=None, invoer=None, fout=None, status=200, verschuivingen=(
             soorten=SOORTEN,
             lesdatums=les,
             wijzigbaar=wijzigbaar,
+            beheerder=g.gebruiker.rol == "beheerder",
+            heeft_opdracht=a.status != "idee" and concepten.heeft_opdracht(a.id),
             niet_dit_jaar=a.niet_dit_jaar_op is not None,
             door=db.session.get(Gebruiker, a.niet_dit_jaar_door) if a.niet_dit_jaar_door else None,
             eigen=domein.is_eigen(a),
@@ -281,6 +283,22 @@ def status(activiteit_id):
         "De activiteit staat nu op klaar."
         if nieuw == "klaar"
         else "De activiteit is terug op idee."
+    )
+    return redirect(url_for("planning.activiteit", activiteit_id=activiteit_id))
+
+
+@bp.post("/activiteiten/<int:activiteit_id>/terugzetten")
+def terugzetten(activiteit_id):
+    """Zet een concept dat blijft liggen terug op klaar (alleen de beheerder, ADR-012)."""
+    try:
+        concepten.terugzetten(_actor(), activiteit_id)
+    except Onbekend:
+        abort(404)
+    except Geweigerd as fout:
+        db.session.rollback()
+        return _na_weigering(activiteit_id, fout=fout.uitleg, status=409)
+    flash(
+        "De activiteit staat weer op klaar. Kies haar op Klaar voor de site om haar opnieuw te sturen."
     )
     return redirect(url_for("planning.activiteit", activiteit_id=activiteit_id))
 

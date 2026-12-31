@@ -406,6 +406,48 @@ class Leesverzoek(db.Model):
     aangevraagd_op: Mapped[datetime] = mapped_column(Tijdstip, server_default=func.now())
 
 
+class Opdracht(db.Model):
+    """De opdracht om één activiteit, of bij een cursus of training één les, als concept in WordPress te zetten
+    (ADR-012). `les` is 0 bij een activiteit zonder lessen. De rij bewaart de datum en tijden van de les; de rest
+    van het concept komt uit `activiteit`. Open zolang `uitkomst` leeg is. Geen persoonsgegevens; web maakt de
+    rij met de kolommen van migratie 0020 (nooit met de ORM: die zet ongezette kolommen op NULL)."""
+
+    __tablename__ = "opdracht"
+    __table_args__ = (
+        UniqueConstraint("activiteit_id", "les", name="uq_opdracht_activiteit_les"),
+        CheckConstraint("les BETWEEN 0 AND 4", name="les"),
+        CheckConstraint("kenmerk ~ '^[0-9a-f]{16}$'", name="kenmerk"),
+        CheckConstraint("einddatum >= datum", name="periode"),
+        CheckConstraint("(begin IS NULL) = (eind IS NULL)", name="tijden"),
+        CheckConstraint("uitkomst IN ('gelukt', 'mislukt', 'onzeker')", name="uitkomst"),
+        CheckConstraint(
+            "reden IN ('site_onbereikbaar', 'site_geweigerd', 'site_onleesbaar')", name="reden"
+        ),
+        CheckConstraint(
+            "CASE WHEN uitkomst IN ('mislukt', 'onzeker') THEN reden IS NOT NULL "
+            "ELSE reden IS NULL END",
+            name="uitkomst_reden",
+        ),
+        CheckConstraint("uitkomst IS DISTINCT FROM 'gelukt' OR wp_id IS NOT NULL", name="gelukt"),
+        CheckConstraint("NOT gepubliceerd OR wp_id IS NOT NULL", name="gepubliceerd"),
+        CheckConstraint("wp_id >= 1", name="wp_id"),
+    )
+
+    id: Mapped[int] = mapped_column(Identity(), primary_key=True)
+    activiteit_id: Mapped[int] = mapped_column(ForeignKey("activiteit.id", ondelete="RESTRICT"))
+    les: Mapped[int] = mapped_column(SmallInteger, server_default="0")
+    kenmerk: Mapped[str] = mapped_column(String(16), unique=True)  # slug `planner-<kenmerk>`
+    datum: Mapped[date] = mapped_column(Date)
+    einddatum: Mapped[date] = mapped_column(Date)  # inclusief
+    begin: Mapped[time | None] = mapped_column(Time)  # beide leeg is een hele dag
+    eind: Mapped[time | None] = mapped_column(Time)
+    uitkomst: Mapped[str | None] = mapped_column(String(10))  # leeg is open
+    reden: Mapped[str | None] = mapped_column(String(20))
+    wp_id: Mapped[int | None] = mapped_column(BigInteger, unique=True)
+    gepubliceerd: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
+    aangemaakt_op: Mapped[datetime] = mapped_column(Tijdstip, server_default=func.now())
+
+
 class Robottoken(db.Model):
     """Een token voor een integratiecontainer (ADR-005). De waarde staat nergens: alleen de prefix en
     de SHA-256 van het hele token. Naam, rechten en whitelist veranderen niet; alleen `ingetrokken_op`

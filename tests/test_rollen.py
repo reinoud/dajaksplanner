@@ -108,6 +108,16 @@ def test_route_buiten_de_lijsten_geeft_403_voor_kijker_en_bewerker(web, maak_acc
     token_paden = {"/tokens", "/tokens/<int:token_id>/intrekken"}
     assert token_paden <= regels_per_rol["kijker"]
     assert token_paden <= regels_per_rol["bewerker"]
+    # Klaar voor de site (M4-06): alleen de beheerder, ook voor lezen en voor terugzetten op klaar.
+    concept_paden = {
+        "/klaar-voor-de-site",
+        "/klaar-voor-de-site/kiezen",
+        "/klaar-voor-de-site/opdrachten/<int:opdracht_id>/opnieuw",
+        "/klaar-voor-de-site/lezen",
+        "/activiteiten/<int:activiteit_id>/terugzetten",
+    }
+    assert concept_paden <= regels_per_rol["kijker"]
+    assert concept_paden <= regels_per_rol["bewerker"]
     for rol, client in clients.items():
         for regel in buiten_per_rol[rol]:
             for methode in sorted(regel.methods):  # ook HEAD en OPTIONS
@@ -273,3 +283,14 @@ def test_de_webapp_kent_de_api_niet_en_de_lijsten_noemen_geen_api_endpoint(web, 
     client = ingelogd(web, maak_account, klok, "Bram", "beheerder")  # zelfs de beheerder
     assert client.get("/api/v1/ik").status_code == 404
     assert web.test_client().get("/api/v1/ik").status_code == 404
+
+
+def test_een_route_met_alleen_post_geeft_een_kijker_met_get_405_en_met_post_403(
+    web, maak_account, klok
+):
+    # De rolcontrole werkt per endpoint; zonder passende methode is er geen endpoint (M4-06, #94).
+    client = ingelogd(web, maak_account, klok, "Kees", "kijker")
+    pad = "/klaar-voor-de-site/kiezen"
+
+    assert client.get(pad).status_code == 405
+    assert client.post(pad, data={"csrf_token": csrf(client, "/")}).status_code == 403

@@ -102,7 +102,7 @@ Vul de waarden in de tabel in. Wachtwoorden en sleutels bevatten alleen letters 
 | `PROXY_HOPS` | `1`: het aantal vertrouwde proxy's vóór `web` en `api`, hier alleen Traefik; bepaalt het clientadres in het log, het schema (https) en het adres dat de whitelist van een robottoken toetst; `0` vertrouwt geen kop van een proxy, waarna geen token meer binnenkomt |
 | `KOPPELNET` | Het subnet van het netwerk `koppeling` (standaard `10.207.0.0/24`, ADR-013): de standaardwhitelist van een robottoken. Een ongeldige waarde stopt `web`; `api` leest hem niet, alleen het label van zijn router. Zie [Robottokens](tokens.md) |
 | `VERSIE` | de versie van de release, bijvoorbeeld `1.2.3` |
-| `CONCEPTEN_INGESCHAKELD` | laat op `uit`; concepten naar WordPress volgen met milestone 3 |
+| `CONCEPTEN_INGESCHAKELD` | `uit` (standaard) of `aan`. Met `aan` mag een beheerder op **Klaar voor de site** opdrachten voor concepten maken; met `uit` is de knop weg en geeft de server 403. Zet het pas op `aan` als `integratie-wordpress` met een token met het recht `concepten:verwerken` draait |
 | `OPSCHOON_TIJDSTIP`, `TZ`, `LOG_NIVEAU` | dagelijkse opschoning (standaard `04:00`), tijdzone (`Europe/Amsterdam`) en logniveau (`INFO`) |
 
 Een verkeerde of ontbrekende waarde stopt het starten. Compose weigert bij een ontbrekende verplichte variabele, met de naam in de melding; `web` stopt bij een ongeldige waarde, met de naam van de variabele in `docker compose logs web`.

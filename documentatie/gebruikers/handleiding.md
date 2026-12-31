@@ -88,7 +88,11 @@ Een idee dat dit jaar niet staat en een wekelijkse tocht tellen nergens mee. Is 
 
 W2 en W3 vergelijken met alle andere activiteiten, in elke status. Een vakantie of evenement dat je hebt verwijderd, geeft geen waarschuwing. De lange weekenden rekent de planner zelf uit; een verwijderde feestdag haalt het lange weekend niet weg.
 
-**Klaar en terug.** Zet een idee op klaar met **Zet op klaar** als datum, tijd en tekst kloppen. Een activiteit die klaar is, is alleen te lezen. Kies **Terug naar idee** om haar weer te wijzigen. Elke wissel staat in het log. De status op de site krijgt een activiteit als de planner haar op dajaks.nl vindt (de planner leest de site met een integratiecontainer); de status concept volgt met het klaarzetten van concepten (M4-06). Zo'n activiteit is alleen te lezen: de site is leidend.
+**Klaar en terug.** Zet een idee op klaar met **Zet op klaar** als datum, tijd en tekst kloppen. Een activiteit die klaar is, is alleen te lezen. Kies **Terug naar idee** om haar weer te wijzigen; dat kan niet meer als er een opdracht voor de site is. Elke wissel staat in het log. De status op de site krijgt een activiteit als de planner haar op dajaks.nl vindt (de planner leest de site met een integratiecontainer); de status concept krijgt een activiteit met **Klaar voor de site** (zie hieronder). Zo'n activiteit is alleen te lezen: de site is leidend.
+
+**Klaar voor de site (beheerder).** Kies **Klaar voor de site** onder Beheer. De pagina toont de activiteiten met status klaar. Vink de activiteiten aan en kies **Zet de gekozen activiteiten klaar als concept**: de planner maakt per activiteit een opdracht (bij een cursus vier, een per les) en zet de status op concept. De container zet het concept in WordPress klaar; de stand per opdracht staat in de tabel eronder, met het kenmerk. Is een opdracht mislukt of onzeker en staat de activiteit nog op concept, kies dan **Opnieuw openen**: de container probeert het nog eens, met hetzelfde kenmerk. **Lees de site nu** vraagt de container de site direct te lezen. Staat `CONCEPTEN_INGESCHAKELD` op `uit`, dan staat bovenaan dat klaarzetten uit staat en ontbreekt de knop.
+
+**Concept terugzetten (beheerder).** Blijft een concept liggen, open dan de activiteit en kies **Zet terug op klaar**. Dat kan niet zolang er een open opdracht is: wacht tot de container klaar is. Kies daarna op **Klaar voor de site** dezelfde activiteit opnieuw: de planner opent dezelfde opdracht met hetzelfde kenmerk, zodat er geen tweede concept ontstaat. Bij een cursus gaan alleen de lessen die nog niet op de site staan opnieuw. Een activiteit met een opdracht kan niet terug naar idee; WordPress is leidend.
 
 **Verwijderen.** Een eigen activiteit met status idee verwijder je met **Verwijderen** en de knop met de naam erop. Een idee van een vaste activiteit kan niet weg: de planner stelt het elk jaar voor. Wijzig of verwijder de vaste activiteit als ze niet terugkomt. Een activiteit die klaar is, zet je eerst terug naar idee.
 
@@ -163,7 +167,7 @@ Elk account heeft één rol. De beheerder wijst de rol toe (zie Accounts beheren
 | Activiteiten plannen en wijzigen (ook de keuzes voor WordPress), een andere datum kiezen, dit jaar niet en toch plannen, vaste activiteiten aanpassen | nee | ja | ja |
 | Vakanties, evenementen en feestdagen aanpassen | nee | ja | ja |
 | Planningslog bekijken | nee | ja | ja |
-| Wekelijkse tochten instellen, concepten naar WordPress zetten | nee | nee | ja |
+| Wekelijkse tochten instellen, activiteiten klaarzetten voor de site (**Klaar voor de site**) en een concept terugzetten op klaar | nee | nee | ja |
 | Accounts, tokens, technisch log en status | nee | nee | ja |
 
 Nu werken de startpagina, de kalender, Profiel en uitloggen voor iedereen, het wijzigen van activiteiten, het planningslog, Vaste activiteiten, Vakanties, Evenementen en Feestdagen voor bewerker en beheerder, en Tochten, Accounts, Tokens, het technische log en de status voor de beheerder (`documentatie/beheer/log-en-status.md`). De lijst met mogelijkheden (**Mogelijkheden**, `/mogelijkheden`) werkt voor iedereen. Het dashboard (de startpagina) werkt voor iedereen. De andere onderdelen volgen met latere stories; een onderdeel is voor bewerkers en kijkers pas open als het bewust voor hun rol is vrijgegeven.

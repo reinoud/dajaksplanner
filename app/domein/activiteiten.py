@@ -12,7 +12,7 @@ veld in `Ongeldig`.
 import re
 from datetime import timedelta
 
-from sqlalchemy import any_, select
+from sqlalchemy import any_, exists, select
 
 from app.domein import accounts, ideeen, keuzes, log, verzetten
 from app.domein.kalender import STATUSSEN
@@ -30,7 +30,7 @@ from app.domein.vaste_activiteiten import (
 )
 from app.domein.vaste_gegevens import MAX_ID, Onbekend, Ongeldig, _datum, _json, _tijd
 from app.domein.waarschuwingen import van_plan
-from app.models import Activiteit, Logregel, db
+from app.models import Activiteit, Logregel, Opdracht, db
 from app.planregels import CURSUSTIJDEN, VARIANTEN, Plan
 
 LESSOORTEN = ideeen.LESSOORTEN
@@ -315,6 +315,14 @@ def zet_status(actor, activiteit_id, nieuw):
         raise Geweigerd(
             f"{a.naam} heeft de status {STATUSSEN[a.status].lower()}: "
             f"die kan niet naar {STATUSSEN.get(nieuw, nieuw).lower()}."
+        )
+    if nieuw == "idee" and db.session.scalar(
+        select(exists().where(Opdracht.activiteit_id == a.id))
+    ):
+        # Een concept in WordPress hoort bij haar opdracht; wijzigen zou het kenmerk en de datums laten verschillen.
+        raise Geweigerd(
+            f"Voor {a.naam} staat al een concept in WordPress of een opdracht daarvoor. "
+            "Ze blijft klaar; WordPress is leidend."
         )
     log.schrijf(
         actor,

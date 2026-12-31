@@ -9,8 +9,9 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 
 from app import api
 from app.beheer import bp as beheer_bp
-from app.cli import gebruiker, token
+from app.cli import concepten_cli, gebruiker, token
 from app.cli import planning as planning_cli
+from app.concepten import bp as concepten
 from app.config import ConfigFout, laad
 from app.gebruikers import bp as gebruikers
 from app.inloggen import bp as inloggen
@@ -66,9 +67,11 @@ def create_app():
         app.register_blueprint(vaste_activiteiten)
         app.register_blueprint(planning)
         app.register_blueprint(robottokens)
+        app.register_blueprint(concepten)
         app.cli.add_command(gebruiker)
         app.cli.add_command(token)
         app.cli.add_command(planning_cli)
+        app.cli.add_command(concepten_cli)
     elif instellingen["DIENST"] == "api":
         app.register_blueprint(health)
         api.registreer(app)

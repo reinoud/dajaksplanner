@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block titel %}Klaar voor de site · Dajaks jaarplanner{% endblock %}
+{% block inhoud %}
+<section class="dj-section">
+  <h1 class="dj-section__title">Klaar voor de site</h1>
+  {% for melding in meldingen %}
+  <div class="ds-notice ds-notice--success">
+    <span class="ds-notice__mark" aria-hidden="true">&#10003;</span>
+    <p class="ds-notice__body" role="status">{{ melding }}</p>
+  </div>
+  {% endfor %}
+  {% if fout %}
+  <div class="ds-notice ds-notice--danger">
+    <span class="ds-notice__mark" aria-hidden="true">!</span>
+    <p class="ds-notice__body" role="alert">{{ fout }}</p>
+  </div>
+  {% endif %}
+  <p>Een activiteit die klaar is, zet de planner als concept in WordPress. Publiceren doe je in WordPress zelf; de planner wijzigt of verwijdert daar niets meer.</p>
+  {% if not aan %}
+  <div class="ds-notice ds-notice--info">
+    <span class="ds-notice__mark" aria-hidden="true">i</span>
+    <p class="ds-notice__body" role="status">Concepten klaarzetten staat uit (<code>CONCEPTEN_INGESCHAKELD</code>). Je kunt wel een lezing van de site aanvragen.</p>
+  </div>
+  {% endif %}
+
+  <section class="dj-panel" aria-labelledby="klaar-kop">
+    <h2 class="dj-panel__title" id="klaar-kop">Activiteiten die klaar zijn</h2>
+    {% if klaar %}
+    <form method="post" action="{{ url_for('concepten.kiezen') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="ds-table-wrap">
+        <table class="ds-table">
+          <thead>
+            <tr>{% if aan %}<th scope="col">Kies</th>{% endif %}<th scope="col">Activiteit</th><th scope="col">Datum</th><th scope="col">Opdrachten</th></tr>
+          </thead>
+          <tbody>
+            {% for a in klaar %}
+            <tr>
+              {% if aan %}<td><input type="checkbox" id="kies-{{ a.id }}" name="activiteit" value="{{ a.id }}" aria-label="Kies {{ a.naam }}"></td>{% endif %}
+              <th scope="row"><a href="{{ url_for('planning.activiteit', activiteit_id=a.id) }}">{{ a.naam }}</a></th>
+              <td>{{ a.datum | dag }} {{ a.datum.year }}</td>
+              <td>{{ a.opdrachten }}{% if a.opnieuw %} (opnieuw sturen, zelfde kenmerk){% endif %}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% if aan %}<button type="submit" class="ds-btn ds-btn--primary">Zet de gekozen activiteiten klaar als concept</button>{% endif %}
+    </form>
+    {% else %}
+    <p>Er zijn geen activiteiten met status klaar.</p>
+    {% endif %}
+  </section>
+
+  <section class="dj-panel" aria-labelledby="opdrachten-kop">
+    <h2 class="dj-panel__title" id="opdrachten-kop">Opdrachten voor concepten</h2>
+    {% if opdrachten %}
+    <div class="ds-table-wrap">
+      <table class="ds-table">
+        <thead>
+          <tr><th scope="col">Activiteit</th><th scope="col">Les</th><th scope="col">Datum</th><th scope="col">Kenmerk</th><th scope="col">Stand</th>{% if aan %}<th scope="col">Handelingen</th>{% endif %}</tr>
+        </thead>
+        <tbody>
+          {% for o in opdrachten %}
+          <tr>
+            <th scope="row"><a href="{{ url_for('planning.activiteit', activiteit_id=o.activiteit_id) }}">{{ o.naam }}</a></th>
+            <td>{% if o.les %}{{ o.les }} van 4{% else %}Geen{% endif %}</td>
+            <td>{{ o.datum | dag }} {{ o.datum.year }}</td>
+            <td><code>{{ o.kenmerk }}</code></td>
+            <td>{{ opdracht_status(o) }}</td>
+            {% if aan %}
+            <td>
+              {% if o.uitkomst in ('mislukt', 'onzeker') %}
+              <form method="post" action="{{ url_for('concepten.opnieuw', opdracht_id=o.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="ds-btn">Opnieuw openen<span class="dj-sr-only"> {{ o.naam }}</span></button>
+              </form>
+              {% endif %}
+            </td>
+            {% endif %}
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p>Staat een concept na 30 dagen nog niet op de site? Kijk in WordPress en zet de activiteit op haar eigen pagina terug op klaar; daarna kies je haar hier opnieuw.</p>
+    {% else %}
+    <p>Er zijn geen opdrachten voor activiteiten die op concept staan.</p>
+    {% endif %}
+  </section>
+
+  <section class="dj-panel" aria-labelledby="lezen-kop">
+    <h2 class="dj-panel__title" id="lezen-kop">De site lezen</h2>
+    <p>De container leest dajaks.nl elk uur. Wil je de nieuwste stand nu, vraag dan een lezing aan; de container pakt hem binnen een minuut op.</p>
+    <form method="post" action="{{ url_for('concepten.lezen') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="ds-btn">Lees de site nu</button>
+    </form>
+  </section>
+</section>
+{% endblock %}

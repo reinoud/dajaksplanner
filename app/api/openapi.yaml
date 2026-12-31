@@ -209,6 +209,88 @@ paths:
           $ref: "#/components/responses/OngeldigeInvoer"
         "429":
           $ref: "#/components/responses/TeVaak"
+  /site/concepten:
+    get:
+      operationId: concepten
+      summary: Haalt de open opdrachten voor concepten op
+      description: >-
+        Vraagt het recht `concepten:verwerken`. Geeft de open opdrachten, oudste `id` eerst, hooguit 100 per
+        aanroep (`maxItems`, gelijk aan `MAX_OPDRACHTEN` in de container); de rest komt in een volgende ronde. Een
+        opdracht blijft open tot de container een resultaat meldt. De keuzes (categorieën, tags, locatie en
+        organisator) zijn `wp_id` uit de keuzelijst van de site; een `wp_id` dat daar niet meer in staat, laat de API
+        weg of zet op `null`. De titel is de naam van de activiteit, bij een les gevolgd door `, les <n> van 4`,
+        zonder kano-tekens. `start` en `eind` zijn lokale tijd (Europe/Amsterdam); bij een hele dag is `start` de
+        begindatum met `00:00` en `eind` de einddatum met `23:59`. De organisator staat alleen in dit antwoord;
+        de opdracht bewaart hem niet.
+      security:
+        - robottoken: []
+      responses:
+        "200":
+          description: De open opdrachten, een lege lijst als er geen zijn.
+          content:
+            application/json:
+              schema:
+                type: array
+                maxItems: 100
+                items:
+                  $ref: "#/components/schemas/Concept"
+        "401":
+          $ref: "#/components/responses/NietGeautoriseerd"
+        "403":
+          $ref: "#/components/responses/Verboden"
+        "404":
+          $ref: "#/components/responses/NietGevonden"
+        "413":
+          $ref: "#/components/responses/TeGroot"
+        "429":
+          $ref: "#/components/responses/TeVaak"
+  /site/concepten/{opdracht_id}/resultaat:
+    post:
+      operationId: conceptResultaat
+      summary: Meldt wat er met een opdracht gebeurde
+      description: >-
+        Vraagt het recht `concepten:verwerken`. `gelukt` bewaart het `wp_id` van het concept bij de opdracht;
+        `mislukt` en `onzeker` bewaren uitkomst en reden. Elk resultaat sluit de opdracht en schrijft een logregel
+        zonder titel of beschrijving. De status van de activiteit blijft concept. Een `id` dat niet bestaat, een
+        opdracht die al gesloten is of een `id` boven 2^31 - 1 geeft 404. Hoort het `wp_id` van een `gelukt` al bij
+        een andere opdracht of activiteit, dan sluit de planner de opdracht als `onzeker` met reden `site_onleesbaar`,
+        bewaart ze het `wp_id` niet en antwoordt ze toch 200.
+      security:
+        - robottoken: []
+      parameters:
+        - name: opdracht_id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: Het id van de opdracht.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ConceptResultaat"
+      responses:
+        "200":
+          description: Het resultaat is bewaard en de opdracht is gesloten.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+        "401":
+          $ref: "#/components/responses/NietGeautoriseerd"
+        "403":
+          $ref: "#/components/responses/Verboden"
+        "404":
+          $ref: "#/components/responses/NietGevonden"
+        "413":
+          $ref: "#/components/responses/TeGroot"
+        "422":
+          $ref: "#/components/responses/OngeldigeInvoer"
+        "429":
+          $ref: "#/components/responses/TeVaak"
   /bronnen/{bron}/lezen-mislukt:
     post:
       operationId: lezenMislukt
@@ -504,6 +586,82 @@ components:
           description: Rijen met herkomst `aangepast` of `verwijderd`, en rijen zonder verschil.
         ongeldig:
           type: integer
+    Concept:
+      type: object
+      additionalProperties: false
+      required: [id, kenmerk, titel, niveau, beschrijving, start, eind, hele_dag, categorieen, tags, locatie, organisator]
+      properties:
+        id:
+          type: integer
+          minimum: 1
+          description: Het id van de opdracht.
+        kenmerk:
+          type: string
+          pattern: "^[0-9a-f]{16}$"
+          description: Het vaste kenmerk; het concept in WordPress heeft de slug `planner-<kenmerk>`.
+        titel:
+          type: string
+          minLength: 1
+          maxLength: 120
+          description: Platte tekst, zonder kano-tekens; bij een les gevolgd door `, les <n> van 4`.
+        niveau:
+          type: integer
+          minimum: 0
+          maximum: 3
+        beschrijving:
+          type: string
+          maxLength: 2000
+          description: Platte tekst met regeleinden als `\n`.
+        start:
+          type: string
+          pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}$"
+          description: Lokale tijd (Europe/Amsterdam).
+        eind:
+          type: string
+          pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}$"
+          description: Lokale tijd (Europe/Amsterdam).
+        hele_dag:
+          type: boolean
+        categorieen:
+          type: array
+          maxItems: 1000
+          items:
+            $ref: "#/components/schemas/WpId"
+        tags:
+          type: array
+          maxItems: 1000
+          items:
+            $ref: "#/components/schemas/WpId"
+        locatie:
+          oneOf:
+            - $ref: "#/components/schemas/WpId"
+            - type: "null"
+        organisator:
+          oneOf:
+            - $ref: "#/components/schemas/WpId"
+            - type: "null"
+    ConceptResultaat:
+      description: Precies een van deze twee vormen; een ander veld geeft 422.
+      oneOf:
+        - type: object
+          additionalProperties: false
+          required: [uitkomst, wp_id]
+          properties:
+            uitkomst:
+              type: string
+              const: gelukt
+            wp_id:
+              $ref: "#/components/schemas/WpId"
+        - type: object
+          additionalProperties: false
+          required: [uitkomst, reden]
+          properties:
+            uitkomst:
+              type: string
+              enum: [mislukt, onzeker]
+            reden:
+              type: string
+              enum: [site_onbereikbaar, site_geweigerd, site_onleesbaar]
     LezenMislukt:
       type: object
       additionalProperties: false

@@ -89,13 +89,24 @@
       {% if a.beschrijving %}<dt>Beschrijving</dt><dd>{{ a.beschrijving }}</dd>{% endif %}
       {% for label, tekst in keuze_teksten(a) %}<dt>{{ label }}</dt><dd>{{ tekst }}</dd>{% endfor %}
     </dl>
-    {% if wijzigbaar and a.status == 'klaar' %}
+    {% if wijzigbaar and a.status == 'klaar' and not heeft_opdracht %}
     <form method="post" action="{{ url_for('planning.status', activiteit_id=a.id) }}">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <input type="hidden" name="status" value="idee">
       <button type="submit" class="ds-btn">Terug naar idee</button>
     </form>
     {% endif %}
+  </section>
+  {% endif %}
+
+  {% if beheerder and a.status == 'concept' %}
+  <section class="dj-panel" aria-labelledby="terug-kop">
+    <h2 class="dj-panel__title" id="terug-kop">Terug op klaar</h2>
+    <p>Staat het concept al een tijd in WordPress en is het niet gepubliceerd? Kijk eerst in WordPress. Zet de activiteit daarna terug op klaar en kies haar op <a href="{{ url_for('concepten.pagina') }}">Klaar voor de site</a> opnieuw. De opdracht krijgt hetzelfde kenmerk: bestaat het oude concept nog, dan komt er geen tweede.</p>
+    <form method="post" action="{{ url_for('planning.terugzetten', activiteit_id=a.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="ds-btn">Zet terug op klaar</button>
+    </form>
   </section>
   {% endif %}
 
