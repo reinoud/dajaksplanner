@@ -554,7 +554,8 @@ def test_een_planner_die_de_lijst_weigert_geeft_geen_ronde_en_logt_de_status(
         (b"5", "De lijst met concepten is onbruikbaar (int)"),
         (b"", "De ronde voor concepten is gestopt (JSONDecodeError)"),
         (NEPBRONTEKST.encode(), "De ronde voor concepten is gestopt (JSONDecodeError)"),
-        (b"[" * 100000, "De ronde voor concepten is gestopt (RecursionError)"),
+        # RecursionError of JSONDecodeError, afhankelijk van de stapel van het platform (lokaal en CI verschillen)
+        (b"[" * 100000, "De ronde voor concepten is gestopt ("),
     ],
 )
 def test_een_antwoord_dat_geen_lijst_is_geeft_geen_ronde_en_logt_alleen_het_type(
