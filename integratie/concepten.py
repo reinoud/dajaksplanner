@@ -7,8 +7,8 @@
 - `None`: niets melden, de opdracht blijft open en de ronde stopt.
 
 Een opdracht krijgt hooguit `MAX_POGINGEN` `POST`'s, wat de site ook antwoordt: de teller loopt vlak vóór elke `POST`.
-Is de grens bereikt en is de opdracht nog open (geen definitief antwoord), dan wordt het `("onzeker", "site_onleesbaar")` en volgt
-geen `POST` meer. De teller gaat weg als de planner het resultaat met 200 aannam of de opdracht niet meer open staat.
+Is de grens bereikt en vindt stap 1 niets, dan wordt het `("onzeker", "site_onleesbaar")` en volgt geen `POST` meer;
+faalt stap 1, dan wordt er niets gemeld. De teller gaat weg als de planner het resultaat met 200 aannam of de opdracht niet meer open staat.
 
 Dit is de enige code van de container die in WordPress schrijft: één `POST` naar `SCHRIJF_PAD`. `tests/test_integratie_concepten.py`
 bewaakt dat. Niets uit een antwoord van WordPress gaat in een log; de aanroeper logt alleen het `id` van de opdracht.
