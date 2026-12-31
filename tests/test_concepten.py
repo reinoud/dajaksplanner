@@ -1,1129 +1,697 @@
-"""De integratiecontainer maakt concepten in WordPress (M4-07, #165, ADR-012: Contract van de concepten, Concepten).
+"""Klaar voor de site (M4-06, #164, ADR-012): klare activiteiten kiezen, opnieuw openen, terugzetten op klaar,
+een lezing aanvragen en het proefconcept, per acceptatiecriterium.
 
-De container tegen een nep-WordPress (zoeken op slug en één `POST`) en een nepplanner met de twee aanroepen van
-M4-06 (`GET /site/concepten` en `POST /site/concepten/<id>/resultaat`); die routes bestaan nog niet op main. De proef
-tegen de lokale WordPress staat in `testopstelling/wordpress/proef_concepten.py`. Alleen verzonnen gegevens.
+De routes draaien als databaserol planner_web (`web_rol`), dus een ontbrekend recht valt hier op. Namen zijn
+verzonnen: beheerder Bram, bewerker Wies, kijker Kees. De klok staat op 2026-12-01. De cursus begint op za
+2027-02-06 (lessen op 6, 13, 20 en 27 februari); de proefles is een gewone activiteit van één dag.
 """
 
-import base64
-import builtins
-import json
-import logging
-import time
-from pathlib import Path
-from types import SimpleNamespace
-from urllib.parse import parse_qs, urlsplit
+import re
+import threading
+from datetime import date, time
 
 import pytest
-import yaml
+from sqlalchemy import create_engine, func, insert, select, text
+from sqlalchemy.exc import IntegrityError
 
-from integratie import __main__ as hoofd
-from integratie import concepten, verkeer, wordpress
-from tests import test_integratie
-from tests.test_integratie import NEPBRONTEKST, NEPGEHEIM, TOKEN
-from tests.test_wordpress import JSON, Klok, instelling
+from app.domein import activiteiten, concepten, log
+from app.domein.vaste_activiteiten import Geweigerd
+from app.models import Logregel, Opdracht, db
+from app.planregels import lessen
+from tests.hulp import post
+from tests.test_rollen import ingelogd
 
-nep, tokenbestand = test_integratie.nep, test_integratie.tokenbestand  # fixtures
-GEBRUIKER = "planner-test"
-NEPWACHTWOORD = "Nepw achtw oord niet tonen"  # zoals een applicatiewachtwoord: met spaties
-SLEUTEL = base64.b64encode(f"{GEBRUIKER}:{NEPWACHTWOORD}".encode()).decode()
-AUTORISATIE = f"Basic {SLEUTEL}"
-RESULTAAT = "/api/v1/site/concepten/{}/resultaat"
-KANO = wordpress.KANO
-
-
-def opdracht(id=7, **velden):
-    """Een opdracht zoals `GET /site/concepten` hem geeft (ADR-012, Contract van de concepten)."""
-    return {
-        "id": id,
-        "kenmerk": f"{id:016x}",
-        "titel": "Proeftocht & pauze",
-        "niveau": 2,
-        "beschrijving": "Een <b>proef</b>\nTweede regel",
-        "start": "2027-06-04T10:00",
-        "eind": "2027-06-04T12:30",
-        "hele_dag": False,
-        "categorieen": [6],
-        "tags": [7, 8],
-        "locatie": 9,
-        "organisator": 10,
-    } | velden
-
-
-def slug(id=7):
-    return f"planner-{id:016x}"
-
-
-class Site:
-    """Een nep-WordPress met de twee aanroepen van de container.
-
-    Zoeken geeft de concepten die `POST` maakte, op slug, zoals het kernendpoint van WordPress (P3). `zoek` en `maak`
-    vervangen het antwoord: een (status, body[, koppen]) of "time-out". Een concept ontstaat ook als het antwoord erop mislukt.
-    """
-
-    def __init__(self, zoek=None, maak=None):
-        self.concepten, self.zoek, self.maak, self.server, self.volgend = {}, zoek, maak, None, 40
-
-    def __call__(self, methode, pad):
-        deel = urlsplit(pad)
-        if (methode, deel.path) == ("GET", concepten.ZOEK_PAD):
-            if self.zoek:
-                return self._antwoord(self.zoek)
-            wp_id = self.concepten.get(parse_qs(deel.query)["slug"][0])
-            return (
-                200,
-                json.dumps(
-                    [{"id": wp_id, "slug": parse_qs(deel.query)["slug"][0]}] if wp_id else []
-                ).encode(),
-                JSON,
-            )
-        if (methode, deel.path) == ("POST", concepten.SCHRIJF_PAD):
-            wp_id, self.volgend = self.volgend, self.volgend + 1
-            self.concepten[json.loads(self.server.verzoeken[-1].body)["slug"]] = wp_id
-            return self._antwoord(self.maak or (201, json.dumps({"id": wp_id}).encode()))
-        return 404, b"", {}
-
-    @staticmethod
-    def _antwoord(gedrag):
-        if gedrag == "time-out":
-            time.sleep(1.5)
-            return 201, b"{}", JSON
-        status, body, *koppen = gedrag
-        return status, body, koppen[0] if koppen else JSON
-
-
-def planner_van(opdrachten, concepten_status=200, resultaat_status=200):
-    def antwoord(methode, pad):
-        if (methode, pad) == ("GET", "/api/v1/site/concepten"):
-            body = opdrachten if isinstance(opdrachten, bytes) else json.dumps(opdrachten).encode()
-            return concepten_status, body, JSON
-        if methode == "POST" and pad.startswith("/api/v1/site/concepten/"):
-            return resultaat_status, b"{}", JSON
-        return 404, b"", {}
-
-    return antwoord
+PAGINA = "/klaar-voor-de-site"
+KENMERK = re.compile(r"[0-9a-f]{16}")
+BRAM = log.Actor("account", 1, "Bram", "beheerder")
 
 
 @pytest.fixture
-def wachtwoordbestand(tmp_path):
-    bestand = tmp_path / "wp_app_wachtwoord"
-    bestand.write_text(NEPWACHTWOORD + "\n")
-    return bestand
+def bram(web_rol, maak_account, klok):
+    web_rol.config["CONCEPTEN_INGESCHAKELD"] = "aan"
+    return ingelogd(web_rol, maak_account, klok, "Bram", "beheerder")
 
 
 @pytest.fixture
-def opstelling(nep, tokenbestand, wachtwoordbestand):
-    def maak(opdrachten, site=None, concepten_status=200, resultaat_status=200, **extra):
-        site = site or Site()
-        site.server = nep(site)
-        planner = nep(planner_van(opdrachten, concepten_status, resultaat_status))
-        omgeving = {"WP_GEBRUIKER": GEBRUIKER, "WP_APP_WACHTWOORD_FILE": str(wachtwoordbestand)}
-        config = instelling(site.server.url, planner.url, tokenbestand, **(omgeving | extra))
-        return SimpleNamespace(site=site, wp=site.server, planner=planner, config=config)
+def eigenaar(gemigreerde_db):
+    """Een verbinding als eigenaar: zet gegevens klaar die een rol zelf niet mag zetten."""
+    engine = create_engine(gemigreerde_db)
 
-    return maak
+    def voer_uit(sql, **p):
+        with engine.begin() as c:
+            r = c.execute(text(sql), p)
+            return [dict(x) for x in r.mappings()] if r.returns_rows else None
 
-
-def resultaten(planner):
-    """Wat de container de planner meldde: [(id van de opdracht, invoer)]."""
-    return [
-        (int(v.pad.split("/")[-2]), json.loads(v.body))
-        for v in planner.verzoeken
-        if v.methode == "POST" and "/site/concepten/" in v.pad
-    ]
+    yield voer_uit
+    engine.dispose()
 
 
-def aan_wp(server):
-    """[(methode, pad zonder query)] van wat WordPress kreeg."""
-    return [(v.methode, urlsplit(v.pad).path) for v in server.verzoeken]
-
-
-def gelukt(id, wp_id):
-    return id, {"uitkomst": "gelukt", "wp_id": wp_id}
-
-
-def niet_gelukt(id, uitkomst, reden):
-    return id, {"uitkomst": uitkomst, "reden": reden}
-
-
-def posts(server):
-    return [v for v in server.verzoeken if v.methode == "POST"]
-
-
-ZOEKEN, MAKEN = ("GET", concepten.ZOEK_PAD), ("POST", concepten.SCHRIJF_PAD)
-
-# Criterium 1: een open opdracht wordt een concept
-
-
-def test_een_open_opdracht_wordt_een_concept_met_slug_kano_tekens_en_keuzes_als_getallen(
-    opstelling, caplog
-):
-    o = opstelling([opdracht()])
-
-    with caplog.at_level(logging.INFO, logger="integratie"):
-        hoofd.maak_concepten(o.config)
-
-    assert aan_wp(o.wp) == [ZOEKEN, MAKEN]
-    assert json.loads(posts(o.wp)[0].body) == {
-        "title": f"{KANO} {KANO} Proeftocht &amp; pauze",
-        "description": "Een &lt;b&gt;proef&lt;/b&gt;\nTweede regel",
-        "status": "draft",
-        "slug": slug(),
-        "start_date": "2027-06-04 10:00:00",
-        "end_date": "2027-06-04 12:30:00",
-        "all_day": False,
-        "categories": [6],
-        "tags": [7, 8],
-        "venue": 9,
-        "organizer": [10],
+def maak(eigenaar, naam="Proefles vlakwater", status="klaar", **kw):
+    """Een activiteit als de eigenaar; geeft haar id. Standaard één dag, van 10:00 tot 12:00."""
+    waarden = {
+        "jaar": 2027,
+        "naam": naam,
+        "commissie": "Testcommissie",
+        "soort": "overig",
+        "status": status,
+        "datum": date(2027, 3, 6),
+        "einddatum": date(2027, 3, 6),
+        "begin": time(10, 0),
+        "eind": time(12, 0),
+        **kw,
     }
-    assert resultaten(o.planner) == [gelukt(7, 40)]
-    assert "Resultaat doorgegeven: opdracht 7 gelukt, status 200" in caplog.text
+    kolommen = ", ".join(waarden)
+    return eigenaar(
+        f"INSERT INTO activiteit ({kolommen}) VALUES ({', '.join(':' + k for k in waarden)}) RETURNING id",
+        **waarden,
+    )[0]["id"]
 
 
-def test_de_aanroepen_naar_wordpress_dragen_de_inlog_en_de_planner_het_token(opstelling):
-    o = opstelling([opdracht()])
+def maak_cursus(eigenaar, naam="Kennismakingscursus", **kw):
+    return maak(
+        eigenaar,
+        naam,
+        soort="cursus_beginners",
+        variant="zaterdag",
+        datum=date(2027, 2, 6),
+        einddatum=date(2027, 2, 6),
+        begin=time(9, 0),
+        eind=time(12, 0),
+        **kw,
+    )
 
-    hoofd.maak_concepten(o.config)
 
-    assert [v.koppen["Authorization"] for v in o.wp.verzoeken] == [AUTORISATIE] * 2
-    assert posts(o.wp)[0].koppen["Content-Type"] == "application/json"
-    assert {v.koppen["Authorization"] for v in o.planner.verzoeken} == {f"Bearer {TOKEN}"}
+def opdrachten(eigenaar, activiteit_id=None):
+    zoek = "SELECT * FROM opdracht" + (" WHERE activiteit_id = :a" if activiteit_id else "")
+    return eigenaar(zoek + " ORDER BY id", a=activiteit_id)
 
 
-@pytest.mark.parametrize("niveau", [0, 1, 2, 3])
-def test_het_niveau_is_het_aantal_kano_tekens_met_spaties_ertussen_en_niets_bij_0(
-    opstelling, niveau
+def status_van(eigenaar, activiteit_id):
+    return eigenaar("SELECT status FROM activiteit WHERE id = :i", i=activiteit_id)[0]["status"]
+
+
+def regels(web, actie):
+    with web.app_context():
+        return list(db.session.scalars(select(Logregel).where(Logregel.actie == actie)))
+
+
+def kies(client, *ids):
+    return post(client, f"{PAGINA}/kiezen", {"activiteit": [str(i) for i in ids]}, PAGINA)
+
+
+# Criterium 1: een cursus en een thema-avond kiezen geeft vijf opdrachten en status concept
+
+
+def test_een_cursus_en_een_thema_avond_kiezen_geeft_vijf_opdrachten_en_status_concept(
+    bram, eigenaar, web_rol
 ):
-    o = opstelling([opdracht(niveau=niveau)])
+    cursus = maak_cursus(eigenaar)
+    avond = maak(eigenaar, "Thema-avond veiligheid", soort="thema_avond", begin=None, eind=None)
 
-    hoofd.maak_concepten(o.config)
+    antwoord = kies(bram, cursus, avond)
 
-    titel = json.loads(posts(o.wp)[0].body)["title"]
-    assert titel == " ".join([KANO] * niveau + ["Proeftocht &amp; pauze"])
-
-
-def test_een_les_houdt_haar_titel_met_les_2_van_4(opstelling):
-    o = opstelling([opdracht(titel="Proefcursus, les 2 van 4", niveau=1)])
-
-    hoofd.maak_concepten(o.config)
-
-    assert json.loads(posts(o.wp)[0].body)["title"] == f"{KANO} Proefcursus, les 2 van 4"
-
-
-def test_een_hele_dag_zonder_locatie_en_organisator_laat_die_sleutels_weg(opstelling):
-    o = opstelling(
-        [
-            opdracht(
-                hele_dag=True,
-                start="2027-06-04T00:00",
-                eind="2027-06-05T23:59",
-                categorieen=[],
-                tags=[],
-                locatie=None,
-                organisator=None,
-            )
-        ]
+    assert antwoord.status_code == 302
+    assert antwoord.headers["Location"].endswith(PAGINA)
+    rijen = opdrachten(eigenaar)
+    assert len(rijen) == 5
+    assert all(KENMERK.fullmatch(r["kenmerk"]) for r in rijen)
+    assert len({r["kenmerk"] for r in rijen}) == 5
+    assert status_van(eigenaar, cursus) == status_van(eigenaar, avond) == "concept"
+    assert all(
+        r["uitkomst"] is None and r["wp_id"] is None and not r["gepubliceerd"] for r in rijen
     )
-
-    hoofd.maak_concepten(o.config)
-
-    body = json.loads(posts(o.wp)[0].body)
-    assert (body["all_day"], body["start_date"], body["end_date"]) == (
-        True,
-        "2027-06-04 00:00:00",
-        "2027-06-05 23:59:00",
-    )
-    assert (body["categories"], body["tags"]) == ([], [])
-    assert "venue" not in body and "organizer" not in body
-
-
-def test_het_zoeken_vraagt_de_slug_van_het_eigen_account_op_elke_status(opstelling):
-    o = opstelling([opdracht()])
-
-    hoofd.maak_concepten(o.config)
-
-    zoek = urlsplit(o.wp.verzoeken[0].pad)
-    assert zoek.path == "/wp-json/wp/v2/tribe_events"
-    assert {k: v for k, v in parse_qs(zoek.query).items()} == {
-        "slug": [slug()],
-        "status": ["any"],
-        "context": ["edit"],
-        "_fields": ["id,slug"],
+    # Dezelfde lesdatums als de pagina van de activiteit, met begin en eind van de cursus.
+    assert [(r["les"], r["datum"], r["einddatum"]) for r in opdrachten(eigenaar, cursus)] == [
+        (n, d, d) for n, d in enumerate(lessen(date(2027, 2, 6), "zaterdag"), 1)
+    ]
+    assert {(r["begin"], r["eind"]) for r in opdrachten(eigenaar, cursus)} == {
+        (time(9, 0), time(12, 0))
     }
-    assert posts(o.wp)[0].pad == "/wp-json/tribe/events/v1/events"
-
-
-def test_het_zoeken_filtert_op_slug_en_elke_opdracht_krijgt_zijn_eigen_concept(opstelling):
-    site = Site()
-    site.concepten[slug(8)] = 99  # alleen opdracht 8 heeft al een concept
-    o = opstelling([opdracht(7), opdracht(8), opdracht(9)], site)
-
-    hoofd.maak_concepten(o.config)
-
-    assert [
-        parse_qs(urlsplit(v.pad).query)["slug"][0] for v in o.wp.verzoeken if v.methode == "GET"
-    ] == [
-        slug(7),
-        slug(8),
-        slug(9),
-    ]
-    assert resultaten(o.planner) == [gelukt(7, 40), gelukt(8, 99), gelukt(9, 41)]
-    assert [json.loads(v.body)["slug"] for v in posts(o.wp)] == [slug(7), slug(9)]
-
-
-def test_een_lege_lijst_doet_niets(opstelling):
-    o = opstelling([])
-
-    hoofd.maak_concepten(o.config)
-
-    assert o.wp.verzoeken == [] and resultaten(o.planner) == []
-
-
-# Criterium 3: na een time-out of 5xx na het verzenden geen tweede concept
-
-
-@pytest.mark.parametrize(
-    "gedrag", ["time-out", (500, b""), (502, b"<html>"), (503, b"{}"), (504, b'{"id": 99}')]
-)
-def test_na_een_time_out_of_5xx_vindt_de_volgende_ronde_het_concept_en_maakt_geen_tweede(
-    opstelling, monkeypatch, gedrag
-):
-    monkeypatch.setattr(verkeer, "TIMEOUT", 0.3)
-    o = opstelling([opdracht()], Site(maak=gedrag))
-
-    hoofd.maak_concepten(o.config)  # het concept ontstaat, het antwoord komt niet of is een fout
-
-    assert resultaten(o.planner) == []
-    assert o.site.concepten == {slug(): 40}
-    o.site.maak = None
-
-    hoofd.maak_concepten(o.config)
-
-    assert resultaten(o.planner) == [gelukt(7, 40)]
-    assert len(posts(o.wp)) == 1  # geen tweede concept
-
-
-def test_zo_vaak_de_ronde_ook_volgt_een_opdracht_met_een_concept_maakt_nooit_een_tweede(opstelling):
-    o = opstelling([opdracht()])
-
-    for _ in range(3):
-        hoofd.maak_concepten(o.config)
-
-    assert len(posts(o.wp)) == 1
-    assert resultaten(o.planner) == [gelukt(7, 40)] * 3
-
-
-# Stap 1: wat WordPress antwoordt op het zoeken
-
-
-def test_stap_1_met_een_lege_lijst_gaat_door_naar_stap_2(opstelling):
-    o = opstelling([opdracht()], Site(zoek=(200, b"[]")))
-
-    hoofd.maak_concepten(o.config)
-
-    assert aan_wp(o.wp) == [ZOEKEN, MAKEN] and resultaten(o.planner) == [gelukt(7, 40)]
-
-
-def test_stap_1_met_een_evenement_geeft_gelukt_met_dat_id_en_maakt_niets(opstelling):
-    o = opstelling([opdracht()], Site(zoek=(200, f'[{{"id": 1234, "slug": "{slug()}"}}]'.encode())))
-
-    hoofd.maak_concepten(o.config)
-
-    assert aan_wp(o.wp) == [ZOEKEN] and resultaten(o.planner) == [gelukt(7, 1234)]
-
-
-def test_stap_1_met_meer_dan_een_evenement_geeft_onzeker_en_de_ronde_stopt(opstelling):
-    twee = json.dumps([{"id": 5, "slug": slug(7)}, {"id": 6, "slug": slug(7)}]).encode()
-    o = opstelling([opdracht(7), opdracht(8)], Site(zoek=(200, twee)))
-
-    hoofd.maak_concepten(o.config)
-
-    assert aan_wp(o.wp) == [ZOEKEN]
-    assert resultaten(o.planner) == [niet_gelukt(7, "onzeker", "site_onleesbaar")]
-
-
-@pytest.mark.parametrize(
-    "antwoord",
-    [
-        (401, b"{}"),
-        (403, b"{}"),
-        (404, b""),
-        (429, b""),
-        (500, b""),
-        (503, b""),
-        (302, b""),
-        (200, b"geen json"),
-        (200, b""),
-        (200, b"{}"),
-        (200, b'{"id": 5}'),
-        (200, b'"tekst"'),
-        (200, b'[{"slug": "planner-0000000000000007", "id": 0}]'),
-        (200, b'[{"slug": "planner-0000000000000007", "id": "5"}]'),
-        (200, b'[{"slug": "planner-0000000000000007", "id": true}]'),
-        (200, b'[{"slug": "planner-0000000000000007", "id": 9223372036854775808}]'),
-        (200, b"[5]"),
-        (200, b"[" * 100000),  # te diep genest
-    ],
-)
-def test_elk_ander_antwoord_op_stap_1_meldt_niets_en_stopt_de_ronde(opstelling, caplog, antwoord):
-    o = opstelling([opdracht(7), opdracht(8)], Site(zoek=antwoord))
-
-    with caplog.at_level(logging.INFO, logger="integratie"):
-        hoofd.maak_concepten(o.config)
-
-    assert aan_wp(o.wp) == [ZOEKEN]  # geen POST en geen zoekvraag voor opdracht 8
-    assert resultaten(o.planner) == []
-    assert "Opdracht 7: WordPress gaf geen bruikbaar antwoord" in caplog.text
-
-
-def test_een_time_out_op_stap_1_meldt_niets_en_maakt_niets(opstelling, monkeypatch):
-    monkeypatch.setattr(verkeer, "TIMEOUT", 0.3)
-    o = opstelling([opdracht()], Site(zoek="time-out"))
-
-    hoofd.maak_concepten(o.config)
-
-    assert aan_wp(o.wp) == [ZOEKEN] and resultaten(o.planner) == []
-
-
-def test_een_wordpress_die_niet_antwoordt_op_stap_1_meldt_niets(opstelling):
-    o = opstelling([opdracht()])
-    o.wp.server.shutdown()
-    o.wp.server.server_close()
-
-    hoofd.maak_concepten(o.config)
-
-    assert resultaten(o.planner) == []
-
-
-def test_een_te_groot_antwoord_op_stap_1_meldt_niets(opstelling, monkeypatch):
-    monkeypatch.setattr(verkeer, "MAX_ANTWOORD", 2000)  # ruim genoeg voor de lijst van de planner
-    o = opstelling([opdracht()], Site(zoek=(200, b"[" + b" " * 3000 + b"]")))
-
-    hoofd.maak_concepten(o.config)
-
-    assert aan_wp(o.wp) == [ZOEKEN] and resultaten(o.planner) == []
-
-
-# Stap 2: wat WordPress antwoordt op het maken
-
-
-@pytest.mark.parametrize("status", [200, 201, 202])
-def test_stap_2_met_een_2xx_en_een_id_is_gelukt_wat_de_status_van_het_concept_ook_is(
-    opstelling, status
-):
-    o = opstelling([opdracht()], Site(maak=(status, b'{"id": 55, "status": "pending"}')))
-
-    hoofd.maak_concepten(o.config)
-
-    assert resultaten(o.planner) == [gelukt(7, 55)]
-
-
-@pytest.mark.parametrize(
-    "body",
-    [
-        b"{}",
-        b"[]",
-        b"geen json",
-        b"",
-        b'{"id": 0}',
-        b'{"id": -1}',
-        b'{"id": "55"}',
-        b'{"id": true}',
-        b'{"id": 55.0}',
-        b'{"id": 9223372036854775808}',
-        b'{"id": null}',
-        b"[55]",
-        b"[" * 100000,
-    ],
-)
-def test_stap_2_met_een_2xx_zonder_bruikbaar_id_is_onzeker_en_de_ronde_stopt(opstelling, body):
-    o = opstelling([opdracht(7), opdracht(8)], Site(maak=(201, body)))
-
-    hoofd.maak_concepten(o.config)
-
-    assert resultaten(o.planner) == [niet_gelukt(7, "onzeker", "site_onleesbaar")]
-    assert len(posts(o.wp)) == 1
-
-
-def test_het_grootste_id_dat_de_planner_bewaart_is_gelukt(opstelling):
-    o = opstelling([opdracht()], Site(maak=(201, b'{"id": 9223372036854775807}')))
-
-    hoofd.maak_concepten(o.config)
-
-    assert resultaten(o.planner) == [gelukt(7, 2**63 - 1)]
-
-
-def test_stap_2_met_een_antwoord_boven_de_grens_is_onzeker(opstelling, monkeypatch):
-    monkeypatch.setattr(verkeer, "MAX_ANTWOORD", 2000)  # ruim genoeg voor de lijst van de planner
-    o = opstelling([opdracht(7), opdracht(8)], Site(maak=(201, b'{"id": 55}' + b" " * 3000)))
-
-    hoofd.maak_concepten(o.config)
-
-    assert resultaten(o.planner) == [niet_gelukt(7, "onzeker", "site_onleesbaar")]
-
-
-@pytest.mark.parametrize(
-    ("status", "reden"),
-    [
-        (401, "site_geweigerd"),
-        (403, "site_geweigerd"),
-        (400, "site_onleesbaar"),
-        (404, "site_onleesbaar"),
-        (422, "site_onleesbaar"),
-        (429, "site_onleesbaar"),
-        (499, "site_onleesbaar"),
-        (301, "site_onleesbaar"),
-        (302, "site_onleesbaar"),
-        (307, "site_onleesbaar"),
-    ],
-)
-def test_stap_2_met_een_4xx_of_3xx_is_mislukt_en_de_ronde_stopt(opstelling, status, reden):
-    o = opstelling([opdracht(7), opdracht(8)], Site(maak=(status, b'{"id": 55}')))
-
-    hoofd.maak_concepten(o.config)
-
-    assert resultaten(o.planner) == [niet_gelukt(7, "mislukt", reden)]
-    assert aan_wp(o.wp) == [ZOEKEN, MAKEN]  # opdracht 8 komt niet aan bod
-
-
-def test_een_omleiding_op_stap_2_wordt_niet_gevolgd(nep, opstelling):
-    elders = nep(lambda methode, pad: (200, b'{"id": 77}', JSON))
-    o = opstelling([opdracht()], Site(maak=(302, b"", {"Location": elders.url + "/x"})))
-
-    hoofd.maak_concepten(o.config)
-
-    assert elders.verzoeken == []
-    assert resultaten(o.planner) == [niet_gelukt(7, "mislukt", "site_onleesbaar")]
-
-
-@pytest.mark.parametrize("status", [500, 502, 503, 599])
-def test_stap_2_met_een_5xx_meldt_niets_en_de_opdracht_blijft_open(opstelling, status):
-    o = opstelling([opdracht(7), opdracht(8)], Site(maak=(status, b'{"id": 55}')))
-
-    hoofd.maak_concepten(o.config)
-
-    assert resultaten(o.planner) == []
-    assert aan_wp(o.wp) == [ZOEKEN, MAKEN]
-
-
-def test_een_time_out_op_stap_2_meldt_niets(opstelling, monkeypatch):
-    monkeypatch.setattr(verkeer, "TIMEOUT", 0.3)
-    o = opstelling([opdracht(7), opdracht(8)], Site(maak="time-out"))
-
-    hoofd.maak_concepten(o.config)
-
-    assert resultaten(o.planner) == [] and aan_wp(o.wp) == [ZOEKEN, MAKEN]
-
-
-# Het resultaat en de ronde
-
-
-@pytest.mark.parametrize("status", [201, 400, 401, 403, 404, 422, 429, 500])
-def test_een_resultaat_dat_geen_200_krijgt_stopt_de_ronde_en_logt_de_status(
-    opstelling, caplog, status
-):
-    o = opstelling([opdracht(7), opdracht(8)], resultaat_status=status)
-
-    with caplog.at_level(logging.INFO, logger="integratie"):
-        hoofd.maak_concepten(o.config)
-
-    assert resultaten(o.planner) == [gelukt(7, 40)]  # opdracht 8 komt niet aan bod
-    assert f"opdracht 7 gelukt, status {status}" in caplog.text
-
-
-@pytest.mark.parametrize("status", [401, 403, 404, 500])
-def test_een_planner_die_de_lijst_weigert_geeft_geen_ronde_en_logt_de_status(
-    opstelling, caplog, status
-):
-    o = opstelling([opdracht()], concepten_status=status)
-
-    with caplog.at_level(logging.INFO, logger="integratie"):
-        hoofd.maak_concepten(o.config)
-
-    assert o.wp.verzoeken == []
-    assert f"GET /site/concepten, status {status}" in caplog.text
-
-
-@pytest.mark.parametrize(
-    ("antwoord", "log"),
-    [
-        (b"{}", "De lijst met concepten is onbruikbaar (dict)"),
-        (b'"tekst"', "De lijst met concepten is onbruikbaar (str)"),
-        (b"null", "De lijst met concepten is onbruikbaar (NoneType)"),
-        (b"5", "De lijst met concepten is onbruikbaar (int)"),
-        (b"", "De ronde voor concepten is gestopt (JSONDecodeError)"),
-        (NEPBRONTEKST.encode(), "De ronde voor concepten is gestopt (JSONDecodeError)"),
-        # RecursionError of JSONDecodeError, afhankelijk van de stapel van het platform (lokaal en CI verschillen)
-        (b"[" * 100000, "De ronde voor concepten is gestopt ("),
-    ],
-)
-def test_een_antwoord_dat_geen_lijst_is_geeft_geen_ronde_en_logt_alleen_het_type(
-    opstelling, caplog, antwoord, log
-):
-    o = opstelling(antwoord)
-
-    with caplog.at_level(logging.DEBUG):
-        hoofd.maak_concepten(o.config)
-
-    assert o.wp.verzoeken == [] and resultaten(o.planner) == []
-    assert log in caplog.text and NEPBRONTEKST not in caplog.text
-
-
-def test_meer_dan_het_maximum_aan_opdrachten_geeft_geen_ronde_en_precies_het_maximum_wel(
-    opstelling, caplog
-):
-    assert concepten.MAX_OPDRACHTEN == 100
-    te_veel = opstelling([opdracht(i) for i in range(1, 102)])
-    precies = opstelling([opdracht(i) for i in range(1, 101)])
-
-    with caplog.at_level(logging.INFO, logger="integratie"):
-        hoofd.maak_concepten(te_veel.config)
+    (avond_opdracht,) = opdrachten(eigenaar, avond)
+    assert (avond_opdracht["les"], avond_opdracht["begin"], avond_opdracht["eind"]) == (
+        0,
+        None,
+        None,
+    )
+    # De pagina toont de opdrachten met hun kenmerk en stand, en de melding na het kiezen.
+    html = bram.get(PAGINA).text
+    assert "2 activiteit(en) klaargezet: 5 nieuwe en 0 heropende" in html
+    assert all(r["kenmerk"] in html for r in rijen)
+    assert html.count("Open, de container pakt haar op") == 5
+    # Per activiteit één logregel, zonder titel of omschrijving.
+    gelogd = regels(web_rol, "concept.klaargezet")
+    assert sorted(r.verwijzingen for r in gelogd) == sorted(
+        [[f"activiteit:{cursus}"], [f"activiteit:{avond}"]]
+    )
+    assert {r.actor_naam for r in gelogd} == {"Bram"}
+    assert sorted(r.gegevens["opdrachten"] for r in gelogd) == [1, 4]
+    assert "Kennismakingscursus" not in str([r.gegevens for r in gelogd])
+
+
+# Criterium 2: nog eens kiezen geeft geen tweede opdracht
+
+
+def test_nog_eens_kiezen_geeft_geen_tweede_opdracht(bram, eigenaar):
+    avond = maak(eigenaar, "Thema-avond veiligheid", soort="thema_avond")
+    kies(bram, avond)
+    (eerste,) = opdrachten(eigenaar)
+
+    antwoord = kies(bram, avond)
+
+    assert antwoord.status_code == 302
+    assert opdrachten(eigenaar) == [eerste]
+    assert "Overgeslagen: 1." in bram.get(PAGINA).text
+
+
+def test_een_race_om_dezelfde_activiteit_geeft_een_opdracht(web_rol, bram, eigenaar):
+    avond = maak(eigenaar, "Thema-avond veiligheid", soort="thema_avond")
+    with web_rol.app_context():  # de eerste beheerder laadt de activiteit als klaar
+        db.session.get(concepten.Activiteit, avond)
+        with web_rol.app_context():  # de tweede kiest en commit tussen laden en schrijven
+            assert concepten.kies(BRAM, [avond])["opdrachten"] == 1
+        aantallen = concepten.kies(BRAM, [avond])  # de eerste ziet de nieuwe stand: concept
+
+    assert aantallen == {"activiteiten": 0, "opdrachten": 0, "heropend": 0, "overgeslagen": 1}
+    assert len(opdrachten(eigenaar)) == 1
+
+
+def test_zonder_race_maakt_dezelfde_aanroep_wel_een_opdracht(web_rol, eigenaar):
+    avond = maak(eigenaar, "Thema-avond veiligheid", soort="thema_avond")
+    with web_rol.app_context():
+        assert concepten.kies(BRAM, [avond])["opdrachten"] == 1  # positieve controle voor de race
+    assert len(opdrachten(eigenaar)) == 1
+
+
+def test_de_database_weigert_een_tweede_opdracht_voor_dezelfde_les(web_rol, eigenaar):
+    avond = maak(eigenaar, "Thema-avond veiligheid", soort="thema_avond")
+    rij = {
+        "activiteit_id": avond,
+        "les": 0,
+        "datum": date(2027, 3, 6),
+        "einddatum": date(2027, 3, 6),
+    }
+    with web_rol.app_context():
+        db.session.execute(insert(Opdracht).values({**rij, "kenmerk": "0123456789abcdef"}))
+        db.session.commit()
+        with pytest.raises(IntegrityError, match="uq_opdracht_activiteit_les"):
+            db.session.execute(insert(Opdracht).values({**rij, "kenmerk": "fedcba9876543210"}))
+        db.session.rollback()
+
+
+# Criterium 5: de knop uit, Wies of Kees
+
+
+def test_met_de_knop_uit_is_de_knop_weg_en_geven_kiezen_en_opnieuw_403(bram, eigenaar, web_rol):
+    web_rol.config["CONCEPTEN_INGESCHAKELD"] = "uit"
+    avond = maak(eigenaar, "Thema-avond veiligheid", soort="thema_avond")
+    gesloten = maak(eigenaar, "Gesloten", status="concept")
+    eigenaar(
+        "INSERT INTO opdracht (activiteit_id, kenmerk, datum, einddatum, uitkomst, reden) "
+        "VALUES (:a, 'aaaaaaaaaaaaaaaa', '2027-03-06', '2027-03-06', 'mislukt', 'site_geweigerd')",
+        a=gesloten,
+    )
+    (opdracht,) = opdrachten(eigenaar)
+
+    html = bram.get(PAGINA).text
+
+    assert "Concepten klaarzetten staat uit" in html
+    assert "Thema-avond veiligheid" in html  # de lijst blijft te lezen
+    assert "Zet de gekozen activiteiten klaar" not in html and "Opnieuw openen" not in html
+    assert kies(bram, avond).status_code == 403
     assert (
-        te_veel.wp.verzoeken == [] and "De lijst met concepten is onbruikbaar (list)" in caplog.text
+        post(bram, f"{PAGINA}/opdrachten/{opdracht['id']}/opnieuw", {}, PAGINA).status_code == 403
     )
-
-    hoofd.maak_concepten(precies.config)
-    assert len(resultaten(precies.planner)) == 100
-
-
-# Een ongeldige opdracht: de ronde stopt, de opdracht blijft open
+    assert opdrachten(eigenaar) == [opdracht] and status_van(eigenaar, avond) == "klaar"
+    assert bram.get(PAGINA).status_code == 200
 
 
-def zonder(veld):
-    return lambda o: {k: v for k, v in o.items() if k != veld}
+def test_met_de_knop_aan_staat_de_knop_er(bram, eigenaar):
+    maak(eigenaar, "Thema-avond veiligheid", soort="thema_avond")
+
+    html = bram.get(PAGINA).text
+
+    assert "Zet de gekozen activiteiten klaar als concept" in html
+    assert "Concepten klaarzetten staat uit" not in html
 
 
-ONGELDIG = [
-    ("id", 0),
-    ("id", -1),
-    ("id", "7"),
-    ("id", True),
-    ("id", 1.0),
-    ("id", 2**63),
-    ("kenmerk", "0123456789abcde"),
-    ("kenmerk", "0123456789abcdef0"),
-    ("kenmerk", "0123456789ABCDEF"),
-    ("kenmerk", "0123456789abcdeg"),
-    ("kenmerk", "0123456789abcde\n"),
-    ("kenmerk", 123456789012345),
-    ("kenmerk", None),
-    ("titel", ""),
-    ("titel", "x" * 121),
-    ("titel", 5),
-    ("titel", "a\x00b"),
-    ("titel", "a\nb"),
-    ("titel", "a\tb"),
-    ("titel", "a\u200db"),
-    ("beschrijving", "a\x00b"),
-    ("beschrijving", "a\tb"),
-    ("beschrijving", "a\rb"),
-    ("beschrijving", "a\x1b[0m"),
-    ("niveau", -1),
-    ("niveau", 4),
-    ("niveau", "2"),
-    ("niveau", True),
-    ("niveau", 1.0),
-    ("niveau", None),
-    ("beschrijving", "y" * 2001),
-    ("beschrijving", None),
-    ("start", "2027-06-04 10:00"),
-    ("start", "2027-6-4T10:00"),
-    ("start", "2027-06-04T10:00:00"),
-    ("start", "2027-02-30T10:00"),
-    ("start", "2027-06-04T25:00"),
-    ("start", "2027-06-04T10:00\n"),
-    ("start", "٢٠٢٧-٠٦-٠٤T١٠:٠٠"),
-    ("start", 5),
-    ("eind", None),
-    ("hele_dag", "ja"),
-    ("hele_dag", 1),
-    ("hele_dag", None),
-    ("categorieen", 6),
-    ("categorieen", None),
-    ("categorieen", list(range(1, 1002))),
-    ("categorieen", [0]),
-    ("categorieen", ["6"]),
-    ("categorieen", [True]),
-    ("categorieen", [6.0]),
-    ("categorieen", [2**63]),
-    ("tags", list(range(1, 1002))),
-    ("tags", [None]),
-    ("locatie", 0),
-    ("locatie", "9"),
-    ("locatie", True),
-    ("locatie", [9]),
-    ("organisator", 0),
-    ("organisator", [10]),
-]
+@pytest.mark.parametrize("naam,rol", [("Wies", "bewerker"), ("Kees", "kijker")])
+def test_bewerker_en_kijker_krijgen_403_op_de_pagina_en_de_routes(
+    web_rol, maak_account, klok, eigenaar, naam, rol
+):
+    web_rol.config["CONCEPTEN_INGESCHAKELD"] = "aan"
+    avond = maak(eigenaar, "Thema-avond veiligheid", soort="thema_avond")
+    concept = maak(eigenaar, "Concept", status="concept")
+    client = ingelogd(web_rol, maak_account, klok, naam, rol)
+    token = client.get("/").text.split('name="csrf_token" value="')[1].split('"')[0]
+
+    assert client.get(PAGINA).status_code == 403
+    for pad, data in (
+        (f"{PAGINA}/kiezen", {"activiteit": [str(avond)]}),
+        (f"{PAGINA}/opdrachten/1/opnieuw", {}),
+        (f"{PAGINA}/lezen", {}),
+        (f"/activiteiten/{concept}/terugzetten", {}),
+    ):
+        antwoord = client.post(pad, data={**data, "csrf_token": token})
+        assert antwoord.status_code == 403, pad
+    assert opdrachten(eigenaar) == []
+    assert status_van(eigenaar, avond) == "klaar" and status_van(eigenaar, concept) == "concept"
+    assert eigenaar("SELECT count(*) AS n FROM leesverzoek")[0]["n"] == 0
 
 
 @pytest.mark.parametrize(
-    ("veld", "waarde"), ONGELDIG, ids=[f"{v}={str(w)[:12]}" for v, w in ONGELDIG]
+    "waarden",
+    [[], ["abc"], ["0"], ["-1"], [str(2**31)], [str(2**63)], ["1", "x"], ["١٢"]],
 )
-def test_een_ongeldige_opdracht_stopt_de_ronde_en_de_opdrachten_ervoor_blijven_geldig(
-    opstelling, caplog, veld, waarde
-):
-    o = opstelling([opdracht(6), opdracht(7) | {veld: waarde}, opdracht(8)])
+def test_ongeldige_keuzes_geven_422_en_geen_500(bram, eigenaar, waarden):
+    maak(eigenaar, "Thema-avond veiligheid", soort="thema_avond")
 
-    with caplog.at_level(logging.INFO, logger="integratie"):
-        hoofd.maak_concepten(o.config)
+    antwoord = post(bram, f"{PAGINA}/kiezen", {"activiteit": waarden}, PAGINA)
 
-    assert resultaten(o.planner) == [gelukt(6, 40)]
-    assert [json.loads(v.body)["slug"] for v in posts(o.wp)] == [slug(6)]
-    verwacht = "zonder id" if veld == "id" else "7"
-    assert f"Opdracht {verwacht} heeft een ongeldige vorm" in caplog.text
-    assert "Proeftocht" not in caplog.text
+    assert antwoord.status_code == 422
+    assert "Kies minstens één activiteit" in antwoord.text
+    assert opdrachten(eigenaar) == []
 
 
-@pytest.mark.parametrize(
-    "maak",
-    [zonder(v) for v in opdracht()]
-    + [lambda o: [o], lambda o: None, lambda o: "tekst", lambda o: 7],
-)
-def test_een_opdracht_met_een_ontbrekend_veld_of_zonder_vorm_stopt_de_ronde(opstelling, maak):
-    o = opstelling([maak(opdracht(7)), opdracht(8)])
-
-    hoofd.maak_concepten(o.config)
-
-    assert o.wp.verzoeken == [] and resultaten(o.planner) == []
-
-
-def test_de_grenzen_van_het_contract_zelf_zijn_geldig(opstelling):
-    grens = opdracht(
-        2**63 - 1,
-        titel="x" * 120,
-        beschrijving="y" * 2000,
-        niveau=3,
-        categorieen=list(range(1, 1001)),
-        tags=[2**63 - 1],
-        locatie=2**63 - 1,
-    )
-    o = opstelling(
-        [
-            grens,
-            opdracht(8, niveau=0, beschrijving="", organisator=None),
-            opdracht(9) | {"onbekend": 1},
-        ]
+def test_te_veel_keuzes_in_een_keer_geeft_422(bram):
+    antwoord = post(
+        bram,
+        f"{PAGINA}/kiezen",
+        {"activiteit": [str(i) for i in range(1, concepten.MAX_KEUZE + 2)]},
+        PAGINA,
     )
 
-    hoofd.maak_concepten(o.config)
-
-    assert [r[0] for r in resultaten(o.planner)] == [
-        2**63 - 1,
-        8,
-        9,
-    ]  # ook een veld dat het contract niet kent
+    assert antwoord.status_code == 422
 
 
-def test_titel_en_beschrijving_worden_html_gecodeerd_ook_bij_een_haakje_en_een_aanhalingsteken(
-    opstelling,
-):
-    o = opstelling([opdracht(titel="<b>\"A\" & 'B'</b>", niveau=0, beschrijving="a < b & c > d")])
+def test_een_activiteit_die_niet_klaar_is_of_niet_bestaat_wordt_overgeslagen(bram, eigenaar):
+    idee = maak(eigenaar, "Nog een idee", status="idee")
 
-    hoofd.maak_concepten(o.config)
+    antwoord = kies(bram, idee, 999999)
 
-    body = json.loads(posts(o.wp)[0].body)
-    assert body["title"] == "&lt;b&gt;\"A\" &amp; 'B'&lt;/b&gt;"
-    assert body["description"] == "a &lt; b &amp; c &gt; d"
+    assert antwoord.status_code == 302
+    assert opdrachten(eigenaar) == [] and status_van(eigenaar, idee) == "idee"
+    assert "Overgeslagen: 2." in bram.get(PAGINA).text
 
 
-# Wanneer de ronde draait
+# Criterium 4: opnieuw openen en terugzetten op klaar met hetzelfde kenmerk
 
 
-def test_zonder_wp_gebruiker_gebeurt_er_niets_en_het_wachtwoordbestand_blijft_dicht(
-    opstelling, monkeypatch, wachtwoordbestand
-):
-    geopend = []
-    echte_open = builtins.open
-    monkeypatch.setattr(
-        builtins,
-        "open",
-        lambda bestand, *a, **k: (geopend.append(str(bestand)), echte_open(bestand, *a, **k))[1],
+def test_een_mislukte_opdracht_gaat_opnieuw_open_met_hetzelfde_kenmerk(bram, eigenaar, web_rol):
+    avond = maak(eigenaar, "Thema-avond veiligheid", soort="thema_avond")
+    kies(bram, avond)
+    (opdracht,) = opdrachten(eigenaar)
+    eigenaar("UPDATE opdracht SET uitkomst = 'mislukt', reden = 'site_geweigerd'")
+    html = bram.get(PAGINA).text
+    assert "Mislukt: de site weigerde de inlog of het recht" in html
+
+    antwoord = post(bram, f"{PAGINA}/opdrachten/{opdracht['id']}/opnieuw", {}, PAGINA)
+
+    assert antwoord.status_code == 302
+    (daarna,) = opdrachten(eigenaar)
+    assert (daarna["kenmerk"], daarna["uitkomst"], daarna["reden"]) == (
+        opdracht["kenmerk"],
+        None,
+        None,
     )
-    o = opstelling([opdracht()], WP_GEBRUIKER="")
-
-    hoofd.maak_concepten(o.config)
-
-    assert o.wp.verzoeken == [] and o.planner.verzoeken == []
-    assert str(wachtwoordbestand) not in geopend
-
-
-@pytest.mark.parametrize("inhoud", ["", "\n", "  \n\t\n"])
-def test_een_leeg_wachtwoordbestand_geeft_geen_ronde_en_geen_enkele_aanroep(
-    opstelling, wachtwoordbestand, caplog, inhoud
-):
-    wachtwoordbestand.write_text(inhoud)
-    o = opstelling([opdracht()])
-
-    with caplog.at_level(logging.DEBUG):
-        hoofd.maak_concepten(o.config)
-
-    assert o.wp.verzoeken == [] and o.planner.verzoeken == []
-    assert caplog.text == ""
+    assert "De opdracht staat weer open, met hetzelfde kenmerk." in bram.get(PAGINA).text
+    (regel,) = regels(web_rol, "concept.heropend")
+    assert regel.verwijzingen == [f"activiteit:{avond}", f"opdracht:{opdracht['id']}"]
+    assert regel.gegevens["uitkomst"] == {"oud": "mislukt", "nieuw": None}
+    assert "Thema-avond" not in str(regel.gegevens)
 
 
-def test_een_ontbrekend_wachtwoordbestand_stopt_alleen_de_ronde_en_logt_het_type(
-    opstelling, wachtwoordbestand, caplog
-):
-    wachtwoordbestand.unlink()
-    o = opstelling([opdracht()])
+def test_een_onzekere_opdracht_gaat_ook_opnieuw_open(bram, eigenaar):
+    avond = maak(eigenaar, "Thema-avond veiligheid", soort="thema_avond")
+    kies(bram, avond)
+    (opdracht,) = opdrachten(eigenaar)
+    eigenaar("UPDATE opdracht SET uitkomst = 'onzeker', reden = 'site_onleesbaar'")
 
-    with caplog.at_level(logging.DEBUG):
-        hoofd.maak_concepten(o.config)
-
-    assert o.wp.verzoeken == [] and o.planner.verzoeken == []
-    assert "De ronde voor concepten is gestopt (FileNotFoundError)" in caplog.text
-    assert str(wachtwoordbestand) not in caplog.text
-
-
-def test_het_wachtwoord_en_het_token_worden_elke_ronde_opnieuw_gelezen(
-    opstelling, wachtwoordbestand, tokenbestand
-):
-    o = opstelling([opdracht()])
-    hoofd.maak_concepten(o.config)
-    wachtwoordbestand.write_text("tweede wachtwoord\n")
-    tokenbestand.write_text("tweede-token\n")
-
-    hoofd.maak_concepten(o.config)
-
-    nieuw = "Basic " + base64.b64encode(f"{GEBRUIKER}:tweede wachtwoord".encode()).decode()
-    assert [v.koppen["Authorization"] for v in o.wp.verzoeken] == [AUTORISATIE, AUTORISATIE, nieuw]
-    assert [v.koppen["Authorization"] for v in o.planner.verzoeken][-2:] == [
-        "Bearer tweede-token"
-    ] * 2
-
-
-@pytest.mark.parametrize("gebruiker", ["plan:ner", "plan\nner", "planner\x00"])
-def test_een_wp_gebruiker_die_de_inlogkop_breekt_stopt_de_container_bij_het_starten(gebruiker):
-    with pytest.raises(SystemExit) as fout:
-        hoofd.instellingen(
-            {"BRON": "wordpress", "BRON_URL": "http://x.invalid", "WP_GEBRUIKER": gebruiker}
-        )
-
-    assert gebruiker not in str(fout.value)
-
-
-def test_de_instellingen_kennen_gebruiker_en_wachtwoordbestand_met_hun_standaard():
-    config = hoofd.instellingen({"BRON": "wordpress", "BRON_URL": "http://x.invalid"})
-    assert (config.wp_gebruiker, config.wp_wachtwoordbestand) == (
-        "",
-        "/run/secrets/wp_app_wachtwoord",
-    )
-    config = hoofd.instellingen(
-        {
-            "BRON": "wordpress",
-            "BRON_URL": "http://x.invalid",
-            "WP_GEBRUIKER": "a",
-            "WP_APP_WACHTWOORD_FILE": "/b",
-        }
-    )
-    assert (config.wp_gebruiker, config.wp_wachtwoordbestand) == ("a", "/b")
-
-
-# Geen wachtwoord en geen inlogkop in log, melding of resultaat
-
-
-def lekken(o, caplog):
-    """Alles wat de container naar buiten liet, behalve de aanroepen naar WordPress zelf: log, planner."""
-    planner = "\n".join(f"{v.pad} {v.body.decode()}" for v in o.planner.verzoeken)
-    return caplog.text + planner
-
-
-GEHEIMEN = [NEPWACHTWOORD, SLEUTEL, AUTORISATIE, "Basic", NEPBRONTEKST]
-
-
-@pytest.mark.parametrize(
-    "site",
-    [
-        Site(),
-        Site(zoek=(200, f"[{NEPBRONTEKST} {NEPWACHTWOORD} {AUTORISATIE}".encode())),
-        Site(zoek=(401, f"{NEPBRONTEKST} {AUTORISATIE}".encode())),
-        Site(zoek=(200, f'[{{"id": 5}}, {{"id": 6, "x": "{NEPWACHTWOORD}"}}]'.encode())),
-        Site(maak=(201, f'{{"x": "{NEPBRONTEKST} {NEPWACHTWOORD}"}}'.encode())),
-        Site(maak=(403, f"{NEPBRONTEKST} {NEPWACHTWOORD} {SLEUTEL}".encode())),
-        Site(maak=(422, f"{NEPBRONTEKST} {AUTORISATIE}".encode())),
-        Site(maak=(502, f"{NEPBRONTEKST} {NEPWACHTWOORD}".encode())),
-    ],
-    ids=[
-        "gelukt",
-        "zoek-200",
-        "zoek-401",
-        "zoek-meer",
-        "maak-zonder-id",
-        "maak-403",
-        "maak-422",
-        "maak-502",
-    ],
-)
-def test_wachtwoord_en_inlogkop_staan_nooit_in_log_melding_of_resultaat(opstelling, caplog, site):
-    o = opstelling([opdracht(7), opdracht(8)], site)
-
-    with caplog.at_level(logging.DEBUG):
-        hoofd.maak_concepten(o.config)
-
-    assert aan_wp(o.wp)  # de ronde draaide
-    assert any(
-        v.koppen["Authorization"] == AUTORISATIE for v in o.wp.verzoeken
-    )  # positieve controle
-    for geheim in GEHEIMEN:
-        assert geheim not in lekken(o, caplog)
-    for _, invoer in resultaten(o.planner):
-        assert set(invoer) in ({"uitkomst", "wp_id"}, {"uitkomst", "reden"})
-
-
-@pytest.mark.parametrize(
-    "inhoud", [f"{NEPWACHTWOORD}\n{NEPGEHEIM}\n", NEPWACHTWOORD + "\u00e9", "\x00" + NEPWACHTWOORD]
-)
-def test_een_wachtwoordbestand_met_twee_regels_of_een_stuurteken_geeft_geen_ronde_en_geen_geheim_in_het_log(
-    opstelling, wachtwoordbestand, caplog, inhoud
-):
-    wachtwoordbestand.write_text(inhoud, encoding="utf-8")
-    o = opstelling([opdracht()])
-
-    with caplog.at_level(logging.DEBUG):
-        hoofd.maak_concepten(o.config)
-
-    assert o.wp.verzoeken == [] and o.planner.verzoeken == []
-    assert "Het wachtwoordbestand is onbruikbaar" in caplog.text
-    for geheim in (NEPWACHTWOORD, NEPGEHEIM):
-        assert geheim not in caplog.text
-
-
-def test_een_wachtwoordbestand_dat_geen_utf8_is_logt_alleen_het_type(
-    opstelling, wachtwoordbestand, caplog
-):
-    wachtwoordbestand.write_bytes(NEPWACHTWOORD.encode() + b"\xff\xfe")
-    o = opstelling([opdracht()])
-
-    with caplog.at_level(logging.DEBUG):
-        hoofd.maak_concepten(o.config)
-
-    assert o.wp.verzoeken == []
-    assert "De ronde voor concepten is gestopt (UnicodeDecodeError)" in caplog.text
-    assert NEPWACHTWOORD not in caplog.text
-
-
-def test_een_tokenbestand_met_twee_regels_geeft_geen_ronde_en_geen_token_in_het_log(
-    opstelling, tokenbestand, caplog
-):
-    tokenbestand.write_text(f"{TOKEN}\n{NEPGEHEIM}\n")
-    o = opstelling([opdracht()])
-
-    with caplog.at_level(logging.DEBUG):
-        hoofd.maak_concepten(o.config)
-
-    assert o.wp.verzoeken == [] and o.planner.verzoeken == []
-    assert "De ronde voor concepten is gestopt (ValueError)" in caplog.text
-    assert TOKEN not in caplog.text and NEPGEHEIM not in caplog.text
-    assert NEPWACHTWOORD not in caplog.text and SLEUTEL not in caplog.text
-
-
-@pytest.mark.parametrize(
-    "fout",
-    [
-        RuntimeError(f"{NEPBRONTEKST} {AUTORISATIE}"),
-        ValueError(
-            f"Invalid header value {AUTORISATIE!r}"
-        ),  # zo meldt http.client een kop met een regeleinde
-        KeyError(NEPWACHTWOORD),
-    ],
-)
-def test_een_onverwachte_fout_in_de_ronde_logt_alleen_het_type(
-    opstelling, monkeypatch, caplog, fout
-):
-    def kapot(*args, **kwargs):
-        raise fout
-
-    monkeypatch.setattr(concepten, "verwerk", kapot)
-    o = opstelling([opdracht()])
-
-    with caplog.at_level(logging.DEBUG):
-        hoofd.maak_concepten(o.config)
-
-    assert f"De ronde voor concepten is gestopt ({type(fout).__name__})" in caplog.text
-    for geheim in GEHEIMEN:
-        assert geheim not in caplog.text
-
-
-# De hoofdlus: elke minuut het leesverzoek, daarna de ronde voor de concepten
-
-
-def lus_planner(opdrachten, leesverzoek=(200, b'{"aangevraagd": false}')):
-    def antwoord(methode, pad):
-        if pad.endswith("/site/leesverzoek"):
-            volgende = leesverzoek() if callable(leesverzoek) else leesverzoek
-            return volgende[0], volgende[1], JSON
-        if pad.endswith(("/site/activiteiten", "/lezen-mislukt")):
-            return 200, b"{}", JSON
-        return planner_van(opdrachten)(methode, pad)
-
-    return antwoord
-
-
-def draai(
-    nep,
-    tokenbestand,
-    wachtwoordbestand,
-    monkeypatch,
-    rondes,
-    opdrachten,
-    leesverzoek=None,
-    site=None,
-    **extra,
-):
-    klok = Klok(monkeypatch, rondes)
-    site = site or Site()
-    site.server = nep(site)
-    planner = nep(lus_planner(opdrachten, leesverzoek or (200, b'{"aangevraagd": false}')))
-    config = instelling(
-        site.server.url,
-        planner.url,
-        tokenbestand,
-        **({"WP_GEBRUIKER": GEBRUIKER, "WP_APP_WACHTWOORD_FILE": str(wachtwoordbestand)} | extra),
-    )
-    with pytest.raises(KeyboardInterrupt):
-        hoofd.lees_op_verzoek(config)
-    return SimpleNamespace(klok=klok, planner=planner, site=site, config=config)
-
-
-def volgorde(planner):
-    return [(v.methode, v.pad.removeprefix("/api/v1")) for v in planner.verzoeken]
-
-
-def test_na_elk_leesverzoek_volgt_de_ronde_voor_de_concepten(
-    nep, tokenbestand, wachtwoordbestand, monkeypatch
-):
-    o = draai(nep, tokenbestand, wachtwoordbestand, monkeypatch, 2, [])
-
-    assert o.klok.geslapen == [60, 60]
-    assert volgorde(o.planner)[-4:] == [
-        ("GET", "/site/leesverzoek"),
-        ("GET", "/site/concepten"),
-        ("GET", "/site/leesverzoek"),
-        ("GET", "/site/concepten"),
-    ]
-
-
-def test_de_ronde_volgt_ook_als_het_leesverzoek_mislukt_en_na_een_lezing(
-    nep, tokenbestand, wachtwoordbestand, monkeypatch, caplog
-):
-    antwoorden = iter([(500, b""), (200, b"onzin"), (200, b'{"aangevraagd": true}')])
-
-    with caplog.at_level(logging.INFO, logger="integratie"):
-        o = draai(
-            nep, tokenbestand, wachtwoordbestand, monkeypatch, 3, [], lambda: next(antwoorden)
-        )
-
-    namen = [pad for _, pad in volgorde(o.planner)]
-    assert namen.count("/site/concepten") == 3 and namen[-1] == "/site/concepten"
     assert (
-        "/bronnen/wordpress/lezen-mislukt" in namen[-3:]
-    )  # de lezing in de derde minuut, vóór de ronde
-    assert o.klok.geslapen == [60, 60, 60]
+        post(bram, f"{PAGINA}/opdrachten/{opdracht['id']}/opnieuw", {}, PAGINA).status_code == 302
+    )
+    assert opdrachten(eigenaar)[0]["uitkomst"] is None
 
 
-def test_een_opdracht_wordt_in_de_hoofdlus_een_concept_en_een_tweede_ronde_maakt_geen_tweede(
-    nep, tokenbestand, wachtwoordbestand, monkeypatch
+@pytest.mark.parametrize(
+    "zet",
+    [
+        "uitkomst = NULL",  # al open
+        "uitkomst = 'gelukt', wp_id = 7",  # gelukt
+    ],
+)
+def test_een_open_of_gelukte_opdracht_gaat_niet_opnieuw_open(bram, eigenaar, web_rol, zet):
+    avond = maak(eigenaar, "Thema-avond veiligheid", soort="thema_avond")
+    kies(bram, avond)
+    eigenaar(f"UPDATE opdracht SET {zet}")
+    (voor,) = opdrachten(eigenaar)
+
+    antwoord = post(bram, f"{PAGINA}/opdrachten/{voor['id']}/opnieuw", {}, PAGINA)
+
+    assert antwoord.status_code == 409
+    assert "al open of gelukt" in antwoord.text
+    assert opdrachten(eigenaar) == [voor]
+    assert regels(web_rol, "concept.heropend") == []
+
+
+@pytest.mark.parametrize("opdracht_id", [999999, 2**31, 2**63, 2**70])
+def test_een_onbekende_opdracht_opnieuw_openen_geeft_404(bram, opdracht_id):
+    assert post(bram, f"{PAGINA}/opdrachten/{opdracht_id}/opnieuw", {}, PAGINA).status_code == 404
+
+
+def maak_concept_cursus(bram, eigenaar):
+    """Een cursus op concept: les 1 en 2 gepubliceerd, les 3 gelukt en les 4 mislukt."""
+    cursus = maak_cursus(eigenaar)
+    kies(bram, cursus)
+    eigenaar(
+        "UPDATE opdracht SET uitkomst = 'gelukt', wp_id = 100 + les, gepubliceerd = (les <= 2) "
+        "WHERE les <= 3"
+    )
+    eigenaar("UPDATE opdracht SET uitkomst = 'mislukt', reden = 'site_geweigerd' WHERE les = 4")
+    return cursus
+
+
+def test_terugzetten_en_opnieuw_kiezen_opent_alleen_de_lessen_die_nog_niet_gepubliceerd_zijn(
+    bram, eigenaar, web_rol
 ):
-    o = draai(nep, tokenbestand, wachtwoordbestand, monkeypatch, 3, [opdracht()])
+    cursus = maak_concept_cursus(bram, eigenaar)
+    voor = opdrachten(eigenaar)
+    assert "Zet terug op klaar" in bram.get(f"/activiteiten/{cursus}").text
 
-    assert len(posts(o.site.server)) == 1
-    assert [r for r in resultaten(o.planner) if r[0] == 7] == [gelukt(7, 40)] * 3
+    antwoord = post(bram, f"/activiteiten/{cursus}/terugzetten", {}, f"/activiteiten/{cursus}")
+
+    assert antwoord.status_code == 302
+    assert status_van(eigenaar, cursus) == "klaar"
+    assert opdrachten(eigenaar) == voor  # terugzetten verandert de opdrachten niet
+    (regel,) = regels(web_rol, "concept.terug_op_klaar")
+    assert regel.verwijzingen == [f"activiteit:{cursus}"]
+    assert (
+        "Kies haar op Klaar voor de site om haar opnieuw te sturen."
+        in bram.get(f"/activiteiten/{cursus}").text
+    )
+    assert "(opnieuw sturen, zelfde kenmerk)" in bram.get(PAGINA).text
+
+    kies(bram, cursus)
+
+    na = opdrachten(eigenaar)
+    assert [r["kenmerk"] for r in na] == [
+        r["kenmerk"] for r in voor
+    ]  # hetzelfde kenmerk, geen nieuwe
+    assert [(r["les"], r["uitkomst"], r["gepubliceerd"]) for r in na] == [
+        (1, "gelukt", True),  # al op de site: blijft
+        (2, "gelukt", True),
+        (3, None, False),  # gelukt maar nog niet gepubliceerd: opnieuw open
+        (4, None, False),  # mislukt: opnieuw open
+    ]
+    assert [r["datum"] for r in na] == [r["datum"] for r in voor]  # de begindatum blijft vast
+    assert status_van(eigenaar, cursus) == "concept"
+    (gelogd,) = [r for r in regels(web_rol, "concept.klaargezet") if r.gegevens["heropend"]]
+    assert (gelogd.gegevens["opdrachten"], gelogd.gegevens["heropend"]) == (0, 2)
 
 
-@pytest.mark.parametrize("probleem", ["bestand weg", "onleesbaar antwoord", "kapotte verwerking"])
-def test_een_fout_in_de_ronde_stopt_de_hoofdlus_niet_en_logt_alleen_het_type(
-    nep, tokenbestand, wachtwoordbestand, monkeypatch, caplog, probleem
-):
-    if probleem == "bestand weg":
-        wachtwoordbestand.unlink()
-    if probleem == "kapotte verwerking":
-        monkeypatch.setattr(
-            concepten,
-            "verwerk",
-            lambda *a: (_ for _ in ()).throw(RuntimeError(f"{NEPBRONTEKST} {AUTORISATIE}")),
-        )
-    opdrachten = (
-        (NEPBRONTEKST + "{").encode() if probleem == "onleesbaar antwoord" else [opdracht()]
+def test_terugzetten_weigert_zolang_de_activiteit_een_open_opdracht_heeft(bram, eigenaar, web_rol):
+    avond = maak(eigenaar, "Thema-avond veiligheid", soort="thema_avond")
+    kies(bram, avond)  # de opdracht is open: de container pakt haar op
+    voor = opdrachten(eigenaar)
+
+    antwoord = post(bram, f"/activiteiten/{avond}/terugzetten", {}, f"/activiteiten/{avond}")
+
+    assert antwoord.status_code == 409 and "nog een open opdracht" in antwoord.text
+    assert status_van(eigenaar, avond) == "concept" and opdrachten(eigenaar) == voor
+    assert regels(web_rol, "concept.terug_op_klaar") == []
+    eigenaar(
+        "UPDATE opdracht SET uitkomst = 'mislukt', reden = 'site_geweigerd'"
+    )  # gesloten: mag wel
+    assert (
+        post(bram, f"/activiteiten/{avond}/terugzetten", {}, f"/activiteiten/{avond}").status_code
+        == 302
     )
 
-    with caplog.at_level(logging.DEBUG):
-        o = draai(nep, tokenbestand, wachtwoordbestand, monkeypatch, 3, opdrachten)
 
-    assert o.klok.geslapen == [60, 60, 60]  # de lus bleef draaien
-    assert caplog.text.count("De ronde voor concepten is gestopt (") == 3
-    for geheim in GEHEIMEN:
-        assert geheim not in caplog.text
-
-
-def test_zonder_wp_gebruiker_blijft_de_hoofdlus_bij_het_lezen(
-    nep, tokenbestand, wachtwoordbestand, monkeypatch
+def test_een_opdracht_opnieuw_openen_mag_alleen_als_de_activiteit_op_concept_staat(
+    bram, eigenaar, web_rol
 ):
-    o = draai(nep, tokenbestand, wachtwoordbestand, monkeypatch, 2, [opdracht()], WP_GEBRUIKER="")
+    avond = maak(eigenaar, "Thema-avond veiligheid", soort="thema_avond")
+    kies(bram, avond)
+    eigenaar("UPDATE opdracht SET uitkomst = 'mislukt', reden = 'site_geweigerd'")
+    eigenaar("UPDATE activiteit SET status = 'klaar' WHERE id = :i", i=avond)
+    (voor,) = opdrachten(eigenaar)
 
-    assert "/site/concepten" not in [pad for _, pad in volgorde(o.planner)]
-    assert posts(o.site.server) == []
+    antwoord = post(bram, f"{PAGINA}/opdrachten/{voor['id']}/opnieuw", {}, PAGINA)
+
+    assert antwoord.status_code == 409 and "staat niet op concept" in antwoord.text
+    assert opdrachten(eigenaar) == [voor] and regels(web_rol, "concept.heropend") == []
 
 
-# WordPress leidend (overlay §5): wat WordPress ook antwoordt, de container schrijft alleen met dat ene `POST`
+def test_twee_beheerders_die_tegelijk_kiezen_maken_samen_een_opdracht(
+    web_rol, eigenaar, gemigreerde_db
+):
+    """Beheerder A heeft de rij vergrendeld (zoals `kies`) en maakt de opdracht; B moet wachten en overslaan.
+    Zonder `with_for_update` leest B de oude status klaar en maakt hij een tweede opdracht of botst hij."""
+    avond = maak(eigenaar, "Thema-avond veiligheid", soort="thema_avond")
+    uit = {}
+
+    def b():
+        with web_rol.app_context():
+            uit["b"] = concepten.kies(log.Actor("account", 2, "Wies", "beheerder"), [avond])
+
+    with create_engine(gemigreerde_db).connect() as c:
+        c.execute(text("SELECT id FROM activiteit WHERE id = :i FOR UPDATE"), {"i": avond})
+        t = threading.Thread(target=b)
+        t.start()
+        t.join(1.0)
+        assert t.is_alive(), "B wacht niet op het slot van A"
+        c.execute(text("UPDATE activiteit SET status = 'concept' WHERE id = :i"), {"i": avond})
+        c.execute(
+            text(
+                "INSERT INTO opdracht (activiteit_id, les, kenmerk, datum, einddatum) "
+                "VALUES (:i, 0, 'abcdefabcdefabcd', '2027-03-06', '2027-03-06')"
+            ),
+            {"i": avond},
+        )
+        c.commit()
+    t.join(10)
+
+    assert uit["b"]["overgeslagen"] == 1 and uit["b"]["opdrachten"] == 0
+    assert len(opdrachten(eigenaar)) == 1
+
+
+WIES = log.Actor("account", 2, "Wies", "beheerder")
+
+
+def _gesloten_opdracht(eigenaar, a):
+    return eigenaar(
+        "INSERT INTO opdracht (activiteit_id, les, kenmerk, datum, einddatum, uitkomst, reden) "
+        "VALUES (:a, 0, 'abcdefabcdefabcd', '2027-03-06', '2027-03-06', 'mislukt', 'site_geweigerd') "
+        "RETURNING id",
+        a=a,
+    )[0]["id"]
+
+
+def test_race_heropen_en_terugzetten(web_rol, eigenaar, monkeypatch):
+    """Heropen heeft de activiteit al gelezen (concept), terugzetten slaat er tussendoor. Blijft de invariant
+    'klaar heeft geen open opdracht' staan?"""
+    a = maak(eigenaar, "Concept", status="concept")
+    oid = _gesloten_opdracht(eigenaar, a)
+    gelezen, verder = threading.Event(), threading.Event()
+    echt = log.schrijf
+
+    def schrijf(actor, actie, *rest):
+        if actie == "concept.heropend":
+            gelezen.set()
+            verder.wait(10)
+        return echt(actor, actie, *rest)
+
+    monkeypatch.setattr(concepten.log, "schrijf", schrijf)
+    uit = {}
+
+    def heropen():
+        with web_rol.app_context():
+            try:
+                concepten.heropen(BRAM, oid)
+                uit["h"] = "ok"
+            except Geweigerd:
+                uit["h"] = "geweigerd"
+
+    def terug():
+        with web_rol.app_context():
+            try:
+                concepten.terugzetten(WIES, a)
+                uit["t"] = "ok"
+            except Geweigerd:
+                uit["t"] = "geweigerd"
+
+    th = threading.Thread(target=heropen)
+    th.start()
+    assert gelezen.wait(5)
+    tt = threading.Thread(target=terug)
+    tt.start()
+    tt.join(1.5)
+    uit["t_wachtte"] = tt.is_alive()
+    verder.set()
+    th.join(10)
+    tt.join(10)
+    status = status_van(eigenaar, a)
+    open_ = opdrachten(eigenaar)[0]["uitkomst"] is None
+    assert not (status == "klaar" and open_), "klaar met een open opdracht"
+
+
+def test_terugzetten_mag_alleen_bij_status_concept(bram, eigenaar):
+    klaar = maak(eigenaar, "Klaar", status="klaar")
+    idee = maak(eigenaar, "Idee", status="idee")
+    site = maak(eigenaar, "Op de site", status="op_de_site")
+
+    for activiteit in (klaar, idee, site):
+        antwoord = post(
+            bram, f"/activiteiten/{activiteit}/terugzetten", {}, f"/activiteiten/{activiteit}"
+        )
+        assert antwoord.status_code == 409, activiteit
+        assert "niet op concept" in antwoord.text
+    assert [status_van(eigenaar, a) for a in (klaar, idee, site)] == ["klaar", "idee", "op_de_site"]
+    for activiteit in (klaar, idee):  # het paneel staat alleen bij een concept
+        assert "Zet terug op klaar" not in bram.get(f"/activiteiten/{activiteit}").text
+
+
+@pytest.mark.parametrize("activiteit_id", [999999, 2**31, 2**63])
+def test_terugzetten_van_een_onbekende_activiteit_geeft_404(bram, activiteit_id):
+    pad = f"/activiteiten/{activiteit_id}/terugzetten"
+
+    assert post(bram, pad, {}, PAGINA).status_code == 404
+
+
+def test_een_activiteit_met_opdrachten_kan_niet_terug_naar_idee(bram, eigenaar, web_rol):
+    avond = maak(eigenaar, "Thema-avond veiligheid", soort="thema_avond")
+    kies(bram, avond)
+    eigenaar(
+        "UPDATE opdracht SET uitkomst = 'mislukt', reden = 'site_geweigerd'"
+    )  # gesloten: terugzetten mag
+    post(bram, f"/activiteiten/{avond}/terugzetten", {}, f"/activiteiten/{avond}")
+    assert status_van(eigenaar, avond) == "klaar"
+    assert "Terug naar idee" not in bram.get(f"/activiteiten/{avond}").text  # de knop is weg
+
+    antwoord = post(
+        bram, f"/activiteiten/{avond}/status", {"status": "idee"}, f"/activiteiten/{avond}"
+    )
+
+    assert antwoord.status_code == 409
+    assert "staat al een concept in WordPress" in antwoord.text
+    assert status_van(eigenaar, avond) == "klaar"
+
+
+def test_een_klare_activiteit_zonder_opdrachten_kan_nog_terug_naar_idee(bram, eigenaar):
+    avond = maak(eigenaar, "Thema-avond veiligheid", soort="thema_avond")
+
+    antwoord = post(
+        bram, f"/activiteiten/{avond}/status", {"status": "idee"}, f"/activiteiten/{avond}"
+    )
+
+    assert antwoord.status_code == 302
+    assert status_van(eigenaar, avond) == "idee"
+
+
+# V7: een lezing aanvragen
+
+
+def test_een_lezing_aanvragen_zet_een_leesverzoek_klaar_en_een_tweede_komt_er_niet_bij(
+    bram, eigenaar, web_rol
+):
+    web_rol.config["CONCEPTEN_INGESCHAKELD"] = "uit"  # lezen mag altijd
+
+    eerste = post(bram, f"{PAGINA}/lezen", {}, PAGINA)
+    tweede = post(bram, f"{PAGINA}/lezen", {}, PAGINA)
+
+    assert eerste.status_code == tweede.status_code == 302
+    assert eigenaar("SELECT count(*) AS n FROM leesverzoek")[0]["n"] == 1
+    assert len(regels(web_rol, "site.lezen_aangevraagd")) == 1
+    assert "Er staat al een leesverzoek klaar." in bram.get(PAGINA).text
+
+
+# Het proefconcept: flask concepten proef
+
+
+def proef(app, activiteit_id):
+    return app.test_cli_runner().invoke(args=["concepten", "proef", str(activiteit_id)])
+
+
+@pytest.mark.parametrize("app_naam", ["web", "web_rol"])
+def test_proef_maakt_een_opdracht_voor_een_klare_activiteit_ook_met_de_knop_uit(
+    request, eigenaar, app_naam
+):
+    app = request.getfixturevalue(app_naam)  # web_rol toetst de rechten van planner_web
+    assert app.config["CONCEPTEN_INGESCHAKELD"] == "uit"
+    avond = maak(eigenaar, "Proefles vlakwater")
+
+    uitvoer = proef(app, avond)
+
+    assert uitvoer.exit_code == 0, uitvoer.output
+    (opdracht,) = opdrachten(eigenaar)
+    assert f"slug planner-{opdracht['kenmerk']}" in uitvoer.output
+    assert KENMERK.fullmatch(opdracht["kenmerk"]) and opdracht["les"] == 0
+    assert status_van(eigenaar, avond) == "concept"
+    (regel,) = regels(app, "concept.proef")
+    assert (regel.actor_soort, regel.actor_naam) == ("cli", "cli")
+    assert regel.verwijzingen == [f"activiteit:{avond}"]
+    assert "Proefles" not in str(regel.gegevens)
 
 
 @pytest.mark.parametrize(
-    "site",
+    "maak_rij,melding",
     [
-        Site(),
-        Site(zoek=(200, f'[{{"id": 5, "slug": "{slug(7)}"}}]'.encode())),
-        Site(maak=(403, b"")),
-        Site(maak=(500, b"")),
-        Site(zoek=(500, b"")),
-    ],
-    ids=["gelukt", "gevonden", "geweigerd", "5xx", "zoeken-5xx"],
-)
-def test_de_container_stuurt_wordpress_alleen_een_get_om_te_zoeken_en_een_post_om_te_maken(
-    opstelling, site
-):
-    o = opstelling([opdracht(7), opdracht(8)], site)
-
-    hoofd.maak_concepten(o.config)
-
-    assert set(aan_wp(o.wp)) <= {ZOEKEN, MAKEN}
-    assert posts(o.wp) == [] or all(v.pad == concepten.SCHRIJF_PAD for v in posts(o.wp))
-
-
-# Compose: de gebruiker en het wachtwoord zijn instelbaar, en zonder beide start de container met alleen lezen
-
-
-@pytest.mark.parametrize("bestand", ["docker-compose.yml", "compose.dev.yml"])
-def test_compose_laat_de_gebruiker_instellen_en_geeft_het_wachtwoord_als_secret(bestand):
-    """De server heeft `secrets/wp_app_wachtwoord` nog niet: de standaard is een bestaand, leeg bestand in de repository."""
-    wortel = Path(__file__).parent.parent
-    compose = yaml.safe_load((wortel / bestand).read_text())
-    dienst = compose["services"]["integratie-wordpress"]
-
-    assert dienst["environment"]["WP_GEBRUIKER"] == "${WP_GEBRUIKER:-}"
-    assert {"source": "wp_app_wachtwoord", "target": "wp_app_wachtwoord"} in dienst["secrets"]
-    standaard = compose["secrets"]["wp_app_wachtwoord"]["file"]
-    assert standaard == "${WP_WACHTWOORD_BESTAND:-./docker/geen-wachtwoord}"
-    assert (wortel / "docker/geen-wachtwoord").read_bytes() == b""
-
-
-@pytest.mark.parametrize(
-    "lijst",
-    [
-        b'[{"id": 5, "slug": "planner-0000000000000008"}]',  # de slug van een andere opdracht
-        b'[{"id": 5, "slug": ""}]',
-        b'[{"id": 5, "slug": null}]',
-        b"[{}]",
-        b'[{"id": 5}]',  # zonder slug: het filter is niet te controleren
+        (lambda e: maak_cursus(e), "cursus of training"),
+        (lambda e: maak(e, status="idee"), "niet de status klaar"),
+        (lambda e: maak(e, status="concept"), "niet de status klaar"),
+        (lambda e: maak(e, soort="training", variant="zaterdag"), "cursus of training"),
     ],
 )
-def test_stap_1_met_een_evenement_met_een_andere_slug_is_onzeker_en_de_ronde_stopt(
-    opstelling, lijst
-):
-    o = opstelling([opdracht(7), opdracht(8)], Site(zoek=(200, lijst)))
+def test_proef_weigert_wat_geen_klare_losse_activiteit_is(web_rol, eigenaar, maak_rij, melding):
+    activiteit = maak_rij(eigenaar)
 
-    hoofd.maak_concepten(o.config)
+    uitvoer = proef(web_rol, activiteit)
 
-    assert aan_wp(o.wp) == [ZOEKEN]
-    assert resultaten(o.planner) == [niet_gelukt(7, "onzeker", "site_onleesbaar")]
+    assert uitvoer.exit_code != 0
+    assert melding in uitvoer.output
+    assert opdrachten(eigenaar) == []
+    assert regels(web_rol, "concept.proef") == []
+
+
+def test_proef_weigert_als_er_al_een_opdracht_is_en_een_onbekende_activiteit(web_rol, eigenaar):
+    avond = maak(eigenaar)
+    assert proef(web_rol, avond).exit_code == 0
+    eigenaar("UPDATE activiteit SET status = 'klaar'")  # ook als ze weer klaar is
+
+    tweede = proef(web_rol, avond)
+
+    assert tweede.exit_code != 0 and "bestaat al een opdracht" in tweede.output
+    assert len(opdrachten(eigenaar)) == 1
+    for onbekend in (999999, 2**31, 2**63, 0):
+        uitvoer = proef(web_rol, onbekend)
+        assert uitvoer.exit_code != 0 and "bestaat niet" in uitvoer.output, onbekend
+    assert len(regels(web_rol, "concept.proef")) == 1
+
+
+# De functies zelf
+
+
+def test_een_cursus_zonder_variant_telt_als_een_activiteit_zoals_op_de_pagina(web_rol, eigenaar):
+    activiteit = maak(eigenaar, "Kennismakingscursus", soort="cursus_beginners")
+    with web_rol.app_context():
+        concepten.kies(BRAM, [activiteit])
+
+    assert [r["les"] for r in opdrachten(eigenaar)] == [0]
+
+
+def test_geweigerd_terugzetten_schrijft_geen_logregel(web_rol, eigenaar):
+    klaar = maak(eigenaar)
+    with web_rol.app_context(), pytest.raises(Geweigerd):
+        concepten.terugzetten(BRAM, klaar)
+    assert regels(web_rol, "concept.terug_op_klaar") == []
+
+
+def test_zet_status_naar_idee_met_opdracht_wordt_geweigerd(web_rol, eigenaar):
+    avond = maak(eigenaar)
+    with web_rol.app_context():
+        concepten.kies(BRAM, [avond])
+    eigenaar("UPDATE activiteit SET status = 'klaar'")
+    with web_rol.app_context():
+        with pytest.raises(Geweigerd, match="al een concept in WordPress"):
+            activiteiten.zet_status(BRAM, avond, "idee")
+        assert db.session.scalar(select(func.count()).select_from(Opdracht)) == 1

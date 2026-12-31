@@ -6,7 +6,7 @@
 - `("gelukt", wp_id)`, `("mislukt", reden)` of `("onzeker", reden)`;
 - `None`: niets melden, de opdracht blijft open en de ronde stopt.
 
-Dit is de enige code van de container die in WordPress schrijft: één `POST` naar `SCHRIJF_PAD`. `tests/test_concepten.py`
+Dit is de enige code van de container die in WordPress schrijft: één `POST` naar `SCHRIJF_PAD`. `tests/test_integratie_concepten.py`
 bewaakt dat. Niets uit een antwoord van WordPress gaat in een log; de aanroeper logt alleen het `id` van de opdracht.
 """
 

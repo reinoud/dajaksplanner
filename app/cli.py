@@ -1,17 +1,21 @@
 """Beheer vanaf de server: `flask gebruiker uitnodigen <naam>` (ADR-001), `seed` (alleen lokaal) en
-`flask token robot|intrekken` (ADR-005) en `flask planning importeren` (ADR-016)."""
+`flask token robot|intrekken` (ADR-005), `flask planning importeren` (ADR-016) en `flask concepten proef`
+(ADR-012)."""
 
 import click
 from flask import current_app
 from flask.cli import AppGroup
 from sqlalchemy import func, select
 
-from app.domein import accounts, importeren, log, tokens
+from app.domein import accounts, concepten, importeren, log, tokens
+from app.domein.vaste_activiteiten import Geweigerd
+from app.domein.vaste_gegevens import Onbekend
 from app.models import Gebruiker, db
 
 gebruiker = AppGroup("gebruiker", help="Accounts.")
 token = AppGroup("token", help="Robottokens.")
 planning = AppGroup("planning", help="De planning.")
+concepten_cli = AppGroup("concepten", help="Concepten in WordPress.")
 
 
 @gebruiker.command("uitnodigen")
@@ -117,3 +121,24 @@ def importeren_planning(bestand):
         f"locaties {onbekend['locaties']}, organisatoren {onbekend['organisatoren']}."
     )
     click.echo("Verwijder het bestand van de server.")
+
+
+@concepten_cli.command("proef")
+@click.argument("activiteit_id", type=int)
+def proef(activiteit_id):
+    """Zet één klare activiteit als proefconcept klaar, ook met CONCEPTEN_INGESCHAKELD=uit (ADR-012, V6).
+
+    Alleen een activiteit met status klaar die geen cursus of training is en nog geen opdracht heeft.
+    De melding noemt het kenmerk: het concept in WordPress heeft de slug planner-<kenmerk>.
+    """
+    try:
+        kenmerk = concepten.proef(log.CLI, activiteit_id)
+    except Onbekend:
+        db.session.rollback()
+        raise click.ClickException("Deze activiteit bestaat niet.") from None
+    except Geweigerd as fout:
+        db.session.rollback()
+        raise click.ClickException(fout.uitleg) from None
+    click.echo(
+        f"Opdracht gemaakt. De container zet het concept klaar met de slug planner-{kenmerk}."
+    )

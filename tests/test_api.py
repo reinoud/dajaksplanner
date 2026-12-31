@@ -237,6 +237,8 @@ def test_de_container_api_kent_alleen_health_en_de_api(api):
         "api.leesverzoek",
         "api.evenementen_importeren",
         "api.lezen_mislukt",
+        "api.concepten",
+        "api.concept_resultaat",
     }  # geen static, geen schermen
     assert roep(api, "/static/ds/tokens/dajaks.css").status_code == 404
     assert roep(api, "/inloggen").status_code == 404
@@ -387,7 +389,7 @@ def test_openapi_yaml_is_een_geldige_specificatie():
 
 def test_openapi_yaml_en_de_routes_van_de_api_komen_overeen(api):
     gedaan = {
-        (re.sub(r"<(\w+)>", r"{\1}", regel.rule.removeprefix("/api/v1")), methode.lower())
+        (re.sub(r"<(?:\w+:)?(\w+)>", r"{\1}", regel.rule.removeprefix("/api/v1")), methode.lower())
         for regel in api.url_map.iter_rules()
         if regel.endpoint.startswith("api.")
         for methode in regel.methods - {"HEAD", "OPTIONS"}

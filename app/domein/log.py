@@ -48,6 +48,13 @@ PLANNING = frozenset(
         "activiteit.toch_gepland",
         "activiteit.status_gewijzigd",
         "activiteit.verwijderd",
+        "concept.klaargezet",
+        "concept.heropend",
+        "concept.terug_op_klaar",
+        "concept.proef",
+        "concept.gelukt",
+        "concept.mislukt",
+        "concept.onzeker",
     }
 )
 # Het filter "Vaste gegevens door bewerkers" van het planningslog (ADR-006): acties op vaste
@@ -73,6 +80,7 @@ TECHNISCH = frozenset(
         "token.aangemaakt",
         "token.ingetrokken",
         "api.geweigerd",
+        "site.lezen_aangevraagd",
     }
 )
 

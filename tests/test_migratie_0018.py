@@ -270,8 +270,9 @@ def test_planner_api_krijgt_per_kolom_wat_de_lezing_gebruikt_en_niets_meer(gemig
             assert kolomrechten(c, recht, alle) == {k: k in kolommen for k in alle}, recht
         assert not tabelrecht(c, "activiteit", "DELETE")
         assert (tabelrecht(c, "keuze", "INSERT"), tabelrecht(c, "keuze", "DELETE")) == (True, True)
+        # SELECT op `keuze` komt sinds 0020 (M4-06): `GET /site/concepten` laat een keuze weg die niet meer bestaat.
         assert (tabelrecht(c, "keuze", "SELECT"), tabelrecht(c, "keuze", "UPDATE")) == (
-            False,
+            True,
             False,
         )
         assert (tabelrecht(c, "leesverzoek", "SELECT"), tabelrecht(c, "leesverzoek", "DELETE")) == (
@@ -315,8 +316,6 @@ def test_planner_api_doet_als_rol_wat_de_lezing_doet_en_niets_anders(gemigreerde
             "SELECT commissie FROM activiteit",
             "SELECT * FROM activiteit",
             "SELECT jaar FROM activiteit",
-            "SELECT * FROM keuze",
-            "SELECT naam FROM keuze WHERE wp_id = 1",
             "UPDATE keuze SET naam = 'x'",
             "INSERT INTO leesverzoek DEFAULT VALUES",
             "UPDATE leesverzoek SET aangevraagd_op = now()",
@@ -373,10 +372,10 @@ def test_planner_web_en_planner_taken_dekken_de_nieuwe_kolommen_met_hun_rechten_
             assert not c.scalar(text(vraag), {"rol": "planner_taken", "k": kolom, "r": "UPDATE"}), (
                 kolom
             )
-        # De webrol heeft nog geen recht op `leesverzoek` (M4-06); op `keuze` leest ze sinds 0019 (M4-04).
-        for rol in ("planner_web", "planner_taken"):
-            assert not c.scalar(
-                text("SELECT has_table_privilege(:r, 'leesverzoek', 'SELECT')"), {"r": rol}
-            ), rol
+        # De webrol leest en voegt `leesverzoek` toe sinds 0020 (M4-06); op `keuze` leest ze sinds 0019 (M4-04).
+        assert c.scalar(text("SELECT has_table_privilege('planner_web', 'leesverzoek', 'SELECT')"))
+        assert not c.scalar(
+            text("SELECT has_table_privilege('planner_taken', 'leesverzoek', 'SELECT')")
+        )
         assert not c.scalar(text("SELECT has_table_privilege('planner_taken', 'keuze', 'SELECT')"))
     engine.dispose()

@@ -15,7 +15,7 @@ tweede `Request` of `_OPENER.open` in `verkeer.py`, en een aanroep van `roep_api
 De grens: dit is een statische controle van de broncode, met een mutant per vorm hieronder. Ze vangt geen code die
 haar aanroep pas tijdens het draaien samenstelt of opzettelijk verbergt (zoals `urllib` via `verkeer`, `os` of een
 opgeknipte of gecodeerde tekst); daarvoor kijkt de test in
-`tests/test_concepten.py` naar wat WordPress werkelijk ontvangt, en de reviewer naar de diff.
+`tests/test_integratie_concepten.py` naar wat WordPress werkelijk ontvangt, en de reviewer naar de diff.
 """
 
 import ast

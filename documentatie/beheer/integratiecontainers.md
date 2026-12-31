@@ -229,7 +229,7 @@ De container `integratie-wordpress` (hierboven) roept deze routes aan (ADR-012, 
 
 | Aanroep | Wat de planner doet |
 |---------|---------------------|
-| `GET /api/v1/site/leesverzoek` | Haalt het leesverzoek van een beheerder op en verwijdert het: `{"aangevraagd": true}`, daarna `false`. De knop voor de beheerder volgt met M4-06. Zet op deze route nooit een retry-middleware in Traefik: een herhaald verzoek vindt het verzoek niet meer |
+| `GET /api/v1/site/leesverzoek` | Haalt het leesverzoek van een beheerder op en verwijdert het: `{"aangevraagd": true}`, daarna `false`. De beheerder vraagt het aan met **Lees de site nu** op **Klaar voor de site**. Zet op deze route nooit een retry-middleware in Traefik: een herhaald verzoek vindt het verzoek niet meer |
 | `PUT /api/v1/site/activiteiten` | Neemt de gepubliceerde evenementen over, zie hieronder |
 | `POST /api/v1/bronnen/wordpress/lezen-mislukt` | Legt een mislukte lezing vast met een reden uit dezelfde lijst als bij de andere bronnen |
 
@@ -245,3 +245,18 @@ De container `integratie-wordpress` (hierboven) roept deze routes aan (ADR-012, 
 **Wat `taakrun` toont.** Elke lezing is een run met taak `lezen_wordpress`. Een geslaagde run heeft de aantallen `ontvangen`, `nieuw`, `bijgewerkt`, `gepubliceerd`, `verdwenen` en `ongeldig`. `bijgewerkt` telt alleen activiteiten waarvan iets veranderde of die weer op de site staan. Een mislukte run heeft een reden: `veiligheidsgrens`, of een van `site_onbereikbaar`, `site_geweigerd`, `site_onleesbaar` en `site_leeg` uit `lezen-mislukt`. `/status` toont deze lezing nog niet; dat volgt met de container (M4-03). Er komt geen logregel per activiteit.
 
 **Rechten van de databaserol.** Migratie `0018_site_lezen` geeft `planner_api` per kolom wat de lezing nodig heeft: lezen, toevoegen en bijwerken van de kolommen van `activiteit` die de lezing zet (niet `commissie`, `soort`, `jaar` of `vaste_activiteit_id` bijwerken, en niet verwijderen), `keuze` vervangen (toevoegen en verwijderen, niet lezen) en `leesverzoek` lezen en verwijderen. De migratie maakt ook van het niveau een getal; zie [Bijwerken](bijwerken.md). De downgrade naar `0017` neemt de rechten, de kolommen en de tabellen terug en zet het niveau terug als tekst.
+
+## Concepten klaarzetten (kant van de planner)
+
+De container leest de opdrachten die een beheerder op **Klaar voor de site** klaarzet en maakt er concepten van in WordPress (ADR-012, Contract van de concepten, `app/api/openapi.yaml`). Beide routes vragen het recht `concepten:verwerken`.
+
+| Aanroep | Wat de planner doet |
+|---------|---------------------|
+| `GET /api/v1/site/concepten` | Geeft hooguit 100 open opdrachten, de oudste eerst: `id`, `kenmerk` (16 tekens `0-9a-f`), `titel` (bij een cursus met `, les <n> van 4`), `niveau`, `beschrijving`, `start` en `eind` (`JJJJ-MM-DDTUU:MM`; een hele dag loopt van 00:00 tot 23:59), `hele_dag`, `categorieen`, `tags`, `locatie` en `organisator`. Een keuze die niet meer in de keuzelijst staat, ontbreekt |
+| `POST /api/v1/site/concepten/<id>/resultaat` | `{"uitkomst": "gelukt", "wp_id": <getal>}` sluit de opdracht; `{"uitkomst": "mislukt" of "onzeker", "reden": <een van site_onbereikbaar, site_geweigerd, site_onleesbaar>}` ook. Een onbekende of al gesloten opdracht en een `id` boven 2^31 - 1 geven 404, een andere vorm 422. Hoort het `wp_id` al bij een andere opdracht of activiteit, dan sluit de planner de opdracht als `onzeker` met reden `site_onleesbaar`, bewaart ze het `wp_id` niet en antwoordt ze 200 |
+
+De status van de activiteit blijft concept tot de lezing van de site de les of activiteit als gepubliceerd ziet (`wp_id` gelijk). De lezing zet dan de tijden van de opdracht gelijk aan die van de site; een cursus is op de site als alle vier de lessen gepubliceerd zijn. Een gepubliceerde les die van de site verdwijnt, geeft haar activiteit `van_site_weg_op`.
+
+**Een proef met één activiteit.** Draai in `web` (de proef werkt ook met `CONCEPTEN_INGESCHAKELD=uit`): `docker compose exec web flask concepten proef <activiteit-id>`. Dat werkt alleen voor een activiteit met status klaar, zonder cursus of training, en alleen als er nog geen opdracht is. De opdracht staat daarna op **Klaar voor de site**; het log krijgt `concept.proef`.
+
+**Rechten van de databaserollen.** Migratie `0020_opdrachten`: `planner_web` leest `opdracht`, voegt alleen `activiteit_id`, `les`, `kenmerk` en de datums en tijden toe en wijzigt alleen `uitkomst` en `reden` (om een opdracht te heropenen); het `wp_id` zet alleen `planner_api`. `planner_api` leest `opdracht` en `keuze` en werkt `uitkomst`, `reden`, `wp_id`, `gepubliceerd` en de datums en tijden bij; hij maakt geen opdrachten. `planner_taken` heeft geen recht. De downgrade naar `0019` verwijdert de tabel `opdracht` met alle kenmerken; de activiteiten houden hun status.
