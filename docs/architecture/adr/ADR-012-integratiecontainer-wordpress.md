@@ -2,7 +2,7 @@
 
 **Status:** Vastgesteld op 2026-12-28 (milestone 3, V3): het eigen image zonder applicatiecode, de **Grenzen** en de **Testopstelling**. Vastgesteld op 2026-12-30 (milestone 4, V1): **Containers en netwerken**, **Aanroepen naar de planner** en **Lezen**. Vastgesteld op 2026-12-30 na de proeven van M4-01: **Concepten** en **Concept dat blijft liggen**. Open: een bekende activiteit die buiten het venster verschuift (#181)
 **Datum:** 2026-12-23
-**Versie:** v1.6.8
+**Versie:** v1.6.9
 **Bron:** afgeleid van botenloodsbeheer ADR-012 v1.14.0; besluiten van de stakeholder van 2026-12-23 en 2026-12-30 (`werk/backlog/milestone-4-wordpress.md` §7, V1 tot en met V10; #164 en #165); proeven van M4-01 (`werk/review/2026-12-30-leon-m4-01-proeven.md`); lessen uit het prototype
 
 ## Context
@@ -101,7 +101,7 @@ Een bekende activiteit die op de site verschuift naar een begindatum buiten het 
 | 5xx | `site_onbereikbaar` |
 | 401 of 403 | `site_geweigerd` |
 | Elke andere status dan 200, zoals 3xx (omleiding), 404 en 429 | `site_onleesbaar` |
-| Antwoord groter dan 20 MB | `site_onleesbaar` |
+| Antwoord groter dan 20 MB, of alle antwoorden van één lezing samen groter dan 32 MiB | `site_onleesbaar` |
 | Geen JSON, `total_pages` geen geheel getal, of de lijst ontbreekt | `site_onleesbaar` |
 | Meer activiteiten dan het maximum, meer dan 1000 keuzes in een lijst, of meer pagina's dan `MAX_PAGINAS` | `site_onleesbaar` |
 | Een keuze zonder geldig id of naam | `site_onleesbaar` |
@@ -117,6 +117,8 @@ Een bekende activiteit die op de site verschuift naar een begindatum buiten het 
 **Grens van de lezing.** De body blijft onder 2 MiB (V10). Het maximum is 2000 activiteiten per aanroep (`MAX_ACTIVITEITEN`, gelijk in API en container, met een test die ze vergelijkt). De container schrijft de body als UTF-8 (`json.dumps` met `ensure_ascii=False`). Hij meet de body vóór het versturen: boven 2 MiB meldt hij `site_onleesbaar` en stuurt hij niets. De 413 van de API blijft het vangnet. Besluit van foundation, 2026-12-30 (#180).
 
 De reden staat in de meting van M4-02 (#180): met een titel van 100, een beschrijving van 2000 en een link van 500 tekens passen er 726 activiteiten met gewone letters onder 2 MiB, maar 131 als `json.dumps` alles als `\uXXXX` schrijft. Het venster van ongeveer 30 maanden bevat zo'n 130 wekelijkse tochten en een paar honderd activiteiten per jaar, samen 900 tot 1100. Een grens van 131 laat elke lezing mislukken. Met UTF-8 kost een letter met accent 2 bytes in plaats van 6, en een emoji 4 in plaats van 12; bij de langste teksten passen er dan 726 met gewone letters en 382 als elk teken 2 bytes is. Echte beschrijvingen zijn veel korter dan 2000 tekens, zodat 2000 activiteiten de verwachte omvang met een marge van ongeveer twee keer dekt. Een venster dat toch boven 2 MiB komt, mislukt zichtbaar als `site_onleesbaar` in `taakrun` en niet als een 413 die alleen in het log van de container staat.
+
+**Geheugen van de lezing.** De container houdt de pagina's van de evenementen vast tot het einde van de lezing, want hij zet ze pas daarna om. Daarom telt hij de bytes van alle antwoorden van één lezing samen (evenementen en de vier keuzelijsten): boven `MAX_LEZING` (vaste constante, 32 MiB, geen instelling) meldt hij `site_onleesbaar` en stuurt hij niets. Hij telt vóór het omzetten van een pagina, zodat de pagina die over de grens gaat niet meer wordt omgezet. De grens van 20 MB per antwoord blijft gelden. De onderbouwing is de meting in `documentatie/beheer/integratiecontainers.md`: een antwoord van 20 MB met kleine JSON-objecten gaf een piek van 580 MB, ongeveer 28 keer de bytes. Met 32 MiB vastgehouden pagina's is de rekenkundige slechtste piek ongeveer 950 MB (28 keer 32 MiB, plus de pagina die wordt omgezet), onder `mem_limit` (1200m). Aegis mat op 2027-01-02 de slechtste vorm (geneste lijsten, 20 plus 12 MiB) in een container met `-m 1200m`: piek 867 MiB, zonder OOM. Een echte lezing is veel kleiner: 900 tot 1100 evenementen van enkele kilobytes zijn enkele MB (geschat, niet gemeten). Besluit van bedrock, binnen het voorstel van #190 (AEG-04 uit de review van #180).
 
 **Concepten.** Een beheerder kiest op de pagina **Klaar voor de site** activiteiten met status klaar. Per activiteit ontstaat één opdracht, bij een cursus of training één per les, elk met een kenmerk van 16 hexadecimale tekens uit `secrets`; de status wordt concept (ADR-016). Een tweede opdracht voor dezelfde activiteit of les bestaat niet. Elke opdracht bewaart start en eind van haar les en het `wp_id` uit het resultaat; zo herkent het lezen de vier lessen als één cursus, en het werkt daar de tijden van de les bij. Voor elke open opdracht doet de container:
 
@@ -197,5 +199,6 @@ Faalt een proef, dan wijzigt alleen het deel Concepten (V1). Daarna volgt alleen
 | v1.6.4 | 2026-12-31 | Uit de bouw van M4-06 (#164): een dubbel `wp_id` sluit de opdracht als `onzeker` in plaats van 422, met het slot van de lezing (AEG-01); `id` boven 2^31-1 geeft 404; terugzetten en opnieuw openen begrensd; geen terug naar idee met een opdracht; rechten van `planner_web` op opdrachten (regie, binnen de besluiten van 2026-12-30) |
 | v1.6.5 | 2026-12-31 | Besluit F3 van de stakeholder (#165): een 408 of 429 bij het maken van een concept is tijdelijk; de container meldt niets en de volgende ronde zoekt eerst op slug |
 | v1.6.6 | 2026-12-31 | Uit de bouw van M4-08 (#166, migratie 0021): `opdracht.geopend_op` en `activiteit.concept_sinds` voor de waarschuwingen van de statuspagina (ADR-010) |
-| v1.6.8 | 2026-12-31 | Besluit van de stakeholder (#181): een bekende activiteit die buiten het venster verschuift, telt als verdwenen (het bestaande gedrag; de vorige tekst zei ten onrechte ongeldig); een falende stap 1 meldt ook op de grens niets (SEN-08) |
 | v1.6.7 | 2026-12-31 | Besluit van de stakeholder (#206): een grens van 3 pogingen per opdracht (`onzeker`, `site_onleesbaar`); het proefconcept toetst stap 1 op dajaks.nl; `[` wordt `&#91;` in titel en omschrijving (#207) |
+| v1.6.8 | 2026-12-31 | Besluit van de stakeholder (#181): een bekende activiteit die buiten het venster verschuift, telt als verdwenen (het bestaande gedrag; de vorige tekst zei ten onrechte ongeldig); een falende stap 1 meldt ook op de grens niets (SEN-08) |
+| v1.6.9 | 2027-01-02 | Grens van 32 MiB op alle antwoorden van één lezing samen (`MAX_LEZING`), zodat de container niet door `mem_limit` gaat (#190, AEG-04) |
