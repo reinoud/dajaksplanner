@@ -690,6 +690,7 @@ def test_de_grenzen_van_de_lezing_zijn_gelijk_in_api_en_container():
     assert wordpress.MAX_KEUZES == site.MAX_KEUZES == 1000
     assert hoofd.MAX_BODY == MAX_BODY == 2097152
     assert wordpress.MAX_PAGINAS == 42
+    assert wordpress.MAX_LEZING == 32 * 1024 * 1024
 
 
 def test_de_container_stuurt_utf8_en_geen_uxxxx(nep, tokenbestand):
@@ -739,6 +740,46 @@ def test_een_pagina_boven_het_maximum_stopt_de_lezing_meteen(nep, monkeypatch):
 
     assert fout.value.reden == "site_onleesbaar"
     assert len(server.verzoeken) == 1  # niet eerst alle pagina's in het geheugen
+
+
+def _bytes_van_een_lezing(nep, **bron_args):
+    """Het totaal aantal bytes dat een lezing van deze nepbron ophaalt, over alle pagina's en lijsten."""
+    binnen = bron(**bron_args)
+    totaal = []
+
+    def antwoord(methode, pad):
+        status, data, koppen = binnen(methode, pad)
+        totaal.append(len(data))
+        return status, data, koppen
+
+    lees(nep(antwoord))
+    return sum(totaal)
+
+
+def test_de_bytes_van_alle_paginas_en_lijsten_samen_hebben_een_grens(nep, monkeypatch):
+    opzet = {"evenementen": [evenement(i) for i in range(1, 6)], "per_pagina": 2}
+    totaal = _bytes_van_een_lezing(nep, **opzet)
+
+    monkeypatch.setattr(wordpress, "MAX_LEZING", totaal)  # precies de grens: mag
+    assert len(activiteiten(nep(bron(**opzet)))) == 5
+    monkeypatch.setattr(wordpress, "MAX_LEZING", totaal - 1)  # één byte te veel
+    with pytest.raises(Mislukt) as fout:
+        lees(nep(bron(**opzet)))
+    assert fout.value.reden == "site_onleesbaar"
+
+
+def test_een_lezing_boven_de_bytegrens_stuurt_niets_door_en_meldt_site_onleesbaar(
+    nep, tokenbestand, monkeypatch
+):
+    monkeypatch.setattr(wordpress, "MAX_LEZING", 1000)
+    planner = nep(planner_antwoord)
+    config = instelling(nep(bron([evenement(i) for i in range(1, 9)])).url, planner.url, tokenbestand)
+
+    hoofd.lees_en_stuur(config, VANDAAG)
+
+    assert [(v.methode, v.pad, json.loads(v.body)) for v in planner.verzoeken] == [
+        ("POST", "/api/v1/bronnen/wordpress/lezen-mislukt", {"reden": "site_onleesbaar"})
+    ]
 
 
 def test_een_keuzelijst_boven_het_maximum_geeft_site_onleesbaar(nep, monkeypatch):

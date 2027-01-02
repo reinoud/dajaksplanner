@@ -1,6 +1,6 @@
 # Architectuurbesluiten
 
-**Versie:** v1.16.5
+**Versie:** v1.16.6
 
 De ADR's van de jaarplanner volgen de nummering van botenloodsbeheer waar het onderwerp overeenkomt. Nieuwe onderwerpen beginnen bij 016. Elke ADR noemt de versie van botenloodsbeheer waarvan hij is afgeleid.
 
@@ -55,3 +55,4 @@ De ADR's van de jaarplanner volgen de nummering van botenloodsbeheer waar het on
 | v1.16.3 | 2026-12-31 | ADR-010 v1.5.1: vaste grens van 3 uur voor de site is een besluit van de stakeholder (#204) |
 | v1.16.4 | 2026-12-31 | ADR-012 v1.6.7: grens van 3 pogingen per opdracht en toets van stap 1 bij het proefconcept (#206), codering van `[` (#207) |
 | v1.16.5 | 2026-12-31 | ADR-012 v1.6.8: verschoven activiteit buiten het venster telt als verdwenen (#181) |
+| v1.16.6 | 2027-01-02 | ADR-012 v1.6.9: grens van 32 MiB op alle antwoorden van één lezing (#190) |

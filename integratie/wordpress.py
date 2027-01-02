@@ -21,6 +21,7 @@ from integratie.verkeer import Onbereikbaar, TeGroot, vraag
 MAX_ACTIVITEITEN = 2000  # gelijk aan de API (ADR-012, Grens van de lezing)
 MAX_BESCHRIJVING = 2000
 MAX_KEUZES = 1000  # per keuzelijst, de grens van de API
+MAX_LEZING = 32 * 1024 * 1024  # bytes voor alle pagina's van één lezing samen (ADR-012, Grens van de lezing)
 MAX_LINK = 500
 MAX_PAGINAS = (
     MAX_ACTIVITEITEN // PER_PAGINA + 2
@@ -164,7 +165,19 @@ def _buiten(evenement, van, tot):
     return begin.date() > tot or eind.date() < van
 
 
-def _pagina(url, pad, zoek, nummer):
+class _Begroting:
+    """Het aantal bytes dat een lezing nog mag ophalen."""
+
+    def __init__(self, bytes_):
+        self.over = bytes_
+
+    def gebruik(self, bytes_):
+        self.over -= bytes_
+        if self.over < 0:
+            raise Mislukt("site_onleesbaar")
+
+
+def _pagina(url, pad, zoek, nummer, begroting):
     """Eén antwoord van de site als dict, of Mislukt met de reden."""
     query = urlencode({**zoek, "per_page": PER_PAGINA, "page": nummer})
     try:
@@ -179,6 +192,7 @@ def _pagina(url, pad, zoek, nummer):
         raise Mislukt("site_onbereikbaar")
     if status != 200:  # ook een omleiding: die volgt de container niet
         raise Mislukt("site_onleesbaar")
+    begroting.gebruik(len(data))  # vóór het omzetten: een dict van JSON is vele malen groter dan de bytes
     try:
         inhoud = json.loads(data)
         if type(inhoud["total_pages"]) is not int:
@@ -188,14 +202,15 @@ def _pagina(url, pad, zoek, nummer):
     return inhoud
 
 
-def _lees_alles(url, pad, zoek, grens):
+def _lees_alles(url, pad, zoek, grens, begroting):
     """Alle items onder de sleutel `pad`, pagina voor pagina. Meer dan `grens` items of MAX_PAGINAS pagina's: Mislukt.
 
-    De grens geldt per pagina, zodat een site die blijft leveren het geheugen niet vult.
+    De grens geldt per pagina, zodat een site die blijft leveren het geheugen niet vult; `begroting` telt de bytes van alle
+    pagina's van de lezing samen.
     """
     uit = []
     for nummer in range(1, MAX_PAGINAS + 1):
-        inhoud = _pagina(url, pad, zoek, nummer)
+        inhoud = _pagina(url, pad, zoek, nummer, begroting)
         lijst = inhoud.get(pad)
         if not isinstance(lijst, list):
             raise Mislukt("site_onleesbaar")
@@ -227,9 +242,10 @@ def lees(url, vandaag):
     """
     van, tot = venster(vandaag)
     zoek = {"start_date": van.isoformat(), "end_date": tot.isoformat()}
-    evenementen = _lees_alles(url, "events", zoek, MAX_ACTIVITEITEN)
+    begroting = _Begroting(MAX_LEZING)
+    evenementen = _lees_alles(url, "events", zoek, MAX_ACTIVITEITEN, begroting)
     keuzelijsten = {
-        naam: _keuzelijst(_lees_alles(url, pad, {"hide_empty": 0}, MAX_KEUZES), veld)
+        naam: _keuzelijst(_lees_alles(url, pad, {"hide_empty": 0}, MAX_KEUZES, begroting), veld)
         for naam, pad, veld in KEUZELIJSTEN
     }
     activiteiten = [_activiteit(e) for e in evenementen if not _buiten(e, van, tot)]
