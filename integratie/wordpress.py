@@ -21,7 +21,8 @@ from integratie.verkeer import Onbereikbaar, TeGroot, vraag
 MAX_ACTIVITEITEN = 2000  # gelijk aan de API (ADR-012, Grens van de lezing)
 MAX_BESCHRIJVING = 2000
 MAX_KEUZES = 1000  # per keuzelijst, de grens van de API
-MAX_LEZING = 32 * 1024 * 1024  # bytes voor alle pagina's van één lezing samen (ADR-012, Grens van de lezing)
+# bytes voor alle pagina's van één lezing samen (ADR-012, Grens van de lezing)
+MAX_LEZING = 32 * 1024 * 1024
 MAX_LINK = 500
 MAX_PAGINAS = (
     MAX_ACTIVITEITEN // PER_PAGINA + 2
@@ -192,7 +193,8 @@ def _pagina(url, pad, zoek, nummer, begroting):
         raise Mislukt("site_onbereikbaar")
     if status != 200:  # ook een omleiding: die volgt de container niet
         raise Mislukt("site_onleesbaar")
-    begroting.gebruik(len(data))  # vóór het omzetten: een dict van JSON is vele malen groter dan de bytes
+    # vóór het omzetten: een dict van JSON is vele malen groter dan de bytes
+    begroting.gebruik(len(data))
     try:
         inhoud = json.loads(data)
         if type(inhoud["total_pages"]) is not int:

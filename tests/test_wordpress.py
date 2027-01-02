@@ -773,7 +773,9 @@ def test_een_lezing_boven_de_bytegrens_stuurt_niets_door_en_meldt_site_onleesbaa
 ):
     monkeypatch.setattr(wordpress, "MAX_LEZING", 1000)
     planner = nep(planner_antwoord)
-    config = instelling(nep(bron([evenement(i) for i in range(1, 9)])).url, planner.url, tokenbestand)
+    config = instelling(
+        nep(bron([evenement(i) for i in range(1, 9)])).url, planner.url, tokenbestand
+    )
 
     hoofd.lees_en_stuur(config, VANDAAG)
 

@@ -121,6 +121,7 @@ De regie loopt deze lijst na bij elke agentopdracht. Nieuwe lessen uit terugblik
 - Een geheugengrens van een integratiecontainer wordt gemeten in het image van de container met `docker run --rm --network none -m <mem_limit>` en een payload van de slechtste vorm; een rekenkundige bovengrens alleen volstaat niet (#190).
 - De overlay (versie, stand, wijzigingslog) is van de regie; het agent verhoogt alleen de ADR-versie en `docs/architecture/adr/README.md` (#190).
 - Laat de suite met `run_in_background` draaien; hij duurt ongeveer 12 minuten (#190).
+- De bouwer draait `uv run ruff format --check .` en `uv run ruff check .` vóór de oplevering; CI weigert anders de merge (#213).
 - Een route voor de stakeholder zet een nummer of kenmerk dat in latere stappen terugkomt in een variabele, en elke opdracht apart; nooit twee opdrachten met "en" in één cel (#211).
 - Laat reviewers de suite in de voorgrond draaien en hun oordeel in hetzelfde antwoord geven; een reviewer die op een achtergrondtaak wacht, stopt zonder oordeel.
 - Een app of engine die een test maakt, sluit zijn pool na de test (fixture `sluit_verbindingen` in `tests/conftest.py`); CI heeft maximaal 100 verbindingen.
@@ -387,7 +388,7 @@ Elke overdracht noemt de geraakte bestanden, de uitgevoerde tests met het aantal
 
 | Versie | Datum | Wijziging | Reden |
 |--------|-------|-----------|-------|
-| v0.6.47 | 2027-01-02 | Stand: M4-10 blok A tot en met D door de stakeholder, #211 en #190 dicht; vier regels in de briefingchecklist | Terugblikken bedrock, Sentinel en Aegis (#190), nalopen M4-10 |
+| v0.6.47 | 2027-01-02 | Stand: M4-10 blok A tot en met D door de stakeholder, #211 en #190 dicht; vijf regels in de briefingchecklist | Terugblikken bedrock, Sentinel en Aegis (#190), nalopen M4-10 |
 | v0.6.46 | 2027-01-02 | Stand: M4-10 route geschreven en nagelopen door bedrock; vijf regels in de briefingchecklist uit de terugblikken van bedrock en Sentinel | Lessen uit M4-10 |
 | v0.6.45 | 2026-12-31 | Stand: #206, #207 en #181; contract Geen dubbel concept bijgewerkt; vier regels in de briefingchecklist uit de terugblikken | Lessen uit #206 |
 | v0.6.44 | 2026-12-31 | Stand: #204 besloten, M4-09 afgerond met #206 en #207; twee regels in de briefingchecklist uit de terugblik van aegis | Lessen uit M4-09 |
