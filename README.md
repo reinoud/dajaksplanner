@@ -110,6 +110,7 @@ flowchart LR
 - Pakketten en images bijwerken: `documentatie/beheer/bijwerken.md`
 - Beoordeling van inloggen, sessies en rechten vóór de uitrol: `documentatie/beheer/beoordeling-inloggen-en-rechten.md`
 - Beoordeling van robottokens en de API vóór de uitrol: `documentatie/beheer/beoordeling-tokens-en-api.md`
+- Beoordeling van de koppeling met WordPress (account, applicatiewachtwoord en conceptstroom) vóór het proefconcept: `documentatie/beheer/beoordeling-koppeling-wordpress.md`
 - Wijzigingen per release: `CHANGELOG.md`
 
 ## Licentie
